@@ -136,3 +136,14 @@ describe("CartPage remove button (FUR-38)", () => {
     expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
   });
 });
+describe("CartPage empty cart (FUR-39)", () => {
+  it("empty cart", () => {
+    // Dado: el carrito está vacío
+    // Cuando: el visitante abre el carrito
+    renderWithProviders(<CartPage />);
+    // Entonces: ve el mensaje «Tu carrito está vacío»
+    expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
+    // Y no puede ir a confirmar la compra
+    expect(screen.getByRole("button", { name: "Finalizar compra" })).toBeDisabled();
+  });
+});

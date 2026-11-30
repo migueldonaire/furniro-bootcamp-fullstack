@@ -60,7 +60,9 @@ export function CartPage() {
               <span>Total</span>
               <span>{formatEuro(totals.total)}</span>
             </div>
-            <button className={styles.checkoutButton}>Finalizar compra</button>
+            <button className={styles.checkoutButton} disabled={items.length === 0}>
+              Finalizar compra
+            </button>{" "}
           </aside>
         </div>
       </section>
