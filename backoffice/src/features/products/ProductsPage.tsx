@@ -18,19 +18,22 @@ export function ProductsPage() {
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
+    const trimmed = searchText.trim();
+    if (trimmed === debouncedSearch) return;
+
     const handler = setTimeout(() => {
-      setDebouncedSearch(searchText.trim());
+      setDebouncedSearch(trimmed);
       setPage(1);
     }, 500);
 
     return () => {
       clearTimeout(handler);
     };
-  }, [searchText]);
+  }, [searchText, debouncedSearch]);
 
   const {
-    data: products,
-    isLoading,
+    currentData: products,
+    isFetching,
     isError,
   } = useGetAdminProductsQuery({
     status: status || undefined,
@@ -128,7 +131,7 @@ export function ProductsPage() {
           </select>
         </div>
       </div>
-      {isLoading && <p>Cargando productos...</p>}
+      {isFetching && <p>Cargando productos...</p>}
       {products?.data.length === 0 && <p>No hay productos disponibles.</p>}
       {isError && <p>Error al cargar los productos.</p>}
       {products && products.data.length > 0 && (
@@ -147,23 +150,23 @@ export function ProductsPage() {
             <tbody>
               {products?.data.map((product) => (
                 <tr key={product.id}>
-                  <td>
+                  <td className={styles.cellImage}>
                     {product.imageUrl ? (
                       <img src={product.imageUrl} alt={product.name} />
                     ) : (
                       <span>No hay imagen</span>
                     )}
                   </td>
-                  <td>
+                  <td className={styles.cellName}>
                     <strong>{product.name}</strong>{" "}
                     <p>
                       <small>SKU: {product.sku}</small>
                     </p>
                   </td>
-                  <td>{product.categoryName}</td>
-                  <td>{formatEuro(Number(product.basePrice))}</td>
-                  <td>{product.stock}</td>
-                  <td>
+                  <td className={styles.cellCategory}>{product.categoryName}</td>
+                  <td className={styles.cellPrice}>{formatEuro(Number(product.basePrice))}</td>
+                  <td className={styles.cellStock}>{product.stock}</td>
+                  <td className={styles.cellStatus}>
                     <span
                       className={`${styles.stateBadge} ${product.status === "ACTIVE" ? styles.active : styles.inactive}`}
                     >
