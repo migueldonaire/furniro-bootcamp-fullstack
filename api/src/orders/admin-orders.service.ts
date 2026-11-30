@@ -49,15 +49,18 @@ export class AdminOrdersService {
       );
     }
 
+    // The day of the order in Spanish time (in the database it is UTC):
+    // an order at 00:30 in Madrid is from that day, not the day before
+    const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
+
     if (from) {
       filterValues.push(from);
-      conditions.push(`o.order_date >= $${filterValues.length}`);
+      conditions.push(`${orderDay} >= $${filterValues.length}`);
     }
 
-    // "< to + 1 day" so the orders of the last day (in the afternoon too) are included
     if (to) {
       filterValues.push(to);
-      conditions.push(`o.order_date < $${filterValues.length}::date + 1`);
+      conditions.push(`${orderDay} <= $${filterValues.length}`);
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
