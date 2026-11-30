@@ -37,6 +37,7 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center; /* date and order number on the same line, even with the copy button */
   gap: 8px 24px;
   font-size: 14px;
   color: #4b5563;
@@ -158,18 +159,23 @@
   color: #111827;
 }
 
-/* Products table: it scrolls sideways on small screens */
-
-.tableWrapper {
-  overflow-x: auto;
-}
+/* Products table: one card per line on mobile, a normal table from 768px (like the list) */
 
 .table {
+  display: block;
   width: 100%;
-  min-width: 600px;
   border-collapse: collapse;
   font-size: 14px;
   text-align: left;
+}
+
+/* Hidden on mobile but still read by screen readers */
+.tableHead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 
 .table th {
@@ -179,9 +185,48 @@
   background-color: #f9f3eb;
 }
 
-.table td {
-  padding: 14px 12px;
-  border-bottom: 1px solid #eeeeee;
+.tableBody {
+  display: block;
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-areas:
+    "product product product product"
+    "quantity price tax total";
+  gap: 10px 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.cellProduct {
+  grid-area: product;
+}
+.cellQuantity {
+  grid-area: quantity;
+}
+.cellPrice {
+  grid-area: price;
+}
+.cellTax {
+  grid-area: tax;
+}
+.cellTotal {
+  grid-area: total;
+}
+
+/* On mobile there is no header, so each value shows its label above it */
+.cellQuantity::before,
+.cellPrice::before,
+.cellTax::before,
+.cellTotal::before {
+  content: attr(data-label);
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
 }
 
 .alignRight {
@@ -192,6 +237,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* Name on top, SKU below */
+.productInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .thumb {
@@ -208,6 +261,7 @@
   border-radius: 4px;
   background-color: #f3f4f6;
   font-size: 13px;
+  white-space: nowrap; /* the SKU never breaks into two lines */
 }
 
 .lineTotal {
@@ -292,9 +346,47 @@
   .title {
     font-size: 36px;
   }
+
+  /* From here on it behaves like a normal table */
+  .table {
+    display: table;
+  }
+  .tableHead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  .tableBody {
+    display: table-row-group;
+  }
+  .tableRow {
+    display: table-row;
+    border: none;
+  }
+  .tableRow td {
+    display: table-cell;
+    padding: 14px 12px;
+    border-bottom: 1px solid #eeeeee;
+  }
+  .cellQuantity::before,
+  .cellPrice::before,
+  .cellTax::before,
+  .cellTotal::before {
+    content: none;
+  }
+  .cellTax {
+    white-space: nowrap; /* "21 %" on one line */
+  }
 }
 
 @media (min-width: 1024px) {
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
   .layout {
     grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
     align-items: start;

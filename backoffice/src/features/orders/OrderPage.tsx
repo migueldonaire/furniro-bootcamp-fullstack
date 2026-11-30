@@ -97,12 +97,11 @@ export function OrderPage() {
             Productos del pedido
           </h2>
 
-          <div className={styles.tableWrapper}>
+          <div>
             <table className={styles.table}>
-              <thead>
+              <thead className={styles.tableHead}>
                 <tr>
                   <th scope="col">Producto</th>
-                  <th scope="col">SKU</th>
                   <th scope="col">Cantidad</th>
                   <th scope="col">Precio sin IVA</th>
                   <th scope="col">IVA</th>
@@ -111,26 +110,36 @@ export function OrderPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={styles.tableBody}>
                 {order.lines.map((line) => (
-                  <tr key={line.id}>
-                    <td>
+                  <tr key={line.id} className={styles.tableRow}>
+                    <td className={styles.cellProduct}>
                       <div className={styles.product}>
                         {line.imageUrl ? (
                           <img src={line.imageUrl} alt="" className={styles.thumb} />
                         ) : (
                           <span className={styles.thumb} aria-hidden="true" />
                         )}
-                        <span>{line.productName}</span>
+                        {/* Name and SKU together: both say which product it is */}
+                        <div className={styles.productInfo}>
+                          <span>{line.productName}</span>
+                          <code className={styles.sku}>{line.sku}</code>
+                        </div>
                       </div>
                     </td>
-                    <td>
-                      <code className={styles.sku}>{line.sku}</code>
+                    <td className={styles.cellQuantity} data-label="Cantidad">
+                      {line.quantity}
                     </td>
-                    <td>{line.quantity}</td>
-                    <td>{formatEuro(line.unitPrice)}</td>
-                    <td>{line.taxRate} %</td>
-                    <td className={`${styles.alignRight} ${styles.lineTotal}`}>
+                    <td className={styles.cellPrice} data-label="Precio sin IVA">
+                      {formatEuro(line.unitPrice)}
+                    </td>
+                    <td className={styles.cellTax} data-label="IVA">
+                      {line.taxRate} %
+                    </td>
+                    <td
+                      className={`${styles.cellTotal} ${styles.alignRight} ${styles.lineTotal}`}
+                      data-label="Total"
+                    >
                       {formatEuro(priceWithTax(line.unitPrice * line.quantity, line.taxRate))}
                     </td>
                   </tr>
