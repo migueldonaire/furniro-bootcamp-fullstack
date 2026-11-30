@@ -13,7 +13,6 @@ export class ProductsService {
       ON p.id = i.product_id AND i.is_primary
       WHERE p.status = 'ACTIVE'
       ORDER BY p.created_at DESC, p.id`,
-      
     );
     return result.rows.map(toProduct);
   }
