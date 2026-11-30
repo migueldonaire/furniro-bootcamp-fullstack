@@ -10,7 +10,7 @@
   margin-top: 4px;
 }
 .field {
-  width: 220px;
+  width: 100%;
   padding: 12px 16px;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
@@ -51,9 +51,20 @@
   table-layout: fixed;
   border-collapse: collapse;
   margin-bottom: 10px;
+  display: block;
+}
+
+.productsTable tbody {
+  display: block;
 }
 
 .productsTable thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
   background: #f8f3eb;
 }
 
@@ -65,13 +76,18 @@
 }
 
 .productsTable td {
-  padding: 16px;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 4px;
   vertical-align: middle;
 }
 
 .productsTable tbody tr {
-  height: 80px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "img name name"
+    "price stock status";
+  gap: 2px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .productsTable img {
@@ -82,6 +98,8 @@
 }
 .filtersSearch {
   display: flex;
+  flex-direction: column;
+  width: 100%;
   gap: 16px;
   margin-top: 24px;
   margin-bottom: 24px;
@@ -112,4 +130,53 @@
 .inactive {
   background-color: rgb(252, 220, 220);
   color: rgb(190, 30, 30);
+}
+.cellImage {
+  grid-area: img;
+}
+.cellName {
+  grid-area: name;
+}
+.cellStock {
+  grid-area: stock;
+}
+.cellStatus {
+  grid-area: status;
+}
+.cellPrice {
+  grid-area: price;
+}
+.cellCategory {
+  display: none;
+}
+@media (min-width: 768px) {
+  .filtersSearch {
+    flex-direction: row;
+  }
+  .field {
+    width: 220px;
+  }
+  .productsTable {
+    display: table;
+  }
+  .productsTable thead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  .productsTable tbody {
+    display: table-row-group;
+  }
+  .productsTable td {
+    padding: 16px;
+  }
+  .productsTable tbody tr {
+    display: table-row;
+  }
+  .cellCategory {
+    display: table-cell;
+  }
 }
