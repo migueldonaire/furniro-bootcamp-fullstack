@@ -6,11 +6,10 @@ import { configureApp } from "../src/app.config";
 import { AppModule } from "../src/app.module";
 import type { Product } from "../src/products/product";
 
-// Necesita la base de datos en marcha (docker compose up -d) y el .env de la API
-describe("Catálogo (e2e)", () => {
+// Needs the database running (docker compose up -d) and the API .env
+describe("Catalog (e2e)", () => {
   let app: INestApplication;
 
-  // Antes de todos los tests: arranca la API de verdad, con su configuración
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -20,26 +19,37 @@ describe("Catálogo (e2e)", () => {
     await app.init();
   });
 
-  // Después de todos: cierra la conexión a la base de datos y la API
   afterAll(async () => {
     await app.get(Pool).end();
     await app.close();
   });
 
-  it("Escenario: Los desactivados no salen", async () => {
-    // Dado: en seed.sql la "Lámpara Syltherine" está INACTIVE
+  it("Scenario: Inactive products are not shown", async () => {
+    // Given: in seed.sql "Lámpara Syltherine" is INACTIVE
     const server = app.getHttpServer() as Parameters<typeof request>[0];
 
-    // Cuando: un visitante (sin token) abre la tienda y pide los productos
+    // When: a visitor (no token) requests the products
     const response = await request(server).get("/api/v1/products");
 
-    // Entonces: la respuesta es correcta y trae productos...
+    // Then: the response has products, but not the inactive lamp
     expect(response.status).toBe(200);
-    // La API manda los productos ya preparados para la web: el nombre está en "title"
-    const titles = (response.body as Product[]).map((product) => product.title);
+    const body = response.body as { products: Product[]; total: number };
+    const titles = body.products.map((product) => product.title);
     expect(titles.length).toBeGreaterThan(0);
-
-    // ...pero la lámpara desactivada no está entre ellos
     expect(titles).not.toContain("Lámpara Syltherine");
   });
+
+  it.each(["page=0", "page=abc", "sort=xyz"])(
+    "Scenario: Invalid parameters (%s)",
+    async (param) => {
+      // Given: a request with an invalid value in the URL
+      const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+      // When: GET /api/v1/products is requested with that value
+      const response = await request(server).get(`/api/v1/products?${param}`);
+
+      // Then: the API answers 400 Bad Request
+      expect(response.status).toBe(400);
+    },
+  );
 });
