@@ -8,7 +8,18 @@
   --color-muted: #9f9f9f;
   --color-bg: #ffffff;
   --color-soft: #f9f1e7;
+  --color-error: #e97171;
+  --color-border: #e5e7eb; /* lines of boxes, inputs and tables */
+  --radius: 8px; /* rounded corners of boxes, inputs and buttons */
+  --max-width-content: 1200px; /* widest the page content can be */
 }
+
+/*
+  Breakpoints. CSS variables do NOT work inside @media, so always use these numbers.
+  Mobile first: the styles without @media are for the phone, then:
+    @media (min-width: 768px)  { ... }  tablet and bigger
+    @media (min-width: 1024px) { ... }  desktop
+*/
 
 /* Reset: the width of a box includes its padding and border */
 *,
@@ -41,7 +52,7 @@ a {
 }
 
 main {
-  max-width: 1200px;
+  max-width: var(--max-width-content);
   margin: 0 auto;
   padding: 24px 16px;
   min-height: 70vh;
@@ -76,5 +87,5 @@ main {
 }
 
 .error {
-  color: #e97171;
+  color: var(--color-error);
 }
