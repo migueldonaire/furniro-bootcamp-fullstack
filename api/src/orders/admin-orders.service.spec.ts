@@ -96,6 +96,19 @@ describe("AdminOrdersService", () => {
     ]);
   });
 
+  it("searching #000064 searches 000064 (without the #)", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca el número tal como lo ve en la tabla, con # delante
+    await service.findAll(undefined, "#000064");
+
+    // Entonces: el parámetro de la búsqueda es "%000064%", sin el #
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("ILIKE $1"), [
+      "%000064%",
+    ]);
+  });
+
   it("with from and to it filters by day in Spanish time, including the whole last day", async () => {
     // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
     mockPaginatedQuery([]);
