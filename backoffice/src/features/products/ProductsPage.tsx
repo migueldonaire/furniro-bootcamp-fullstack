@@ -149,7 +149,7 @@ export function ProductsPage() {
             </thead>
             <tbody>
               {products?.data.map((product) => (
-                <tr className={styles.tableRow} key={product.id}>
+                <tr key={product.id}>
                   <td className={styles.cellImage}>
                     {product.imageUrl ? (
                       <img src={product.imageUrl} alt={product.name} />
