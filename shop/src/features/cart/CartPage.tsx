@@ -3,12 +3,13 @@ import trashCan from "../../assets/icons/trash-can.svg";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { formatEuro } from "../../lib/money";
 
-import { quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
+import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
 
 export function CartPage() {
   const items = useAppSelector((state) => state.cart.items);
   const totals = useAppSelector(selectCartTotals);
+  const dispatch = useAppDispatch();
   return (
     <>
       <section>
@@ -34,7 +35,10 @@ export function CartPage() {
                   <h4 className={styles.mutedText}>{formatEuro(line.unitPrice)}</h4>
                   <QuantityInput line={line} />
                   <h4>{formatEuro(line.unitPrice * line.quantity)}</h4>
-                  <button className={styles.removeButton}>
+                  <button
+                    className={styles.removeButton}
+                    onClick={() => dispatch(itemRemoved(line.productId))}
+                  >
                     <img src={trashCan} alt="Quitar del carrito" />
                   </button>
                 </section>
