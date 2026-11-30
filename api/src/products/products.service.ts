@@ -11,7 +11,8 @@ export class ProductsService {
       FROM products as p
       LEFT JOIN product_images as i
       ON p.id = i.product_id AND i.is_primary
-      WHERE p.status = 'ACTIVE'`,
+      WHERE p.status = 'ACTIVE'
+      ORDER BY p.created_at DESC, p.id`,
     );
     return result.rows.map(toProduct);
   }
