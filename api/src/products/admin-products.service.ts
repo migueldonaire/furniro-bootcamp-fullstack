@@ -44,7 +44,7 @@ export class AdminProductsService {
 
     const offset = (page - 1) * limit;
 
-    const searchScaped = search?.replace(/[%\\_]/g, String.raw`\$&`);
+    const searchEscaped = search?.replace(/[%\\_]/g, String.raw`\$&`);
 
     const sortQuery = sortList[sort ?? "newest"];
 
@@ -61,7 +61,7 @@ export class AdminProductsService {
             LIMIT $5 
             OFFSET $4
         `,
-      [searchScaped, status, category, offset, limit],
+      [searchEscaped, status, category, offset, limit],
     );
 
     const countResult = await this.pool.query<{ total: string }>(
@@ -74,7 +74,7 @@ export class AdminProductsService {
       AND ($2::text IS NULL OR p.status = $2) 
       AND ($3::uuid IS NULL OR p.category_id = $3)
       `,
-      [searchScaped, status, category],
+      [searchEscaped, status, category],
     );
     const total = Number(countResult.rows[0].total);
     return { data: result.rows, pagination: { page, limit, total } };
