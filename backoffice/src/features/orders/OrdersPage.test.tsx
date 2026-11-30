@@ -80,12 +80,15 @@ describe("OrdersPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Pendiente/ }));
 
-    expect(mockedQuery).toHaveBeenCalledWith({
-      status: "PENDING",
-      search: undefined,
-      page: 1,
-      limit: ORDERS_PAGE_LIMIT,
-    });
+    expect(mockedQuery).toHaveBeenCalledWith(
+      {
+        status: "PENDING",
+        search: undefined,
+        page: 1,
+        limit: ORDERS_PAGE_LIMIT,
+      },
+      { skip: false },
+    );
   });
 
   it("asks for the selected page when the admin clicks page 2", async () => {
@@ -94,12 +97,15 @@ describe("OrdersPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "2" }));
 
-    expect(mockedQuery).toHaveBeenCalledWith({
-      status: undefined,
-      search: undefined,
-      page: 2,
-      limit: ORDERS_PAGE_LIMIT,
-    });
+    expect(mockedQuery).toHaveBeenCalledWith(
+      {
+        status: undefined,
+        search: undefined,
+        page: 2,
+        limit: ORDERS_PAGE_LIMIT,
+      },
+      { skip: false },
+    );
   });
 
   it("asks for the orders between two dates", async () => {
@@ -112,14 +118,34 @@ describe("OrdersPage", () => {
     await userEvent.type(screen.getByLabelText("Hasta"), "2026-11-15");
 
     // Entonces: la tabla pide los pedidos de esas fechas, desde la página 1
-    expect(mockedQuery).toHaveBeenCalledWith({
-      status: undefined,
-      search: undefined,
-      from: "2026-11-01",
-      to: "2026-11-15",
-      page: 1,
-      limit: ORDERS_PAGE_LIMIT,
-    });
+    expect(mockedQuery).toHaveBeenCalledWith(
+      {
+        status: undefined,
+        search: undefined,
+        from: "2026-11-01",
+        to: "2026-11-15",
+        page: 1,
+        limit: ORDERS_PAGE_LIMIT,
+      },
+      { skip: false },
+    );
+  });
+
+  it("warns when «Desde» is after «Hasta» and does not ask the API", async () => {
+    // Dado: la página con pedidos
+    answer([lauraOrder]);
+    renderWithProviders(<OrdersPage />);
+
+    // Cuando: el admin escribe a mano "desde" 20/11 y "hasta" 10/11
+    await userEvent.type(screen.getByLabelText("Desde"), "2026-11-20");
+    await userEvent.type(screen.getByLabelText("Hasta"), "2026-11-10");
+
+    // Entonces: sale el aviso y las dos peticiones se saltan (skip: true)
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "La fecha «Desde» no puede ser posterior a «Hasta».",
+    );
+    expect(mockedQuery).toHaveBeenLastCalledWith(expect.anything(), { skip: true });
+    expect(mockedCountsQuery).toHaveBeenLastCalledWith(expect.anything(), { skip: true });
   });
 
   it("shows how many orders each status tab has, with a single request", () => {
@@ -131,13 +157,15 @@ describe("OrdersPage", () => {
     renderWithProviders(<OrdersPage />);
 
     // Entonces: los contadores se piden una vez, con los filtros pero sin estado
-    expect(mockedCountsQuery).toHaveBeenCalledWith({
-      search: undefined,
-      from: undefined,
-      to: undefined,
-    });
+    expect(mockedCountsQuery).toHaveBeenCalledWith(
+      { search: undefined, from: undefined, to: undefined },
+      { skip: false },
+    );
     // Y la lista ya no se pide con limit 1 (las 5 peticiones antiguas)
-    expect(mockedQuery).not.toHaveBeenCalledWith(expect.objectContaining({ limit: 1 }));
+    expect(mockedQuery).not.toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 1 }),
+      expect.anything(),
+    );
     // Y cada pestaña muestra su número; "Todos" es la suma (4 + 3 + 4 + 1 = 12)
     expect(screen.getByRole("button", { name: /Pendiente\s*4/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Cancelado\s*1/ })).toBeInTheDocument();
@@ -174,6 +202,19 @@ describe("OrdersPage", () => {
     // Entonces: sale el error y no hay tabla debajo
     expect(screen.getByText("No se han podido cargar los pedidos.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("with filters and no results it says there are no orders with these filters", async () => {
+    // Dado: la API no devuelve pedidos
+    answer([]);
+    renderWithProviders(<OrdersPage />);
+
+    // Cuando: el admin filtra por "Cancelado"
+    await userEvent.click(screen.getByRole("button", { name: /Cancelado/ }));
+
+    // Entonces: no dice "Todavía no hay pedidos" (sí los hay, pero no con este filtro)
+    expect(screen.getByText("No hay pedidos con estos filtros")).toBeInTheDocument();
+    expect(screen.queryByText("Todavía no hay pedidos")).not.toBeInTheDocument();
   });
 
   it("shows a message when there are no orders", () => {
