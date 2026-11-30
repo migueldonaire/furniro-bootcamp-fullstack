@@ -143,7 +143,32 @@
   color: #f93a3a;
 }
 
+/* Tablet: the table with 6 columns, and the totals box still under the list */
 @media (--tablet) {
+  .specsProduct {
+    display: grid;
+  }
+  .specsProduct,
+  .cartLine {
+    grid-template-columns: 108px 1fr 1fr 80px 1fr 40px;
+    justify-items: center;
+  }
+  .cartLine {
+    grid-template-areas: "image name price quantity subtotal remove";
+    padding: 12px 0;
+  }
+  .cartLine > :nth-child(3)::before,
+  .cartLine > :nth-child(5)::before {
+    content: none;
+  }
+  .productImage {
+    width: 108px;
+    height: 108px;
+  }
+}
+
+/* Desktop: the totals box next to the list, and it follows you when you scroll */
+@media (--desktop) {
   .layout {
     align-items: flex-start;
     flex-direction: row;
@@ -161,25 +186,5 @@
   .checkoutButton {
     padding: 14px 60px;
     width: auto;
-  }
-  .specsProduct {
-    display: grid;
-  }
-  .specsProduct,
-  .cartLine {
-    grid-template-columns: 108px 1fr 1fr 80px 1fr 40px;
-    justify-items: center;
-  }
-  .cartLine {
-    grid-template-areas: "image name price quantity subtotal remove";
-    padding: 0;
-  }
-  .cartLine > :nth-child(3)::before,
-  .cartLine > :nth-child(5)::before {
-    content: none;
-  }
-  .productImage {
-    width: 108px;
-    height: 108px;
   }
 }
