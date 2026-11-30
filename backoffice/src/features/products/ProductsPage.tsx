@@ -149,24 +149,24 @@ export function ProductsPage() {
             </thead>
             <tbody>
               {products?.data.map((product) => (
-                <tr key={product.id}>
-                  <td>
+                <tr className={styles.tableRow} key={product.id}>
+                  <td className={styles.cellImage}>
                     {product.imageUrl ? (
                       <img src={product.imageUrl} alt={product.name} />
                     ) : (
                       <span>No hay imagen</span>
                     )}
                   </td>
-                  <td>
+                  <td className={styles.cellName}>
                     <strong>{product.name}</strong>{" "}
                     <p>
                       <small>SKU: {product.sku}</small>
                     </p>
                   </td>
-                  <td>{product.categoryName}</td>
-                  <td>{formatEuro(Number(product.basePrice))}</td>
-                  <td>{product.stock}</td>
-                  <td>
+                  <td className={styles.cellCategory}>{product.categoryName}</td>
+                  <td className={styles.cellPrice}>{formatEuro(Number(product.basePrice))}</td>
+                  <td className={styles.cellStock}>{product.stock}</td>
+                  <td className={styles.cellStatus}>
                     <span
                       className={`${styles.stateBadge} ${product.status === "ACTIVE" ? styles.active : styles.inactive}`}
                     >
