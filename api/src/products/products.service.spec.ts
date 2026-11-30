@@ -2,88 +2,89 @@ import { Pool } from "pg";
 import type { ProductRow } from "./product";
 import { ProductsService } from "./products.service";
 
-describe("Catálogo (API)", () => {
+describe("Catalog (API)", () => {
   const fakePool = { query: jest.fn<Promise<{ rows: ProductRow[] }>, [string]>() };
   const productsService = new ProductsService(fakePool as unknown as Pool);
 
-  beforeEach(() => fakePool.query.mockReset()); // cada test empieza de cero
+  beforeEach(() => fakePool.query.mockReset()); // each test starts from scratch
 
-  it("Escenario: Ver productos sin iniciar sesión", async () => {
-    // Dado: la base de datos devuelve 29 productos activos de 100 € sin IVA
+  it("Scenario: View products without logging in", async () => {
+    // Given: the database returns 29 active products at 100 € before VAT
     const rows: ProductRow[] = Array.from({ length: 29 }, (_, i) => ({
       id: `id-${i + 1}`,
-      name: `Producto ${i + 1}`,
-      description: "Descripción de prueba",
-      base_price: "100.00", // pg manda los NUMERIC como texto
+      name: `Product ${i + 1}`,
+      description: "Test description",
+      base_price: "100.00", // pg sends NUMERIC values as text
       tax_rate: "21.00",
-      url: `https://example.com/producto-${i + 1}.jpg`,
+      url: `https://example.com/product-${i + 1}.jpg`,
     }));
     fakePool.query.mockResolvedValue({ rows });
 
-    // Cuando: se piden los productos (sin token: el endpoint es público)
+    // When: the products are requested (no token: the endpoint is public)
     const products = await productsService.findAll();
 
-    // Entonces: llegan los 29, en camelCase y con los precios como números (sin IVA)
+    // Then: all 29 arrive, in camelCase and with prices as numbers (before VAT)
     expect(products).toHaveLength(29);
     expect(products[0]).toEqual({
       id: "id-1",
-      imgURL: "https://example.com/producto-1.jpg",
-      title: "Producto 1",
-      description: "Descripción de prueba",
-      basePrice: 100, // número, no "100.00": la web hace las cuentas con él
+      imgURL: "https://example.com/product-1.jpg",
+      title: "Product 1",
+      description: "Test description",
+      basePrice: 100, // a number, not "100.00": the web does the maths with it
       taxRate: 21,
     });
 
-    // Y la consulta pide solo los activos y solo la foto principal
-    const sql = fakePool.query.mock.calls[0][0]; // el SQL que se envió
+    // And the query asks only for active products and only the main image
+    const sql = fakePool.query.mock.calls[0][0]; // the SQL that was sent
     expect(sql).toContain("status = 'ACTIVE'");
     expect(sql).toContain("is_primary");
   });
 
-  it("Escenario: Producto sin foto", async () => {
-    // Dado: un producto sin imágenes (el LEFT JOIN devuelve url: null)
+  it("Scenario: Product without an image", async () => {
+    // Given: a product with no images (the LEFT JOIN returns url: null)
     const row: ProductRow = {
-      id: "producto-sin-foto",
-      name: "Mesa Sin Foto",
-      description: "Producto de prueba sin imágenes",
+      id: "product-without-image",
+      name: "Table Without Image",
+      description: "Test product without images",
       base_price: "50.00",
       tax_rate: "21.00",
       url: null,
     };
     fakePool.query.mockResolvedValue({ rows: [row] });
 
-    // Cuando: se piden los productos
+    // When: the products are requested
     const products = await productsService.findAll();
 
-    // Entonces: el producto sale igual, pero sin foto (imgURL es null)
+    // Then: the product comes back the same, but without an image (imgURL is null)
     expect(products).toHaveLength(1);
-    expect(products[0].title).toBe("Mesa Sin Foto");
+    expect(products[0].title).toBe("Table Without Image");
     expect(products[0].imgURL).toBeNull();
   });
-  it("Escenario: Los productos más nuevos salen primero", async () => {
-    // Dado: la base de datos devuelve 3 productos ya ordenados (el más nuevo primero)
-    const rows: ProductRow[] = ["nuevo", "medio", "antiguo"].map((name) => ({
+
+  it("Scenario: Newest products come first", async () => {
+    // Given: the database returns 3 products already sorted (newest first)
+    const rows: ProductRow[] = ["new", "middle", "old"].map((name) => ({
       id: `id-${name}`,
-      name: `Producto ${name}`,
-      description: "Descripción de prueba",
+      name: `Product ${name}`,
+      description: "Test description",
       base_price: "100.00",
       tax_rate: "21.00",
       url: null,
     }));
     fakePool.query.mockResolvedValue({ rows });
 
-    // Cuando: se piden los productos
+    // When: the products are requested
     const products = await productsService.findAll();
 
-    // Entonces: el servicio respeta el orden que le da la base de datos
+    // Then: the service keeps the order the database gives it
     expect(products.map((product) => product.title)).toEqual([
-      "Producto nuevo",
-      "Producto medio",
-      "Producto antiguo",
+      "Product new",
+      "Product middle",
+      "Product old",
     ]);
 
-    // Y la consulta ordena por fecha de creación (más nuevos primero) y, si empatan, por id
-    const sql = fakePool.query.mock.calls[0][0]; // el SQL que se envió
+    // And the query sorts by creation date (newest first) and, on a tie, by id
+    const sql = fakePool.query.mock.calls[0][0]; // the SQL that was sent
     expect(sql).toContain("ORDER BY p.created_at DESC, p.id");
   });
 });
