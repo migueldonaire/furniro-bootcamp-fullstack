@@ -18,15 +18,18 @@ export function ProductsPage() {
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
+    const trimmed = searchText.trim();
+    if (trimmed === debouncedSearch) return;
+
     const handler = setTimeout(() => {
-      setDebouncedSearch(searchText.trim());
+      setDebouncedSearch(trimmed);
       setPage(1);
     }, 500);
 
     return () => {
       clearTimeout(handler);
     };
-  }, [searchText]);
+  }, [searchText, debouncedSearch]);
 
   const {
     data: products,
