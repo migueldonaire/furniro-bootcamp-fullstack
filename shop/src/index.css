@@ -84,28 +84,3 @@ main {
 .error {
   color: var(--color-error);
 }
-
-
-.layout {
-  display: flex;
-  flex-direction: column;      /* uno debajo de otro: ¿row o column? */
-  gap: 30px;
-}
-
-.cart {
-  width: 100;               /* que ocupe todo el ancho del móvil */
-}
-
-/* ...el resto de clases como están, por ahora... */
-
-/* ===== ESCRITORIO: al FINAL del fichero, solo lo que CAMBIA ===== */
-@media (min-width: 760px) {
-  .layout {
-    flex-direction: row;    /* uno al lado del otro */
-    align-items: flex-start;
-  }
-
-  .cart {
-    width: 100;             /* el ancho que tenéis ahora */
-  }
-}
