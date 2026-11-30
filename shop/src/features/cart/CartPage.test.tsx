@@ -18,7 +18,15 @@ const nora = {
   stock: 5,
   quantity: 2,
 };
-
+const asgaard = {
+  productId: "asgaard",
+  productName: "Mesa Asgaard",
+  unitPrice: 250,
+  taxRate: 21,
+  imgURL: "/mesa-asgaard.jpg",
+  stock: 3,
+  quantity: 1,
+};
 function renderCartWithNora() {
   const result = renderWithProviders(<CartPage />);
   act(() => {
@@ -99,5 +107,32 @@ describe("CartPage quantity input (FUR-37)", () => {
     const { store, input } = renderCartWithNora();
     fireEvent.change(input, { target: { value: "0" } });
     expect(store.getState().cart.items[0].quantity).toBe(2);
+  });
+});
+describe("CartPage remove button (FUR-38)", () => {
+  it("removes a product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" y 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Cuando: el visitante quita la "Silla Nora" (la primera papelera)
+    fireEvent.click(screen.getAllByRole("button", { name: "Quitar del carrito" })[0]);
+    // Entonces: el carrito solo tiene 1 "Mesa Asgaard"
+    expect(store.getState().cart.items).toEqual([asgaard]);
+    expect(screen.queryByText("Silla Nora")).not.toBeInTheDocument();
+  });
+
+  it("removes the last product", () => {
+    // Dado: el carrito tiene 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Cuando: el visitante la quita
+    fireEvent.click(screen.getByRole("button", { name: "Quitar del carrito" }));
+    // Entonces: ve el mensaje «Tu carrito está vacío»
+    expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
   });
 });
