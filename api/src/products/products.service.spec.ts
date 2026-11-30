@@ -60,4 +60,30 @@ describe("Catálogo (API)", () => {
     expect(products[0].title).toBe("Mesa Sin Foto");
     expect(products[0].imgURL).toBeNull();
   });
+  it("Escenario: Los productos más nuevos salen primero", async () => {
+    // Dado: la base de datos devuelve 3 productos ya ordenados (el más nuevo primero)
+    const rows: ProductRow[] = ["nuevo", "medio", "antiguo"].map((name) => ({
+      id: `id-${name}`,
+      name: `Producto ${name}`,
+      description: "Descripción de prueba",
+      base_price: "100.00",
+      tax_rate: "21.00",
+      url: null,
+    }));
+    fakePool.query.mockResolvedValue({ rows });
+
+    // Cuando: se piden los productos
+    const products = await productsService.findAll();
+
+    // Entonces: el servicio respeta el orden que le da la base de datos
+    expect(products.map((product) => product.title)).toEqual([
+      "Producto nuevo",
+      "Producto medio",
+      "Producto antiguo",
+    ]);
+
+    // Y la consulta ordena por fecha de creación (más nuevos primero) y, si empatan, por id
+    const sql = fakePool.query.mock.calls[0][0]; // el SQL que se envió
+    expect(sql).toContain("ORDER BY p.created_at DESC, p.id");
+  });
 });
