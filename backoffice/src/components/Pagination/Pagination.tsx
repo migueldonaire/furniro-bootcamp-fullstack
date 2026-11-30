@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import styles from "./Pagination.module.css";
 
 type PaginationProps = {
@@ -11,8 +12,13 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
     return null;
   }
 
-  // [1, 2, ..., totalPages]
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+  // First, last, current and its neighbours
+  const pages =
+    totalPages <= 7
+      ? Array.from({ length: totalPages }, (_, index) => index + 1)
+      : [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])]
+          .filter((page) => page >= 1 && page <= totalPages)
+          .sort((a, b) => a - b);
 
   return (
     <nav className={styles.pagination} aria-label="Paginación">
@@ -23,19 +29,24 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
         </button>
       )}
 
-      {pages.map((page) => {
+      {pages.map((page, index) => {
+        const previousPage = pages[index - 1];
+        const hasGap = previousPage !== undefined && page - previousPage > 1;
         const isActive = page === currentPage;
 
         return (
-          <button
-            key={page}
-            type="button"
-            className={`${styles.btn} ${isActive ? styles.btnActive : ""}`}
-            aria-current={isActive ? "page" : undefined}
-            onClick={() => onPageChange(page)}
-          >
-            {page}
-          </button>
+          <Fragment key={page}>
+            {hasGap && <span aria-hidden="true">…</span>}
+
+            <button
+              type="button"
+              className={`${styles.btn} ${isActive ? styles.btnActive : ""}`}
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => onPageChange(page)}
+            >
+              {page}
+            </button>
+          </Fragment>
         );
       })}
 
