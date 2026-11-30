@@ -13,11 +13,53 @@
 .specsProduct,
 .cartLine {
   display: grid;
-  grid-template-columns: 72px 1fr 40px;
   min-height: 55px;
   align-items: center;
-  justify-items: center;
   gap: 16px;
+}
+
+/* Mobile: photo | name, price, quantity and subtotal one under the other | bin */
+.cartLine {
+  grid-template-columns: 72px 1fr 40px;
+  grid-template-areas:
+    "image name remove"
+    "image price remove"
+    "image quantity remove"
+    "image subtotal remove";
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 12px 0;
+}
+
+.cartLine > :nth-child(1) {
+  grid-area: image;
+}
+.cartLine > :nth-child(2) {
+  grid-area: name;
+}
+.cartLine > :nth-child(3) {
+  grid-area: price;
+}
+.cartLine > :nth-child(4) {
+  grid-area: quantity;
+}
+.cartLine > :nth-child(5) {
+  grid-area: subtotal;
+}
+.cartLine > :nth-child(6) {
+  grid-area: remove;
+}
+
+/* Without the header row, each number says what it is */
+.cartLine > :nth-child(3)::before {
+  content: "Precio: ";
+}
+.cartLine > :nth-child(5)::before {
+  content: "Subtotal: ";
+}
+
+.cartLine > h4 {
+  margin: 0;
 }
 
 .specsProduct {
@@ -126,6 +168,15 @@
   .specsProduct,
   .cartLine {
     grid-template-columns: 108px 1fr 1fr 80px 1fr 40px;
+    justify-items: center;
+  }
+  .cartLine {
+    grid-template-areas: "image name price quantity subtotal remove";
+    padding: 0;
+  }
+  .cartLine > :nth-child(3)::before,
+  .cartLine > :nth-child(5)::before {
+    content: none;
   }
   .productImage {
     width: 108px;
