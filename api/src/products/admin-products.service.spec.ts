@@ -115,4 +115,24 @@ describe("AdminProductsService", () => {
     // y el sofá llega en la respuesta
     expect(response.data).toEqual(sofa);
   });
+  it.each([
+    ["%", String.raw`\%`],
+    ["_", String.raw`\_`],
+  ])("Escenario: buscar «%s» lo trata como texto, no como comodín", async (search, escaped) => {
+    // Dado: el usuario escribe un carácter que en ILIKE es un comodín
+    // (lo recibimos en `search`, y en `escaped` lo que esperamos que llegue a la base de datos)
+
+    // Cuando: Luis lo busca
+    await service.findAll(1, 6, search);
+
+    // Entonces: la lista (1.ª consulta) y el total (2.ª) lo reciben escapado con una \ delante
+    expect(query).toHaveBeenNthCalledWith(1, expect.any(String), [
+      escaped,
+      undefined,
+      undefined,
+      0,
+      6,
+    ]);
+    expect(query).toHaveBeenNthCalledWith(2, expect.any(String), [escaped, undefined, undefined]);
+  });
 });
