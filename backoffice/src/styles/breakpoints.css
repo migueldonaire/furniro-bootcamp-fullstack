@@ -1,0 +1,14 @@
+/*
+  Breakpoints of the app. Change a size here and it changes everywhere.
+  Mobile first: the styles without @media are for the phone.
+
+  How to use them in a .module.css:
+    @import "../../styles/breakpoints.css";   (path from your file to this one)
+
+    @media (--tablet) { ... }    tablet and bigger
+    @media (--desktop) { ... }   desktop
+
+  If you forget the @import, the build fails: "Custom media query --tablet is not defined".
+*/
+@custom-media --tablet (min-width: 768px);
+@custom-media --desktop (min-width: 1024px);

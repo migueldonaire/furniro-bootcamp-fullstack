@@ -14,12 +14,7 @@
   --max-width-content: 1200px; /* widest the page content can be */
 }
 
-/*
-  Breakpoints. CSS variables do NOT work inside @media, so always use these numbers.
-  Mobile first: the styles without @media are for the phone, then:
-    @media (min-width: 768px)  { ... }  tablet and bigger
-    @media (min-width: 1024px) { ... }  desktop
-*/
+/* Breakpoints (--tablet, --desktop) for @media: see styles/breakpoints.css */
 
 /* Reset: the width of a box includes its padding and border */
 *,
