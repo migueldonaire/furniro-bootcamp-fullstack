@@ -12,6 +12,18 @@
   --color-border: #e5e7eb; /* lines of boxes, inputs and tables */
   --radius: 8px; /* rounded corners of boxes, inputs and buttons */
   --max-width-content: 1200px; /* widest the page content can be */
+  --color-text-strong: #111827;
+  --color-text-soft: #6b7280;
+  --color-primary-dark: #8a6a1f;
+  --color-table-head: #f9f3eb;
+  --color-success: #166534;
+  --color-success-bg: #e6f6ec;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fde8e8;
+  --color-warning-bg: #fdf6e7;
+  --color-info-bg: #e0efff;
+  --color-info: #1d4ed8;
+  --radius-pill: 999px;
 }
 
 /* Breakpoints (--tablet, --desktop) for @media: see styles/breakpoints.css */
