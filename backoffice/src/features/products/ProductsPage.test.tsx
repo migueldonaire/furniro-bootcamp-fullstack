@@ -171,4 +171,41 @@ describe("ProductsPage", () => {
     expect(screen.getByText("Cargando productos...")).toBeInTheDocument();
     expect(screen.queryByText("Producto viejo")).not.toBeInTheDocument();
   });
+  it("Escenario: al abrir Productos y pulsar la página 2 enseguida, se queda en la 2", async () => {
+    // Dado: la página recién montada, con 13 productos en total (3 páginas de 6)
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const products = {
+      data: [
+        {
+          id: "1",
+          name: "Producto 1",
+          sku: "SKU1",
+          basePrice: "100.00",
+          stock: 10,
+          status: "ACTIVE",
+          categoryName: "Categoría 1",
+          imageUrl: null,
+        },
+      ],
+      pagination: { page: 1, limit: 6, total: 13 },
+    };
+    vi.mocked(useGetAdminProductsQuery).mockReturnValue({
+      currentData: products,
+      isFetching: false,
+      isError: false,
+    } as never);
+    renderWithProviders(<ProductsPage />);
+
+    // Cuando: Luis pulsa la página 2 antes de medio segundo y luego pasa el tiempo del debounce
+    await user.click(screen.getByRole("button", { name: "2" }));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    // Entonces: se siguen pidiendo los productos de la página 2, no ha vuelto a la 1
+    expect(vi.mocked(useGetAdminProductsQuery)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 }),
+    );
+  });
 });
