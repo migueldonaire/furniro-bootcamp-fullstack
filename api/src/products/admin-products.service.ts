@@ -52,7 +52,7 @@ export class AdminProductsService {
             FROM products p
             JOIN categories c ON p.category_id = c.id
             LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary 
-            WHERE ($1::text IS NULL OR p.name ILIKE '%' || $1 || '%' OR p.sku ILIKE '%' || $1 || '%')
+            WHERE ($1::text IS NULL OR unaccent(p.name) ILIKE unaccent('%' || $1 || '%') OR p.sku ILIKE '%' || $1 || '%')
             AND ($2::text IS NULL OR p.status = $2) 
             AND ($3::uuid IS NULL OR p.category_id = $3)
             ORDER BY ${sortQuery}, p.name
@@ -68,7 +68,7 @@ export class AdminProductsService {
       FROM products p
       JOIN categories c ON p.category_id = c.id
       LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary 
-      WHERE ($1::text IS NULL OR p.name ILIKE '%' || $1 || '%' OR p.sku ILIKE '%' || $1 || '%')
+      WHERE ($1::text IS NULL OR unaccent(p.name) ILIKE unaccent('%' || $1 || '%') OR p.sku ILIKE '%' || $1 || '%')
       AND ($2::text IS NULL OR p.status = $2) 
       AND ($3::uuid IS NULL OR p.category_id = $3)
       `,

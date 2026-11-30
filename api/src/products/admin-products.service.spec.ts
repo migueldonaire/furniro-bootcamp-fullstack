@@ -96,4 +96,23 @@ describe("AdminProductsService", () => {
       6,
     ]);
   });
+  it("Escenario: buscar «sofa» sin tilde encuentra «Sofá Asgaard»", async () => {
+    // Dado: en la base de datos está «Sofá Asgaard», con tilde
+    const sofa = [{ ...rows[0], name: "Sofá Asgaard" }];
+    query.mockResolvedValueOnce({ rows: sofa }).mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando: Luis busca «sofa», sin tilde
+    const response = await service.findAll(1, 6, "sofa");
+
+    // Entonces: la lista (1.ª consulta) y el total (2.ª) quitan las tildes antes de comparar
+    for (const call of [1, 2]) {
+      expect(query).toHaveBeenNthCalledWith(
+        call,
+        expect.stringContaining("unaccent(p.name) ILIKE unaccent("),
+        expect.arrayContaining(["sofa"]),
+      );
+    }
+    // y el sofá llega en la respuesta
+    expect(response.data).toEqual(sofa);
+  });
 });
