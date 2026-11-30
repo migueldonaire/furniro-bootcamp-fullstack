@@ -5,6 +5,8 @@ import { AuthService } from "./auth.service";
 import { AuthGuard } from "./auth.guard";
 import { AdminGuard } from "./admin.guard";
 import { UsersModule } from "../users/users.module";
+import { MailModule } from "../mail/mail.module";
+import { RecaptchaService } from "./recaptcha.service";
 
 @Module({
   imports: [
@@ -18,7 +20,7 @@ import { UsersModule } from "../users/users.module";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthGuard, AdminGuard],
+  providers: [AuthService, AuthGuard, AdminGuard, RecaptchaService],
   exports: [AuthService, AuthGuard, AdminGuard, UsersModule],
 })
 export class AuthModule {}
