@@ -3,11 +3,26 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { OrdersPage } from "./OrdersPage";
-import { type AdminOrder, useGetAdminOrdersQuery } from "./ordersApi";
+import {
+  type AdminOrder,
+  type AdminOrderCounts,
+  useGetAdminOrderCountsQuery,
+  useGetAdminOrdersQuery,
+} from "./ordersApi";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
 
-vi.mock("./ordersApi", () => ({ useGetAdminOrdersQuery: vi.fn() }));
+vi.mock("./ordersApi", () => ({
+  useGetAdminOrdersQuery: vi.fn(),
+  useGetAdminOrderCountsQuery: vi.fn(),
+}));
 const mockedQuery = vi.mocked(useGetAdminOrdersQuery);
+const mockedCountsQuery = vi.mocked(useGetAdminOrderCountsQuery);
+
+function answerCounts(counts: AdminOrderCounts | undefined) {
+  mockedCountsQuery.mockReturnValue({ data: counts } as unknown as ReturnType<
+    typeof useGetAdminOrderCountsQuery
+  >);
+}
 
 function answer(orders: AdminOrder[], total = orders.length, page = 1, totalPages = 1) {
   mockedQuery.mockReturnValue({
@@ -43,6 +58,9 @@ const lauraOrder: AdminOrder = {
 describe("OrdersPage", () => {
   beforeEach(() => {
     mockedQuery.mockReset();
+    mockedCountsQuery.mockReset();
+    // By default the counts have not arrived yet (the tabs show no number)
+    answerCounts(undefined);
   });
 
   it("shows each order with date, customer, status and total", () => {
@@ -104,21 +122,26 @@ describe("OrdersPage", () => {
     });
   });
 
-  it("shows how many orders each status tab has", () => {
-    // Dado: la API responde que hay 4 pedidos (sirve para todas las pestañas)
-    answer([lauraOrder], 4);
+  it("shows how many orders each status tab has, with a single request", () => {
+    // Dado: la API de contadores responde 4 pendientes, 3 enviados, 4 entregados y 1 cancelado
+    answer([lauraOrder]);
+    answerCounts({ PENDING: 4, SHIPPED: 3, DELIVERED: 4, CANCELLED: 1 });
 
     // Cuando: se pinta la página
     renderWithProviders(<OrdersPage />);
 
-    // Entonces: cada pestaña pide su propio número (limit 1) y lo muestra
-    expect(mockedQuery).toHaveBeenCalledWith({
-      status: "PENDING",
+    // Entonces: los contadores se piden una vez, con los filtros pero sin estado
+    expect(mockedCountsQuery).toHaveBeenCalledWith({
       search: undefined,
-      page: 1,
-      limit: 1,
+      from: undefined,
+      to: undefined,
     });
+    // Y la lista ya no se pide con limit 1 (las 5 peticiones antiguas)
+    expect(mockedQuery).not.toHaveBeenCalledWith(expect.objectContaining({ limit: 1 }));
+    // Y cada pestaña muestra su número; "Todos" es la suma (4 + 3 + 4 + 1 = 12)
     expect(screen.getByRole("button", { name: /Pendiente\s*4/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Cancelado\s*1/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Todos\s*12/ })).toBeInTheDocument();
   });
 
   it("shows a message when there are no orders", () => {

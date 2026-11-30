@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
 import { Pagination } from "../../components/Pagination/Pagination";
 import { formatEuro } from "../../lib/money";
-import { type OrderStatus, useGetAdminOrdersQuery } from "./ordersApi";
+import { type OrderStatus, useGetAdminOrderCountsQuery, useGetAdminOrdersQuery } from "./ordersApi";
 import styles from "./OrdersPage.module.css";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -35,21 +35,6 @@ function formatDate(isoDate: string) {
 
 function formatTime(isoDate: string) {
   return new Date(isoDate).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-}
-
-type StatusCountProps = {
-  status?: OrderStatus;
-  search?: string;
-  from?: string;
-  to?: string;
-};
-
-function StatusCount({ status, search, from, to }: Readonly<StatusCountProps>) {
-  const { data } = useGetAdminOrdersQuery({ status, search, from, to, page: 1, limit: 1 });
-
-  if (data === undefined) return null;
-
-  return <span className={styles.tabCount}>{data.total}</span>;
 }
 
 export function OrdersPage() {
@@ -87,6 +72,13 @@ export function OrdersPage() {
     from: from || undefined,
     to: to || undefined,
   };
+
+  // One request for every tab (instead of one per tab)
+  const { data: counts } = useGetAdminOrderCountsQuery(filters);
+  // "Todos" is the sum of the 4 statuses
+  const allCount = counts
+    ? Object.values(counts).reduce((sum, count) => sum + count, 0)
+    : undefined;
 
   const { data, isLoading, isError } = useGetAdminOrdersQuery({
     status,
@@ -163,7 +155,7 @@ export function OrdersPage() {
           onClick={() => handleStatusChange(undefined)}
         >
           Todos
-          <StatusCount {...filters} />
+          {allCount !== undefined && <span className={styles.tabCount}>{allCount}</span>}
         </button>
 
         {STATUSES.map((option) => (
@@ -177,7 +169,7 @@ export function OrdersPage() {
             onClick={() => handleStatusChange(option)}
           >
             {STATUS_LABELS[option]}
-            <StatusCount {...filters} status={option} />
+            {counts && <span className={styles.tabCount}>{counts[option]}</span>}
           </button>
         ))}
       </div>

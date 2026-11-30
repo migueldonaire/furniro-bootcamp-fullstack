@@ -36,6 +36,9 @@ export type AdminOrdersFilters = {
   to?: string; // YYYY-MM-DD
 };
 
+// How many orders each status has: { PENDING: 4, SHIPPED: 3, ... }
+export type AdminOrderCounts = Record<OrderStatus, number>;
+
 const ordersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAdminOrders: builder.query<PaginatedAdminOrders, AdminOrdersFilters>({
@@ -43,7 +46,12 @@ const ordersApi = api.injectEndpoints({
       query: (filters) => ({ url: "/admin/orders", params: filters }),
       providesTags: ["Order"],
     }),
+    // The counts of every tab in one request (same search and dates as the list)
+    getAdminOrderCounts: builder.query<AdminOrderCounts, AdminOrdersFilters>({
+      query: (filters) => ({ url: "/admin/orders/counts", params: filters }),
+      providesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useGetAdminOrdersQuery } = ordersApi;
+export const { useGetAdminOrdersQuery, useGetAdminOrderCountsQuery } = ordersApi;
