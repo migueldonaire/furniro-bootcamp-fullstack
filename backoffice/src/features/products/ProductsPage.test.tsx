@@ -19,7 +19,7 @@ describe("ProductsPage", () => {
   it("se ven los productos", () => {
     // Dado: la API devuelve { data, pagination } con 2 productos
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: {
+      currentData: {
         data: [
           {
             id: "1",
@@ -44,7 +44,7 @@ describe("ProductsPage", () => {
         ],
         pagination: { page: 1, limit: 6, total: 2 },
       },
-      isLoading: false,
+      isFetching: false,
       isError: false,
     } as never);
 
@@ -70,8 +70,8 @@ describe("ProductsPage", () => {
   });
   it("muestra mensaje de carga", () => {
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: undefined,
-      isLoading: true,
+      currentData: undefined,
+      isFetching: true,
       isError: false,
     } as never);
 
@@ -81,8 +81,8 @@ describe("ProductsPage", () => {
   });
   it("muestra mensaje de error", () => {
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
+      currentData: undefined,
+      isFetching: false,
       isError: true,
     } as never);
     renderWithProviders(<ProductsPage />);
@@ -91,8 +91,8 @@ describe("ProductsPage", () => {
   it("el select con opcion desactivado muestra INACTIVE", async () => {
     const user = userEvent.setup();
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
+      currentData: undefined,
+      isFetching: false,
       isError: false,
     } as never);
     renderWithProviders(<ProductsPage />);
@@ -106,8 +106,8 @@ describe("ProductsPage", () => {
     // Dado: la página está pintada (no hace falta que haya productos)
     const user = userEvent.setup();
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
+      currentData: undefined,
+      isFetching: false,
       isError: false,
     } as never);
     renderWithProviders(<ProductsPage />);
@@ -124,8 +124,8 @@ describe("ProductsPage", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
+      currentData: undefined,
+      isFetching: false,
       isError: false,
     } as never);
     renderWithProviders(<ProductsPage />);
@@ -139,5 +139,36 @@ describe("ProductsPage", () => {
     expect(vi.mocked(useGetAdminProductsQuery)).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: "FUR-SIL-001" }),
     );
+  });
+  it("Escenario: al cambiar de filtro no se ve la lista anterior mientras carga", () => {
+    // Dado: RTK Query aún guarda la lista del filtro anterior (data),
+    // pero la del filtro nuevo todavía no ha llegado (currentData vacío)
+    vi.mocked(useGetAdminProductsQuery).mockReturnValue({
+      data: {
+        data: [
+          {
+            id: "1",
+            name: "Producto viejo",
+            sku: "SKU1",
+            basePrice: "100.00",
+            stock: 10,
+            status: "INACTIVE",
+            categoryName: "Categoría 1",
+            imageUrl: null,
+          },
+        ],
+        pagination: { page: 1, limit: 6, total: 1 },
+      },
+      currentData: undefined,
+      isFetching: true,
+      isError: false,
+    } as never);
+
+    // Cuando: se pinta la página
+    renderWithProviders(<ProductsPage />);
+
+    // Entonces: sale el aviso de carga y no la lista vieja
+    expect(screen.getByText("Cargando productos...")).toBeInTheDocument();
+    expect(screen.queryByText("Producto viejo")).not.toBeInTheDocument();
   });
 });

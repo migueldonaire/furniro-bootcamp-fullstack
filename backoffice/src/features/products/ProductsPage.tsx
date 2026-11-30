@@ -32,8 +32,8 @@ export function ProductsPage() {
   }, [searchText, debouncedSearch]);
 
   const {
-    data: products,
-    isLoading,
+    currentData: products,
+    isFetching,
     isError,
   } = useGetAdminProductsQuery({
     status: status || undefined,
@@ -131,7 +131,7 @@ export function ProductsPage() {
           </select>
         </div>
       </div>
-      {isLoading && <p>Cargando productos...</p>}
+      {isFetching && <p>Cargando productos...</p>}
       {products?.data.length === 0 && <p>No hay productos disponibles.</p>}
       {isError && <p>Error al cargar los productos.</p>}
       {products && products.data.length > 0 && (
