@@ -2,7 +2,7 @@ import styles from "./CartPage.module.css";
 import trashCan from "../../assets/icons/trash-can.svg";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { formatEuro } from "../../lib/money";
-
+import { useGetShippingCostQuery } from "./cartApi";
 import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
 
@@ -10,6 +10,8 @@ export function CartPage() {
   const items = useAppSelector((state) => state.cart.items);
   const totals = useAppSelector(selectCartTotals);
   const dispatch = useAppDispatch();
+  const { data } = useGetShippingCostQuery();
+  const shipping = items.length === 0 ? 0 : (data?.shippingCost ?? 0);
   return (
     <>
       <section>
@@ -57,12 +59,16 @@ export function CartPage() {
               <span>{formatEuro(totals.vat)}</span>
             </div>
             <div className={styles.totalRow}>
+              <span>Envío</span>
+              <span>{formatEuro(shipping)}</span>
+            </div>
+            <div className={styles.totalRow}>
               <span>Total</span>
-              <span>{formatEuro(totals.total)}</span>
+              <span>{formatEuro(totals.total + shipping)}</span>
             </div>
             <button className={styles.checkoutButton} disabled={items.length === 0}>
               Finalizar compra
-            </button>{" "}
+            </button>
           </aside>
         </div>
       </section>
