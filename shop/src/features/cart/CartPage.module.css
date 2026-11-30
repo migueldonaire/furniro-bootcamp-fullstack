@@ -1,3 +1,5 @@
+@import "../../styles/breakpoints.css";
+
 .layout {
   display: flex;
   gap: 30px;
@@ -99,7 +101,7 @@
   color: #f93a3a;
 }
 
-@media (min-width: 760px) {
+@media (--tablet) {
   .layout {
     align-items: flex-start;
     flex-direction: row;
