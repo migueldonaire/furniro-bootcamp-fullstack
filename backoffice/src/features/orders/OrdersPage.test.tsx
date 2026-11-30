@@ -19,21 +19,21 @@ const mockedQuery = vi.mocked(useGetAdminOrdersQuery);
 const mockedCountsQuery = vi.mocked(useGetAdminOrderCountsQuery);
 
 function answerCounts(counts: AdminOrderCounts | undefined) {
-  mockedCountsQuery.mockReturnValue({ data: counts } as unknown as ReturnType<
+  mockedCountsQuery.mockReturnValue({ currentData: counts } as unknown as ReturnType<
     typeof useGetAdminOrderCountsQuery
   >);
 }
 
 function answer(orders: AdminOrder[], total = orders.length, page = 1, totalPages = 1) {
   mockedQuery.mockReturnValue({
-    data: {
+    currentData: {
       items: orders,
       total,
       page,
       limit: ORDERS_PAGE_LIMIT,
       totalPages,
     },
-    isLoading: false,
+    isFetching: false,
     isError: false,
   } as unknown as ReturnType<typeof useGetAdminOrdersQuery>);
 }
@@ -142,6 +142,38 @@ describe("OrdersPage", () => {
     expect(screen.getByRole("button", { name: /Pendiente\s*4/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Cancelado\s*1/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Todos\s*12/ })).toBeInTheDocument();
+  });
+
+  it("while the new filter is loading it shows Cargando, not the list of the previous filter", () => {
+    // Dado: RTK Query está pidiendo la lista del filtro nuevo (todavía no hay datos de este filtro)
+    mockedQuery.mockReturnValue({
+      currentData: undefined,
+      isFetching: true,
+      isError: false,
+    } as unknown as ReturnType<typeof useGetAdminOrdersQuery>);
+
+    // Cuando: se pinta la página
+    renderWithProviders(<OrdersPage />);
+
+    // Entonces: sale "Cargando..." y no hay tabla (ni la vieja ni ninguna)
+    expect(screen.getByText("Cargando...")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("if the request fails it shows the error without the old table", () => {
+    // Dado: la petición del filtro nuevo ha fallado
+    mockedQuery.mockReturnValue({
+      currentData: undefined,
+      isFetching: false,
+      isError: true,
+    } as unknown as ReturnType<typeof useGetAdminOrdersQuery>);
+
+    // Cuando: se pinta la página
+    renderWithProviders(<OrdersPage />);
+
+    // Entonces: sale el error y no hay tabla debajo
+    expect(screen.getByText("No se han podido cargar los pedidos.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it("shows a message when there are no orders", () => {

@@ -74,22 +74,22 @@ export function OrdersPage() {
   };
 
   // One request for every tab (instead of one per tab)
-  const { data: counts } = useGetAdminOrderCountsQuery(filters);
+  const { currentData: counts } = useGetAdminOrderCountsQuery(filters);
   // "Todos" is the sum of the 4 statuses
   const allCount = counts
     ? Object.values(counts).reduce((sum, count) => sum + count, 0)
     : undefined;
 
-  const { data, isLoading, isError } = useGetAdminOrdersQuery({
+  const { currentData, isFetching, isError } = useGetAdminOrdersQuery({
     status,
     ...filters,
     page,
     limit: ORDERS_PAGE_LIMIT,
   });
 
-  const orders = data?.items;
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
+  const orders = currentData?.items;
+  const total = currentData?.total ?? 0;
+  const totalPages = currentData?.totalPages ?? 1;
   const firstShown = (page - 1) * ORDERS_PAGE_LIMIT + 1;
   const hasSearch = debouncedSearch !== "";
 
@@ -174,7 +174,7 @@ export function OrdersPage() {
         ))}
       </div>
 
-      {isLoading && <p className={styles.feedback}>Cargando...</p>}
+      {isFetching && <p className={styles.feedback}>Cargando...</p>}
       {isError && (
         <p className={`${styles.feedback} ${styles.feedbackError}`}>
           No se han podido cargar los pedidos.
