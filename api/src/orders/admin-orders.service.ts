@@ -30,7 +30,7 @@ export class AdminOrdersService {
       conditions.push(`o.status = $${filterValues.length}`);
     }
 
-    const trimmedSearch = search?.trim();
+    const trimmedSearch = search?.trim().replace(/^#/, "");
     if (trimmedSearch) {
       filterValues.push(`%${trimmedSearch}%`);
       const param = `$${filterValues.length}`;
