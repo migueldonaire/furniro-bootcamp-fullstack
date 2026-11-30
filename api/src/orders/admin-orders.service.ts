@@ -32,18 +32,19 @@ export class AdminOrdersService {
 
     const trimmedSearch = search?.trim().replace(/^#/, "");
     if (trimmedSearch) {
-      filterValues.push(`%${trimmedSearch}%`);
+      const escapedSearch = trimmedSearch.replace(/[\\%_]/g, String.raw`\$&`);
+      filterValues.push(`%${escapedSearch}%`);
       const param = `$${filterValues.length}`;
 
       conditions.push(
         `(o.id::text ILIKE ${param}
-          OR (u.name || ' ' || u.last_name) ILIKE ${param}
-          OR u.email ILIKE ${param}
+          OR unaccent(u.name || ' ' || u.last_name) ILIKE unaccent(${param})
+          OR unaccent(u.email) ILIKE unaccent(${param})
           OR EXISTS (
             SELECT 1
             FROM order_lines ol_search
             WHERE ol_search.order_id = o.id
-              AND ol_search.product_name ILIKE ${param}
+              AND unaccent(ol_search.product_name) ILIKE unaccent(${param})
           ))`,
       );
     }

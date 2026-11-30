@@ -198,4 +198,17 @@ describe("AdminOrdersService", () => {
 
     expect(result.items[0].products).toEqual([]);
   });
+
+  it("searches % as normal text and ignores accents", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca "%"
+    await service.findAll(undefined, "%");
+
+    // Entonces: el % va escapado (no es un comodín) y la búsqueda ignora las tildes
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("unaccent($1)"), [
+      "%\\%%",
+    ]);
+  });
 });
