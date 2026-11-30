@@ -44,6 +44,10 @@ export class AdminProductsService {
 
     const offset = (page - 1) * limit;
 
+    // The regular expression transforms every '%', '\' or '_'
+    //characters that come from the search into '\%', '\\' and '\_'
+    //respectively for them to be treated in the query as plain text and not
+    //ILIKE wildcards.
     const searchEscaped = search?.replace(/[%\\_]/g, String.raw`\$&`);
 
     const sortQuery = sortList[sort ?? "newest"];
