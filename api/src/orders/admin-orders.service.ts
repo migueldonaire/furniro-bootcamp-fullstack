@@ -14,28 +14,19 @@ export type PaginatedAdminOrders = {
 export class AdminOrdersService {
   constructor(private readonly pool: Pool) {}
 
-  async findAll(
-    status?: OrderStatus,
-    search?: string,
-    page = 1,
-    limit = 20,
-    from?: string,
-    to?: string,
-  ): Promise<PaginatedAdminOrders> {
+  // Search and dates: the same filters for the list and for the counts
+  private buildFilters(search?: string, from?: string, to?: string) {
     const conditions: string[] = [];
-    const filterValues: string[] = [];
-
-    if (status !== undefined) {
-      filterValues.push(status);
-      conditions.push(`o.status = $${filterValues.length}`);
-    }
+    const values: string[] = [];
 
     const trimmedSearch = search?.trim().replace(/^#/, "");
     if (trimmedSearch) {
+      // \ % _ are wildcards in ILIKE: put a \ in front so they are searched as normal text
       const escapedSearch = trimmedSearch.replace(/[\\%_]/g, String.raw`\$&`);
-      filterValues.push(`%${escapedSearch}%`);
-      const param = `$${filterValues.length}`;
+      values.push(`%${escapedSearch}%`);
+      const param = `$${values.length}`;
 
+      // unaccent() on both sides: "sofa" finds "Sofá"
       conditions.push(
         `(o.id::text ILIKE ${param}
           OR unaccent(u.name || ' ' || u.last_name) ILIKE unaccent(${param})
@@ -54,13 +45,32 @@ export class AdminOrdersService {
     const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
 
     if (from) {
-      filterValues.push(from);
-      conditions.push(`${orderDay} >= $${filterValues.length}`);
+      values.push(from);
+      conditions.push(`${orderDay} >= $${values.length}`);
     }
 
     if (to) {
-      filterValues.push(to);
-      conditions.push(`${orderDay} <= $${filterValues.length}`);
+      values.push(to);
+      conditions.push(`${orderDay} <= $${values.length}`);
+    }
+
+    return { conditions, values };
+  }
+
+  async findAll(
+    status?: OrderStatus,
+    search?: string,
+    page = 1,
+    limit = 20,
+    from?: string,
+    to?: string,
+  ): Promise<PaginatedAdminOrders> {
+    const { conditions, values: filterValues } = this.buildFilters(search, from, to);
+
+    // The status only filters the list (the counts need every status)
+    if (status !== undefined) {
+      filterValues.push(status);
+      conditions.push(`o.status = $${filterValues.length}`);
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -118,5 +128,32 @@ export class AdminOrdersService {
       limit,
       totalPages,
     };
+  }
+
+  async countByStatus(
+    search?: string,
+    from?: string,
+    to?: string,
+  ): Promise<Record<OrderStatus, number>> {
+    const { conditions, values } = this.buildFilters(search, from, to);
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // One query for every tab: one row per status, with how many orders it has
+    const result = await this.pool.query<{ status: OrderStatus; total: number }>(
+      `SELECT o.status, COUNT(*)::int AS total
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       ${where}
+       GROUP BY o.status`,
+      values,
+    );
+
+    // A status without orders does not come back from GROUP BY: it starts at 0
+    return result.rows.reduce((counts, row) => ({ ...counts, [row.status]: row.total }), {
+      PENDING: 0,
+      SHIPPED: 0,
+      DELIVERED: 0,
+      CANCELLED: 0,
+    });
   }
 }

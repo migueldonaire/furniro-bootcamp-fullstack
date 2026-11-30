@@ -24,4 +24,9 @@ export class AdminOrdersController {
       query.to,
     );
   }
+
+  @Get("counts")
+  countByStatus(@Query() query: ListAdminOrdersQueryDto) {
+    return this.adminOrdersService.countByStatus(query.search, query.from, query.to);
+  }
 }

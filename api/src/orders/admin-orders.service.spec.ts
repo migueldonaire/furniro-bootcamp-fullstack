@@ -212,4 +212,24 @@ describe("AdminOrdersService", () => {
       "%\\%%",
     ]);
   });
+
+  it("counts the orders of every status in one query, with 0 for the empty ones", async () => {
+    // Dado: buscando "ana" hay 4 pendientes y 1 enviado (y ningún entregado ni cancelado)
+    fakePool.query.mockResolvedValueOnce({
+      rows: [
+        { status: "PENDING", total: 4 },
+        { status: "SHIPPED", total: 1 },
+      ],
+    });
+
+    // Cuando: se piden los contadores
+    const counts = await service.countByStatus("ana");
+
+    // Entonces: una sola consulta con GROUP BY y la misma búsqueda, y los estados vacíos a 0
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("GROUP BY o.status"), [
+      "%ana%",
+    ]);
+    expect(counts).toEqual({ PENDING: 4, SHIPPED: 1, DELIVERED: 0, CANCELLED: 0 });
+  });
 });
