@@ -22,10 +22,11 @@ describe("Característica: Registrarse en la tienda", () => {
   });
   const countUsers = async (email: string) =>
     (
-      await pool.query("SELECT count(*)::int AS n FROM users WHERE lower(email) = lower($1)", [
-        email,
-      ])
-    ).rows[0].n as number;
+      await pool.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM users WHERE lower(email) = lower($1)",
+        [email],
+      )
+    ).rows[0].n;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -52,10 +53,12 @@ describe("Característica: Registrarse en la tienda", () => {
       message: "Te hemos enviado un email para confirmar tu cuenta",
     });
 
-    const { rows } = await pool.query(
-      "SELECT id, role, status, password_hash FROM users WHERE email = $1",
-      [body.email],
-    );
+    const { rows } = await pool.query<{
+      id: string;
+      role: string;
+      status: string;
+      password_hash: string;
+    }>("SELECT id, role, status, password_hash FROM users WHERE email = $1", [body.email]);
     expect(rows[0].status).toBe("PENDING");
     expect(rows[0].role).toBe("CUSTOMER");
     expect(rows[0].password_hash).not.toBe("Secreta123");
@@ -75,7 +78,7 @@ describe("Característica: Registrarse en la tienda", () => {
       .send(validBody({ email: "Ana@Mail.com" }));
 
     expect(response.status).toBe(409);
-    expect(response.body.message).toBe("Ya existe una cuenta con este email");
+    expect(response.body).toMatchObject({ message: "Ya existe una cuenta con este email" });
   });
 
   it("Escenario: Contraseña demasiado corta", async () => {
@@ -85,18 +88,19 @@ describe("Característica: Registrarse en la tienda", () => {
       .send(validBody({ email, password: "1234567" }));
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(response.body.message)).toContain(
-      "La contraseña debe tener al menos 8 caracteres",
-    );
+    const body = response.body as { message: string[] };
+    expect(body.message).toContain("La contraseña debe tener al menos 8 caracteres");
     expect(await countUsers(email)).toBe(0);
   });
 
   it("Escenario: Falta el teléfono", async () => {
-    const { phone: _phone, ...withoutPhone } = validBody();
-    const response = await request(server).post("/api/v1/auth/register").send(withoutPhone);
+    const response = await request(server)
+      .post("/api/v1/auth/register")
+      .send({ ...validBody(), phone: undefined });
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(response.body.message)).toContain("El teléfono es obligatorio");
+    const body = response.body as { message: string[] };
+    expect(JSON.stringify(body.message)).toContain("El teléfono es obligatorio");
   });
 
   it("Escenario: Sin pasar el CAPTCHA", async () => {
@@ -106,7 +110,8 @@ describe("Característica: Registrarse en la tienda", () => {
       .send(validBody({ email, recaptchaToken: "" }));
 
     expect(response.status).toBe(400);
-    expect(JSON.stringify(response.body.message)).toContain("Confirma que no eres un robot");
+    const body = response.body as { message: string[] };
+    expect(JSON.stringify(body.message)).toContain("Confirma que no eres un robot");
     expect(await countUsers(email)).toBe(0);
   });
 });

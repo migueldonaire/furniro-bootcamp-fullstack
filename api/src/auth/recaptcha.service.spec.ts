@@ -3,7 +3,7 @@
 import { RecaptchaService } from "./recaptcha.service";
 
 const fetchMock = jest.fn();
-global.fetch = fetchMock as unknown as typeof fetch;
+global.fetch = fetchMock;
 
 function googleReply(body: unknown, ok = true) {
   return { ok, json: () => Promise.resolve(body) };
@@ -42,9 +42,9 @@ describe("RecaptchaService.verify", () => {
     fetchMock.mockResolvedValue(googleReply({ success: true }));
     await service.verify("browser-token");
 
-    const [url, options] = fetchMock.mock.calls[0];
+    const [url, options] = fetchMock.mock.calls[0] as [string, { body: URLSearchParams }];
     expect(url).toBe("https://www.google.com/recaptcha/api/siteverify");
-    const body = options.body as URLSearchParams;
+    const body = options.body;
     expect(body.get("secret")).toBe("test-secret");
     expect(body.get("response")).toBe("browser-token");
   });

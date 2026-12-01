@@ -5,7 +5,6 @@ import { AuthService } from "./auth.service";
 import { AuthGuard } from "./auth.guard";
 import { AdminGuard } from "./admin.guard";
 import { UsersModule } from "../users/users.module";
-import { MailModule } from "../mail/mail.module";
 import { RecaptchaService } from "./recaptcha.service";
 
 @Module({

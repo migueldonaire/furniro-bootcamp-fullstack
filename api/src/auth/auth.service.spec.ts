@@ -7,7 +7,6 @@ import { Pool } from "pg";
 import { MailService } from "../mail/mail.service";
 import { UsersService, UserWithPassword } from "../users/users.service";
 import { AuthService } from "./auth.service";
-import type { RecaptchaService } from "./recaptcha.service";
 import { RegisterDto } from "./register.dto";
 
 jest.mock("argon2", () => ({
@@ -17,7 +16,7 @@ jest.mock("argon2", () => ({
 
 const fakeUsersService = { findByEmail: jest.fn(), createPendingCustomer: jest.fn() };
 const fakeJwtService = { sign: jest.fn() };
-const fakeClient = { query: jest.fn(), release: jest.fn() }; // one DB connection
+const fakeClient = { query: jest.fn(), release: jest.fn() };
 const fakePool = { connect: jest.fn() };
 const fakeMailService = { sendVerifyEmail: jest.fn() };
 const fakeRecaptchaService = { verify: jest.fn() };
@@ -27,7 +26,7 @@ const authService = new AuthService(
   fakeJwtService as unknown as JwtService,
   fakePool as unknown as Pool,
   fakeMailService as unknown as MailService,
-  fakeRecaptchaService as unknown as RecaptchaService,
+  fakeRecaptchaService,
 );
 
 describe("Iniciar sesión en la tienda", () => {
@@ -109,7 +108,8 @@ describe("Registrarse en la tienda", () => {
     };
   }
 
-  const sqlCalls = () => fakeClient.query.mock.calls.map((call) => String(call[0]));
+  const clientCalls = () => fakeClient.query.mock.calls as [string, unknown[]][];
+  const sqlCalls = () => clientCalls().map((call) => call[0]);
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -141,14 +141,12 @@ describe("Registrarse en la tienda", () => {
       passwordHash: "hashed",
     });
 
-    const link = String(fakeMailService.sendVerifyEmail.mock.calls[0][2]);
+    const [, , link] = fakeMailService.sendVerifyEmail.mock.calls[0] as [string, string, string];
     expect(link.startsWith("http://localhost:5173/verify-email?token=")).toBe(true);
     const token = new URL(link).searchParams.get("token") ?? "";
     expect(token).toMatch(/^[0-9a-f]{64}$/);
 
-    const tokenInsert = fakeClient.query.mock.calls.find((call) =>
-      String(call[0]).includes("user_tokens"),
-    );
+    const tokenInsert = clientCalls().find((call) => String(call[0]).includes("user_tokens"));
     const tokenHash = tokenInsert?.[1][1];
     expect(tokenHash).not.toBe(token);
     expect(tokenHash).toBe(createHash("sha256").update(token).digest("hex"));
@@ -185,7 +183,7 @@ describe("Registrarse en la tienda", () => {
   it("Escenario: Intentar registrarse como administrador", async () => {
     await authService.register(registerDto({ role: "ADMIN" }));
 
-    const data = fakeUsersService.createPendingCustomer.mock.calls[0][1];
+    const [, data] = fakeUsersService.createPendingCustomer.mock.calls[0] as [unknown, unknown];
     expect(data).not.toHaveProperty("role");
   });
 
