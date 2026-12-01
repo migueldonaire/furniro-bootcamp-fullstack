@@ -48,7 +48,7 @@ test.describe("FUR-37 Cambiar la cantidad de un producto del carrito", () => {
   });
 });
 
-// Fixme: the product page needs the button (FUR-35) and the trash button does nothing yet (FUR-38)
+// Fixme: to fill the cart, the product page needs the button (FUR-35)
 test.describe("FUR-38 Quitar un producto del carrito", () => {
   test.fixme("Quitar el último producto", async ({ page }) => {
     // Dado que el carrito tiene 1 "Silla Nora"
@@ -56,15 +56,15 @@ test.describe("FUR-38 Quitar un producto del carrito", () => {
     await page.getByRole("link", { name: "Carrito (1)" }).click();
 
     // Cuando el visitante la quita
-    await page.getByRole("button", { name: "Quitar del carrito" }).click();
+    await page.getByRole("button", { name: "Quitar Silla Nora" }).click();
 
     // Entonces ve el mensaje «Tu carrito está vacío»
     await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
   });
 });
 
-// Fixme: the summary does not show the shipping yet (FUR-39, in progress)
 test.describe("FUR-39 Ver el resumen del carrito con IVA y envío", () => {
+  // Fixme: to fill the cart, the product page needs the button (FUR-35)
   test.fixme("Resumen con un producto", async ({ page }) => {
     // Dado que el carrito tiene 2 "Silla Nora" a 100 € sin IVA con IVA 21 %
     await addChairNoraToCart(page, 2);
@@ -79,7 +79,7 @@ test.describe("FUR-39 Ver el resumen del carrito con IVA y envío", () => {
     await expect(page.getByText(/250,00\s€/)).toBeVisible();
   });
 
-  test.fixme("Carrito vacío", async ({ page }) => {
+  test("Carrito vacío", async ({ page }) => {
     // Dado que el carrito está vacío
     // Cuando el visitante abre el carrito
     await page.goto("/cart");

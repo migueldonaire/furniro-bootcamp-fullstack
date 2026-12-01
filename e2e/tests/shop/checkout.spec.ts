@@ -12,8 +12,7 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
 
     test("Dirección correcta", async ({ page }) => {
       // Cuando rellena "Ana López", "611223344", "C/ Colón 10", "Valencia", "46004", "España"
-      await page.getByLabel("Nombre").fill("Ana");
-      await page.getByLabel("Apellidos").fill("López");
+      await page.getByLabel("Nombre completo").fill("Ana López");
       await page.getByLabel("Teléfono").fill("611223344");
       await page.getByLabel("Calle y número").fill("C/ Colón 10");
       await page.getByLabel("Ciudad").fill("Valencia");
@@ -22,30 +21,33 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
       await page.getByRole("button", { name: "Continuar" }).click();
 
       // Entonces puede continuar al pago
-      await expect(page.getByRole("status")).toContainText("Dirección guardada");
+      await expect(page.getByText("Dirección guardada")).toBeVisible();
     });
 
-    // Fixme: the form does not load the usual address of the user yet
-    test.fixme("Se rellena con su dirección habitual", async ({ page }) => {
+    test("Se rellena con su dirección habitual", async ({ page }) => {
       // Dado que Ana tiene una dirección habitual en su perfil (seed)
       // Cuando abre la página de dirección de entrega (beforeEach)
       // Entonces el formulario ya viene relleno con ella
-      await expect(page.getByLabel("Calle y número")).not.toHaveValue("");
+      await expect(page.getByLabel("Calle y número")).toHaveValue("Calle Colón 12, 3º");
+      await expect(page.getByLabel("Ciudad")).toHaveValue("Valencia");
+      await expect(page.getByLabel("Código postal")).toHaveValue("46001");
+
+      // Y la puede cambiar
+      await page.getByLabel("Calle y número").fill("C/ Colón 10");
+      await expect(page.getByLabel("Calle y número")).toHaveValue("C/ Colón 10");
     });
 
     test("Falta un campo obligatorio", async ({ page }) => {
-      // Cuando Ana deja vacía la ciudad
-      await page.getByLabel("Nombre").fill("Ana");
-      await page.getByLabel("Apellidos").fill("López");
+      // Cuando Ana deja vacía la ciudad (el resto viene de su dirección habitual)
+      await page.getByLabel("Nombre completo").fill("Ana López");
       await page.getByLabel("Teléfono").fill("611223344");
-      await page.getByLabel("Calle y número").fill("C/ Colón 10");
-      await page.getByLabel("Código postal").fill("46004");
+      await page.getByLabel("Ciudad").fill("");
       await page.getByRole("button", { name: "Continuar" }).click();
 
       // Entonces ve el mensaje «La ciudad es obligatoria»
       await expect(page.getByText("La ciudad es obligatoria")).toBeVisible();
       // Y no puede continuar
-      await expect(page.getByRole("status")).toHaveCount(0);
+      await expect(page.getByText("Dirección guardada")).toHaveCount(0);
     });
 
     test("Código postal incorrecto", async ({ page }) => {
@@ -81,12 +83,8 @@ test.describe("FUR-41 Confirmar el pedido", () => {
 
     // Cuando confirma el pedido
     await page.goto("/checkout");
-    await page.getByLabel("Nombre").fill("Ana");
-    await page.getByLabel("Apellidos").fill("López");
+    await page.getByLabel("Nombre completo").fill("Ana López");
     await page.getByLabel("Teléfono").fill("611223344");
-    await page.getByLabel("Calle y número").fill("C/ Colón 10");
-    await page.getByLabel("Ciudad").fill("Valencia");
-    await page.getByLabel("Código postal").fill("46004");
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Realizar pedido" }).click();
 
