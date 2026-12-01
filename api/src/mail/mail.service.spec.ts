@@ -12,15 +12,16 @@ describe("MailService", () => {
 
   afterEach(() => {
     delete process.env.BREVO_API_KEY;
-    delete process.env.MAILPIT_URL;
+    delete process.env.MAIL_PROVIDER;
   });
 
-  it("without BREVO_API_KEY it does not send anything", async () => {
+  it("without MAIL_PROVIDER it does not send anything", async () => {
     await new MailService().sendVerifyEmail("ana@mail.com", "Ana", "http://x");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("with BREVO_API_KEY it calls Brevo with the email", async () => {
+  it("with MAIL_PROVIDER=brevo it calls Brevo with the email", async () => {
+    process.env.MAIL_PROVIDER = "brevo";
     process.env.BREVO_API_KEY = "test-key";
     fetchMock.mockResolvedValue({ ok: true });
 
@@ -46,9 +47,8 @@ describe("MailService", () => {
     expect(body.htmlContent).toContain("reset-password?token=abc");
   });
 
-  it("with MAILPIT_URL it sends to Mailpit, even if there is a Brevo key", async () => {
-    process.env.MAILPIT_URL = "http://localhost:8025";
-    process.env.BREVO_API_KEY = "test-key";
+  it("with MAIL_PROVIDER=mailpit it sends to Mailpit", async () => {
+    process.env.MAIL_PROVIDER = "mailpit";
     fetchMock.mockResolvedValue({ ok: true });
 
     await new MailService().sendVerifyEmail(
@@ -71,7 +71,7 @@ describe("MailService", () => {
   });
 
   it("throws if Mailpit answers with an error", async () => {
-    process.env.MAILPIT_URL = "http://localhost:8025";
+    process.env.MAIL_PROVIDER = "mailpit";
     fetchMock.mockResolvedValue({ ok: false, status: 400, text: () => "no" });
 
     await expect(
@@ -80,6 +80,7 @@ describe("MailService", () => {
   });
 
   it("throws if Brevo answers with an error", async () => {
+    process.env.MAIL_PROVIDER = "brevo";
     process.env.BREVO_API_KEY = "test-key";
     fetchMock.mockResolvedValue({ ok: false, status: 401, text: () => "no" });
 
