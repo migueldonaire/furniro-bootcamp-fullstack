@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
 
@@ -291,6 +291,142 @@ describe("AdminOrdersService", () => {
       fakePool.query.mockResolvedValueOnce({ rows: [] });
       await expect(service.findOne(id)).rejects.toThrow(NotFoundException);
       expect(fakePool.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("updateStatus", () => {
+    const id = "f0000000-0000-4000-8000-000000000002";
+    const chairId = "d0000000-0000-4000-8000-000000000001";
+
+    // The cancellation runs in a transaction, so it uses a client from pool.connect()
+    const fakeClient = { query: jest.fn(), release: jest.fn() };
+    const transactionalPool = { query: jest.fn(), connect: jest.fn() };
+    const transactionalService = new AdminOrdersService(transactionalPool as unknown as Pool);
+
+    function orderIs(status: string) {
+      transactionalPool.query.mockResolvedValueOnce({ rows: [{ status }] });
+    }
+
+    beforeEach(() => {
+      transactionalPool.query.mockReset();
+      transactionalPool.connect.mockReset().mockResolvedValue(fakeClient);
+      fakeClient.query.mockReset();
+      fakeClient.release.mockReset();
+    });
+
+    it("Marcar como enviado", async () => {
+      // Dado: el pedido de Ana está "Pendiente"
+      orderIs("PENDING");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      // Cuando: Luis lo cambia a "Enviado"
+      const result = await transactionalService.updateStatus(id, "SHIPPED");
+
+      // Entonces: el pedido queda "Enviado"
+      expect(result).toEqual({ id, status: "SHIPPED" });
+      expect(transactionalPool.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("UPDATE orders"),
+        ["SHIPPED", id],
+      );
+    });
+
+    it("Marcar como entregado", async () => {
+      // Dado: el pedido de Ana está "Enviado"
+      orderIs("SHIPPED");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      // Cuando: Luis lo cambia a "Entregado"
+      const result = await transactionalService.updateStatus(id, "DELIVERED");
+
+      // Entonces: el pedido está "Entregado"
+      expect(result).toEqual({ id, status: "DELIVERED" });
+      expect(transactionalPool.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("UPDATE orders"),
+        ["DELIVERED", id],
+      );
+    });
+
+    it("Cancelar devuelve el stock", async () => {
+      // Dado: el pedido de Ana está "Pendiente" con 2 "Silla Nora"
+      orderIs("PENDING");
+      fakeClient.query.mockImplementation((sql: string) =>
+        sql.includes("FROM order_lines")
+          ? { rows: [{ product_id: chairId, quantity: 2 }] }
+          : { rows: [], rowCount: 1 },
+      );
+
+      // Cuando: Luis lo cancela
+      const result = await transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: el pedido está "Cancelado" y las 2 sillas vuelven al stock, todo en una transacción
+      expect(result).toEqual({ id, status: "CANCELLED" });
+      expect(fakeClient.query).toHaveBeenNthCalledWith(1, "BEGIN");
+      expect(fakeClient.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE orders"), [
+        "CANCELLED",
+        id,
+      ]);
+      expect(fakeClient.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE products"), [
+        2,
+        chairId,
+      ]);
+      expect(fakeClient.query).toHaveBeenLastCalledWith("COMMIT");
+      expect(fakeClient.release).toHaveBeenCalled();
+    });
+
+    it("Cancelar no cambia nada si falla la devolución del stock", async () => {
+      // Dado: un pedido "Pendiente" y la base de datos falla al devolver el stock
+      orderIs("PENDING");
+      fakeClient.query.mockImplementation((sql: string) => {
+        if (sql.includes("UPDATE products")) {
+          throw new Error("database error");
+        }
+        return sql.includes("FROM order_lines")
+          ? { rows: [{ product_id: chairId, quantity: 2 }] }
+          : { rows: [], rowCount: 1 };
+      });
+
+      // Cuando: Luis lo cancela
+      const promise = transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: se deshace todo (ROLLBACK) y el cliente se libera
+      await expect(promise).rejects.toThrow("database error");
+      expect(fakeClient.query).toHaveBeenLastCalledWith("ROLLBACK");
+      expect(fakeClient.query).not.toHaveBeenCalledWith("COMMIT");
+      expect(fakeClient.release).toHaveBeenCalled();
+    });
+
+    it("Un pedido enviado no se puede cancelar", async () => {
+      // Dado: el pedido de Ana está "Enviado"
+      orderIs("SHIPPED");
+
+      // Cuando: Luis intenta cancelarlo
+      const promise = transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: ve el mensaje y no se toca nada
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow("Solo se pueden cancelar pedidos pendientes");
+      expect(transactionalPool.query).toHaveBeenCalledTimes(1);
+      expect(transactionalPool.connect).not.toHaveBeenCalled();
+    });
+
+    it("No se puede volver atrás", async () => {
+      // Dado: el pedido de Ana está "Entregado"
+      orderIs("DELIVERED");
+
+      // Cuando: Luis intenta cambiarlo a "Pendiente"
+      const promise = transactionalService.updateStatus(id, "PENDING");
+
+      // Entonces: ve el mensaje y no se toca nada
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow("No se puede pasar de Entregado a Pendiente");
+      expect(transactionalPool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws NotFoundException when the order does not exist", async () => {
+      transactionalPool.query.mockResolvedValueOnce({ rows: [] });
+      await expect(transactionalService.updateStatus(id, "SHIPPED")).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });
