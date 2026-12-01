@@ -248,8 +248,8 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_USER: furniro
-          POSTGRES_PASSWORD: furniro_ci
           POSTGRES_DB: furniro
+          POSTGRES_HOST_AUTH_METHOD: trust # no password: this database only lives during the job
         ports:
           - 5432:5432
         options: >-
@@ -258,7 +258,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://furniro:furniro_ci@localhost:5432/furniro # read by e2e/playwright.config.ts
+      DATABASE_URL: postgres://furniro@localhost:5432/furniro # read by e2e/playwright.config.ts
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -271,8 +271,6 @@ jobs:
             backoffice/package-lock.json
             e2e/package-lock.json
       - name: Load schema.sql and seed.sql
-        env:
-          PGPASSWORD: furniro_ci
         run: |
           psql -h localhost -U furniro -d furniro -v ON_ERROR_STOP=1 -q \
             -f database/schema.sql -f database/seed.sql
@@ -283,10 +281,10 @@ jobs:
           done
       - name: Install the browser (Chromium)
         working-directory: e2e
-        run: npx playwright install --with-deps chromium
+        run: npm run install:browser
       - name: Tests end-to-end (Playwright starts the API, the shop and the backoffice)
         working-directory: e2e
-        run: npx playwright test
+        run: npm test
       - name: Save the report (open index.html to see what failed, with screenshots)
         if: failure()
         uses: actions/upload-artifact@v7

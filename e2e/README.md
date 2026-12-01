@@ -10,7 +10,7 @@ Cada test es un escenario de una tarjeta de Jira, con `// Dado`, `// Cuando`, `/
 docker compose up -d           # en la raíz: la base de datos con el seed
 cd e2e
 npm install
-npx playwright install chromium   # solo la primera vez: descarga el navegador
+npm run install:browser        # solo la primera vez: descarga el navegador
 npm test                       # arranca la API, la tienda y el backoffice y pasa los tests
 npm run test:ui                # lo mismo, viendo el navegador paso a paso
 ```
