@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -72,6 +72,7 @@ export function NewProductPage() {
   return (
     <section>
       <div>
+        <Link to="/products">← Volver a productos</Link>
         <h1>Crear Producto</h1>
         <p>Completa los datos para crear un nuevo producto.</p>
 
