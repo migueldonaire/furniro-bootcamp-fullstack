@@ -83,6 +83,7 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.API_URL }}
           VITE_APP_VERSION: ${{ inputs.version }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
         run: |
           npm ci
           npm run build
