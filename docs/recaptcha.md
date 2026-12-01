@@ -102,7 +102,4 @@ No hay casilla que dejar sin marcar. El escenario es: la API recibe un token que
 
 ## En local
 
-Google tiene unas claves de prueba que siempre aprueban (valen también para invisible). Están en su FAQ: https://developers.google.com/recaptcha/docs/faq ("I'd like to run automated tests with reCAPTCHA").
-
-- `shop/.env`: `VITE_RECAPTCHA_SITE_KEY=` la clave del sitio de prueba
-- `api/.env`: `RECAPTCHA_SECRET=` la clave secreta de prueba
+`api/.env.example` y `shop/.env.example` ya traen las claves de prueba de Google, que siempre aprueban (también en invisible). Basta con copiarlos a `.env`. Llevan `# gitleaks:allow` para que Gitleaks no las tome por un secreto: son públicas ([FAQ de Google](https://developers.google.com/recaptcha/docs/faq)).
