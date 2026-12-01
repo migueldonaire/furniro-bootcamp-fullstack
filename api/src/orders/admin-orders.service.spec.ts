@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
 
@@ -326,7 +326,7 @@ describe("AdminOrdersService", () => {
       expect(result).toEqual({ id, status: "SHIPPED" });
       expect(transactionalPool.query).toHaveBeenLastCalledWith(
         expect.stringContaining("UPDATE orders"),
-        ["SHIPPED", id],
+        ["SHIPPED", id, "PENDING"],
       );
     });
 
@@ -342,7 +342,7 @@ describe("AdminOrdersService", () => {
       expect(result).toEqual({ id, status: "DELIVERED" });
       expect(transactionalPool.query).toHaveBeenLastCalledWith(
         expect.stringContaining("UPDATE orders"),
-        ["DELIVERED", id],
+        ["DELIVERED", id, "SHIPPED"],
       );
     });
 
@@ -427,6 +427,19 @@ describe("AdminOrdersService", () => {
       await expect(transactionalService.updateStatus(id, "SHIPPED")).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it("responds 409 when another admin changed the order meanwhile", async () => {
+      // Dado: se leyó "Pendiente", pero otro admin lo canceló antes de guardar
+      orderIs("PENDING");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 0 });
+
+      // Cuando: Luis lo cambia a "Enviado"
+      const promise = transactionalService.updateStatus(id, "SHIPPED");
+
+      // Entonces: no pisa el estado nuevo y le pide recargar
+      await expect(promise).rejects.toThrow(ConflictException);
+      await expect(promise).rejects.toThrow("El pedido ha cambiado. Recarga la página");
     });
   });
 });

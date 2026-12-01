@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Pool } from "pg";
 import {
   AdminOrder,
@@ -214,8 +219,16 @@ export class AdminOrdersService {
 
     if (status === "CANCELLED") {
       await this.cancel(id);
-    } else {
-      await this.pool.query("UPDATE orders SET status = $1 WHERE id = $2", [status, id]);
+      return { id, status };
+    }
+
+    // "AND status = $3": if another admin changed the order since we read it, we don't overwrite it
+    const updated = await this.pool.query(
+      "UPDATE orders SET status = $1 WHERE id = $2 AND status = $3",
+      [status, id, current],
+    );
+    if (updated.rowCount === 0) {
+      throw new ConflictException("El pedido ha cambiado. Recarga la página");
     }
 
     return { id, status };
