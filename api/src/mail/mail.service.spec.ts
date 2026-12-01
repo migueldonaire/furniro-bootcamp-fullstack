@@ -12,6 +12,7 @@ describe("MailService", () => {
 
   afterEach(() => {
     delete process.env.BREVO_API_KEY;
+    delete process.env.MAILPIT_URL;
   });
 
   it("without BREVO_API_KEY it does not send anything", async () => {
@@ -43,6 +44,39 @@ describe("MailService", () => {
     expect(body.to).toEqual([{ email: "ana@mail.com" }]);
     expect(body.subject).toBe("Cambia tu contraseña de Furniro");
     expect(body.htmlContent).toContain("reset-password?token=abc");
+  });
+
+  it("with MAILPIT_URL it sends to Mailpit, even if there is a Brevo key", async () => {
+    process.env.MAILPIT_URL = "http://localhost:8025";
+    process.env.BREVO_API_KEY = "test-key";
+    fetchMock.mockResolvedValue({ ok: true });
+
+    await new MailService().sendVerifyEmail(
+      "ana@mail.com",
+      "Ana",
+      "http://localhost:5173/verify-email?token=abc",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, options] = fetchMock.mock.calls[0] as [string, { body: string }];
+    const body = JSON.parse(options.body) as {
+      To: { Email: string }[];
+      Subject: string;
+      HTML: string;
+    };
+    expect(url).toBe("http://localhost:8025/api/v1/send");
+    expect(body.To).toEqual([{ Email: "ana@mail.com" }]);
+    expect(body.Subject).toBe("Confirma tu cuenta de Furniro");
+    expect(body.HTML).toContain("verify-email?token=abc");
+  });
+
+  it("throws if Mailpit answers with an error", async () => {
+    process.env.MAILPIT_URL = "http://localhost:8025";
+    fetchMock.mockResolvedValue({ ok: false, status: 400, text: () => "no" });
+
+    await expect(
+      new MailService().sendVerifyEmail("ana@mail.com", "Ana", "http://x"),
+    ).rejects.toThrow("The email could not be sent");
   });
 
   it("throws if Brevo answers with an error", async () => {

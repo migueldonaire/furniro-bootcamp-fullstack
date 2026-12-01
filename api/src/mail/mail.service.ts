@@ -1,10 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { EmailContent, resetPasswordTemplate, verifyEmailTemplate } from "./mail.templates";
 
-// Sends emails with Brevo (https://www.brevo.com), through its HTTP API.
-// Why not SMTP with Gmail? Render (free plan) blocks the SMTP ports.
-// Without BREVO_API_KEY (local, tests) the email is NOT sent: it is printed
-// in the console, so you can copy the link and keep working.
+// Where the emails go:
+// - Local, with MAILPIT_URL: to Mailpit, a fake mailbox in Docker (http://localhost:8025).
+//   Nothing leaves your computer, even if there is a Brevo key in your .env.
+// - Staging and production, with BREVO_API_KEY: to Brevo (https://www.brevo.com), through
+//   its HTTP API. Why not SMTP with Gmail? Render (free plan) blocks the SMTP ports.
+// - Without any of them (tests, CI): the email is NOT sent, it is printed in the console.
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -18,6 +20,12 @@ export class MailService {
   }
 
   private async send(to: string, email: EmailContent) {
+    const mailpitUrl = process.env.MAILPIT_URL;
+    if (mailpitUrl) {
+      await this.sendToMailpit(mailpitUrl, to, email);
+      return;
+    }
+
     const apiKey = process.env.BREVO_API_KEY;
     if (!apiKey) {
       this.logger.log(`[email not sent] To: ${to} | ${email.subject}`);
@@ -40,6 +48,25 @@ export class MailService {
     if (!response.ok) {
       // We log the details, but never show them to the user
       this.logger.error(`Brevo ${response.status}: ${await response.text()}`);
+      throw new Error("The email could not be sent");
+    }
+  }
+
+  // Docs: https://mailpit.axllent.org/docs/api-v1/view.html#post-/api/v1/send
+  private async sendToMailpit(mailpitUrl: string, to: string, email: EmailContent) {
+    const response = await fetch(`${mailpitUrl}/api/v1/send`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        From: { Name: "Furniro", Email: process.env.MAIL_FROM },
+        To: [{ Email: to }],
+        Subject: email.subject,
+        HTML: email.html,
+      }),
+    });
+
+    if (!response.ok) {
+      this.logger.error(`Mailpit ${response.status}: ${await response.text()}`);
       throw new Error("The email could not be sent");
     }
   }

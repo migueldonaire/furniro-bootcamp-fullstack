@@ -16,7 +16,7 @@ Tienda online de muebles del bootcamp Full Stack de Valencia.
 Necesitas Node.js 24 y Docker Desktop.
 
 ```bash
-docker compose up -d          # PostgreSQL con los datos de prueba
+docker compose up -d          # PostgreSQL con los datos de prueba y Mailpit (buzón falso en http://localhost:8025)
 
 cd api
 cp .env.example .env
