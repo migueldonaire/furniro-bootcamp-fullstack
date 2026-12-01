@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import logo from "../../assets/images/logo.png";
 import styles from "./Header-BreadCrumb.module.css";
 
@@ -16,7 +17,7 @@ export function HeaderBreadcrumb({ title, breadcrumbs }: HeaderBreadcrumbProps) 
           {breadcrumbs.map(({ label, to }, index) => (
             <li key={to ?? label}>
               {index > 0 && <span aria-hidden="true"> › </span>}
-              {to ? <a href={to}>{label}</a> : <span aria-current="page">{label}</span>}
+              {to ? <Link to={to}>{label}</Link> : <span aria-current="page">{label}</span>}
             </li>
           ))}
         </ol>

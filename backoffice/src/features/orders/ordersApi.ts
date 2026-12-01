@@ -65,6 +65,10 @@ export type AdminOrderDetail = {
   total: number;
 };
 
+export type OrderStatusChange = { id: string; status: OrderStatus };
+// How many orders each status has: { PENDING: 4, SHIPPED: 3, ... }
+export type AdminOrderCounts = Record<OrderStatus, number>;
+
 const ordersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAdminOrders: builder.query<PaginatedAdminOrders, AdminOrdersFilters>({
@@ -72,11 +76,29 @@ const ordersApi = api.injectEndpoints({
       query: (filters) => ({ url: "/admin/orders", params: filters }),
       providesTags: ["Order"],
     }),
+    // The counts of every tab in one request (same search and dates as the list)
+    getAdminOrderCounts: builder.query<AdminOrderCounts, AdminOrdersFilters>({
+      query: (filters) => ({ url: "/admin/orders/counts", params: filters }),
+      providesTags: ["Order"],
+    }),
     getAdminOrder: builder.query<AdminOrderDetail, string>({
       query: (orderId) => `/admin/orders/${orderId}`,
       providesTags: ["Order"],
     }),
+    updateOrderStatus: builder.mutation<OrderStatusChange, OrderStatusChange>({
+      query: ({ id, status }) => ({
+        url: `/admin/orders/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderQuery } = ordersApi;
+export const {
+  useGetAdminOrdersQuery,
+  useGetAdminOrderCountsQuery,
+  useGetAdminOrderQuery,
+  useUpdateOrderStatusMutation,
+} = ordersApi;
