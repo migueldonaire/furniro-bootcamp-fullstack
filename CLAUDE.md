@@ -8,6 +8,7 @@ Tienda online de muebles del bootcamp Full Stack. La hacen alumnos **principiant
 | `shop/` | Tienda en React + Vite + Redux Toolkit (RTK Query) | `npm run dev` (5173), `npm run lint`, `npm run format`, `npm test` |
 | `backoffice/` | Panel de administración, mismo stack | `npm run dev` (5174), `npm run lint`, `npm run format`, `npm test` |
 | `database/` | `schema.sql` y `seed.sql` (datos de prueba) | `docker compose up -d` en la raíz |
+| `e2e/` | Tests end-to-end con Playwright: un navegador recorre la tienda y el backoffice contra la API y el seed | `npm test` (con la BD de `docker compose` levantada) |
 
 Documentación: `docs/how-we-work.md` (cómo trabajamos), `docs/review-guide.md` (cómo tiene que quedar una tarjeta), `docs/class-diagram.md` (modelo), `docs/setup-guide.md` (CI/CD), `shop/src/features/README.md` (reglas de la web). El orden de las tarjetas, el contrato de la API y las decisiones del PO están en Confluence (espacio Furniro).
 
@@ -21,12 +22,13 @@ Quien te abre es una pareja de alumnos **principiantes**. Ellos dirigen: leen la
 2. **El plan** (en *plan mode*). Propón un plan corto y numerado:
    - los ficheros que vas a tocar (solo los de la tarjeta);
    - un test por escenario, con el nombre del escenario;
+   - si la tarjeta tiene pantalla, un test end-to-end de su escenario principal en `e2e/tests/`;
    - los pasos en orden: API, test de la API, web, test de la web;
    - un ejemplo parecido que ya exista en el repo.
 
    Hazlo lo más simple posible, con lo que han visto en clase. Espera a que la pareja lo entienda y lo apruebe. Si dicen que es complejo o no lo entienden, explícalo con otras palabras o propón uno más simple. **Sin plan aprobado no se escribe código.**
-3. **Primero los tests.** Escribe los tests de los escenarios (`*.spec.ts` en la API, `*.test.tsx` en la web), con `// Dado`, `// Cuando`, `// Entonces`. Ejecútalos y enseña que fallan. Explica en una frase qué comprueba cada uno y pide a la pareja que compruebe que dice lo mismo que su escenario.
-4. **El código** (en *auto mode*). Lo justo para que pasen los tests, siguiendo las "Normas del proyecto" y `docs/review-guide.md`. Al terminar, ejecuta `npm run format`, `npm run lint` y `npm test` en la carpeta tocada.
+3. **Primero los tests.** Escribe los tests de los escenarios (`*.spec.ts` en la API, `*.test.tsx` en la web), con `// Dado`, `// Cuando`, `// Entonces`. Ejecútalos y enseña que fallan. Explica en una frase qué comprueba cada uno y pide a la pareja que compruebe que dice lo mismo que su escenario. Si la tarjeta tiene pantalla, escribe también el test end-to-end del escenario principal en `e2e/tests/shop/` o `e2e/tests/backoffice/`, copiando uno que ya exista. Si ya hay un `test.fixme` de esa tarjeta en `e2e/`, cámbialo a `test` en vez de escribir otro.
+4. **El código** (en *auto mode*). Lo justo para que pasen los tests, siguiendo las "Normas del proyecto" y `docs/review-guide.md`. Al terminar, ejecuta `npm run format`, `npm run lint` y `npm test` en la carpeta tocada, y `npm test` en `e2e/` si has tocado sus tests.
 5. **La explicación.** Resume lo que has hecho: cada fichero y qué hace en una frase, las decisiones que has tomado, lo que no está hecho y qué probar a mano. Avisa de lo que no tengas claro.
 
 Después la pareja lee el diff y prueba la pantalla. Si piden cambios, vuelve al paso 2 (plan) o al 4 (código), según el tamaño del cambio.
