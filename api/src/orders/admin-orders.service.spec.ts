@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
 
@@ -97,17 +97,31 @@ describe("AdminOrdersService", () => {
     ]);
   });
 
-  it("with from and to it filters by date, including the whole last day", async () => {
+  it("searching #000064 searches 000064 (without the #)", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca el número tal como lo ve en la tabla, con # delante
+    await service.findAll(undefined, "#000064");
+
+    // Entonces: el parámetro de la búsqueda es "%000064%", sin el #
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("ILIKE $1"), [
+      "%000064%",
+    ]);
+  });
+
+  it("with from and to it filters by day in Spanish time, including the whole last day", async () => {
     // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
     mockPaginatedQuery([]);
 
     // Cuando: se piden los pedidos entre el 1 y el 15 de noviembre
     await service.findAll(undefined, undefined, 1, 10, "2026-11-01", "2026-11-15");
 
-    // Entonces: la consulta filtra por fecha con las dos fechas como parámetros
+    // Entonces: compara el día del pedido en hora de Madrid con las dos fechas
+    const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
     expect(fakePool.query).toHaveBeenNthCalledWith(
       2,
-      expect.stringContaining("o.order_date >= $1 AND o.order_date < $2::date + 1"),
+      expect.stringContaining(`${orderDay} >= $1 AND ${orderDay} <= $2`),
       ["2026-11-01", "2026-11-15", 10, 0],
     );
   });
@@ -199,6 +213,40 @@ describe("AdminOrdersService", () => {
 
     expect(result.items[0].products).toEqual([]);
   });
+
+  it("searches % as normal text and ignores accents", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca "%"
+    await service.findAll(undefined, "%");
+
+    // Entonces: el % va escapado (no es un comodín) y la búsqueda ignora las tildes
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("unaccent($1)"), [
+      "%\\%%",
+    ]);
+  });
+
+  it("counts the orders of every status in one query, with 0 for the empty ones", async () => {
+    // Dado: buscando "ana" hay 4 pendientes y 1 enviado (y ningún entregado ni cancelado)
+    fakePool.query.mockResolvedValueOnce({
+      rows: [
+        { status: "PENDING", total: 4 },
+        { status: "SHIPPED", total: 1 },
+      ],
+    });
+
+    // Cuando: se piden los contadores
+    const counts = await service.countByStatus("ana");
+
+    // Entonces: una sola consulta con GROUP BY y la misma búsqueda, y los estados vacíos a 0
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("GROUP BY o.status"), [
+      "%ana%",
+    ]);
+    expect(counts).toEqual({ PENDING: 4, SHIPPED: 1, DELIVERED: 0, CANCELLED: 0 });
+  });
+
   describe("findOne", () => {
     const id = "f0000000-0000-4000-8000-000000000001";
 
@@ -291,6 +339,155 @@ describe("AdminOrdersService", () => {
       fakePool.query.mockResolvedValueOnce({ rows: [] });
       await expect(service.findOne(id)).rejects.toThrow(NotFoundException);
       expect(fakePool.query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("updateStatus", () => {
+    const id = "f0000000-0000-4000-8000-000000000002";
+    const chairId = "d0000000-0000-4000-8000-000000000001";
+
+    // The cancellation runs in a transaction, so it uses a client from pool.connect()
+    const fakeClient = { query: jest.fn(), release: jest.fn() };
+    const transactionalPool = { query: jest.fn(), connect: jest.fn() };
+    const transactionalService = new AdminOrdersService(transactionalPool as unknown as Pool);
+
+    function orderIs(status: string) {
+      transactionalPool.query.mockResolvedValueOnce({ rows: [{ status }] });
+    }
+
+    beforeEach(() => {
+      transactionalPool.query.mockReset();
+      transactionalPool.connect.mockReset().mockResolvedValue(fakeClient);
+      fakeClient.query.mockReset();
+      fakeClient.release.mockReset();
+    });
+
+    it("Marcar como enviado", async () => {
+      // Dado: el pedido de Ana está "Pendiente"
+      orderIs("PENDING");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      // Cuando: Luis lo cambia a "Enviado"
+      const result = await transactionalService.updateStatus(id, "SHIPPED");
+
+      // Entonces: el pedido queda "Enviado"
+      expect(result).toEqual({ id, status: "SHIPPED" });
+      expect(transactionalPool.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("UPDATE orders"),
+        ["SHIPPED", id, "PENDING"],
+      );
+    });
+
+    it("Marcar como entregado", async () => {
+      // Dado: el pedido de Ana está "Enviado"
+      orderIs("SHIPPED");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      // Cuando: Luis lo cambia a "Entregado"
+      const result = await transactionalService.updateStatus(id, "DELIVERED");
+
+      // Entonces: el pedido está "Entregado"
+      expect(result).toEqual({ id, status: "DELIVERED" });
+      expect(transactionalPool.query).toHaveBeenLastCalledWith(
+        expect.stringContaining("UPDATE orders"),
+        ["DELIVERED", id, "SHIPPED"],
+      );
+    });
+
+    it("Cancelar devuelve el stock", async () => {
+      // Dado: el pedido de Ana está "Pendiente" con 2 "Silla Nora"
+      orderIs("PENDING");
+      fakeClient.query.mockImplementation((sql: string) =>
+        sql.includes("FROM order_lines")
+          ? { rows: [{ product_id: chairId, quantity: 2 }] }
+          : { rows: [], rowCount: 1 },
+      );
+
+      // Cuando: Luis lo cancela
+      const result = await transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: el pedido está "Cancelado" y las 2 sillas vuelven al stock, todo en una transacción
+      expect(result).toEqual({ id, status: "CANCELLED" });
+      expect(fakeClient.query).toHaveBeenNthCalledWith(1, "BEGIN");
+      expect(fakeClient.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE orders"), [
+        "CANCELLED",
+        id,
+      ]);
+      expect(fakeClient.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE products"), [
+        2,
+        chairId,
+      ]);
+      expect(fakeClient.query).toHaveBeenLastCalledWith("COMMIT");
+      expect(fakeClient.release).toHaveBeenCalled();
+    });
+
+    it("Cancelar no cambia nada si falla la devolución del stock", async () => {
+      // Dado: un pedido "Pendiente" y la base de datos falla al devolver el stock
+      orderIs("PENDING");
+      fakeClient.query.mockImplementation((sql: string) => {
+        if (sql.includes("UPDATE products")) {
+          throw new Error("database error");
+        }
+        return sql.includes("FROM order_lines")
+          ? { rows: [{ product_id: chairId, quantity: 2 }] }
+          : { rows: [], rowCount: 1 };
+      });
+
+      // Cuando: Luis lo cancela
+      const promise = transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: se deshace todo (ROLLBACK) y el cliente se libera
+      await expect(promise).rejects.toThrow("database error");
+      expect(fakeClient.query).toHaveBeenLastCalledWith("ROLLBACK");
+      expect(fakeClient.query).not.toHaveBeenCalledWith("COMMIT");
+      expect(fakeClient.release).toHaveBeenCalled();
+    });
+
+    it("Un pedido enviado no se puede cancelar", async () => {
+      // Dado: el pedido de Ana está "Enviado"
+      orderIs("SHIPPED");
+
+      // Cuando: Luis intenta cancelarlo
+      const promise = transactionalService.updateStatus(id, "CANCELLED");
+
+      // Entonces: ve el mensaje y no se toca nada
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow("Solo se pueden cancelar pedidos pendientes");
+      expect(transactionalPool.query).toHaveBeenCalledTimes(1);
+      expect(transactionalPool.connect).not.toHaveBeenCalled();
+    });
+
+    it("No se puede volver atrás", async () => {
+      // Dado: el pedido de Ana está "Entregado"
+      orderIs("DELIVERED");
+
+      // Cuando: Luis intenta cambiarlo a "Pendiente"
+      const promise = transactionalService.updateStatus(id, "PENDING");
+
+      // Entonces: ve el mensaje y no se toca nada
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow("No se puede pasar de Entregado a Pendiente");
+      expect(transactionalPool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws NotFoundException when the order does not exist", async () => {
+      transactionalPool.query.mockResolvedValueOnce({ rows: [] });
+      await expect(transactionalService.updateStatus(id, "SHIPPED")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it("responds 409 when another admin changed the order meanwhile", async () => {
+      // Dado: se leyó "Pendiente", pero otro admin lo canceló antes de guardar
+      orderIs("PENDING");
+      transactionalPool.query.mockResolvedValueOnce({ rowCount: 0 });
+
+      // Cuando: Luis lo cambia a "Enviado"
+      const promise = transactionalService.updateStatus(id, "SHIPPED");
+
+      // Entonces: no pisa el estado nuevo y le pide recargar
+      await expect(promise).rejects.toThrow(ConflictException);
+      await expect(promise).rejects.toThrow("El pedido ha cambiado. Recarga la página");
     });
   });
 });

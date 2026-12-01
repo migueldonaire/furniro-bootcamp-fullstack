@@ -1,52 +1,96 @@
+@import "../../styles/breakpoints.css";
+
 .layout {
   display: flex;
   gap: 30px;
-  align-items: flex-start;
-  justify-items: center;
+  flex-direction: column;
 }
 
 .cart {
-  width: 817px;
+  width: 100%;
 }
 
 .specsProduct,
 .cartLine {
   display: grid;
-  grid-template-columns: 108px 1fr 1fr 80px 1fr 40px;
   min-height: 55px;
   align-items: center;
-  justify-items: center;
   gap: 16px;
+}
+
+/* Mobile: photo | name, price, quantity and subtotal one under the other | bin */
+.cartLine {
+  grid-template-columns: 72px 1fr 40px;
+  grid-template-areas:
+    "image name remove"
+    "image price remove"
+    "image quantity remove"
+    "image subtotal remove";
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 12px 0;
+}
+
+.cartLine > :nth-child(1) {
+  grid-area: image;
+}
+.cartLine > :nth-child(2) {
+  grid-area: name;
+}
+.cartLine > :nth-child(3) {
+  grid-area: price;
+}
+.cartLine > :nth-child(4) {
+  grid-area: quantity;
+}
+.cartLine > :nth-child(5) {
+  grid-area: subtotal;
+}
+.cartLine > :nth-child(6) {
+  grid-area: remove;
+}
+
+/* Without the header row, each number says what it is */
+.cartLine > :nth-child(3)::before {
+  content: "Precio: ";
+}
+.cartLine > :nth-child(5)::before {
+  content: "Subtotal: ";
+}
+
+.cartLine > h4 {
+  margin: 0;
 }
 
 .specsProduct {
   background-color: #f9f1e7;
+  display: none;
 }
 
 .productImage {
-  width: 108px;
-  height: 108px;
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   background-color: #f9f1e7;
   border-radius: 20%;
 }
 
 .cartTotal {
-  position: sticky;
-  top: 20px;
+  position: static;
   background-color: #f9f1e7;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 30px;
-  padding: 40px;
+  gap: 16px;
+  padding: 24px 16px;
 }
 
 .totalRow {
   display: flex;
   justify-content: space-between;
   width: 100%;
+  gap: 16px;
 }
 
 .quantity {
@@ -65,7 +109,8 @@
 }
 
 .checkoutButton {
-  padding: 14px 60px;
+  padding: 14px 0;
+  width: 100%;
   font-size: 20px;
   border: 1px solid #000;
   border-radius: 15px;
@@ -96,4 +141,50 @@
   white-space: nowrap;
   font-size: 13px;
   color: #f93a3a;
+}
+
+/* Tablet: the table with 6 columns, and the totals box still under the list */
+@media (--tablet) {
+  .specsProduct {
+    display: grid;
+  }
+  .specsProduct,
+  .cartLine {
+    grid-template-columns: 108px 1fr 1fr 80px 1fr 40px;
+    justify-items: center;
+  }
+  .cartLine {
+    grid-template-areas: "image name price quantity subtotal remove";
+    padding: 12px 0;
+  }
+  .cartLine > :nth-child(3)::before,
+  .cartLine > :nth-child(5)::before {
+    content: none;
+  }
+  .productImage {
+    width: 108px;
+    height: 108px;
+  }
+}
+
+/* Desktop: the totals box next to the list, and it follows you when you scroll */
+@media (--desktop) {
+  .layout {
+    align-items: flex-start;
+    flex-direction: row;
+  }
+  .cart {
+    flex: 2;
+    min-width: 0;
+  }
+  .cartTotal {
+    position: sticky;
+    top: 20px;
+    gap: 30px;
+    padding: 40px;
+  }
+  .checkoutButton {
+    padding: 14px 60px;
+    width: auto;
+  }
 }

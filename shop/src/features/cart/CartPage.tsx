@@ -2,65 +2,81 @@ import styles from "./CartPage.module.css";
 import trashCan from "../../assets/icons/trash-can.svg";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { formatEuro } from "../../lib/money";
-
-import { quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
+import { useGetShippingCostQuery } from "./cartApi";
+import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
 
 export function CartPage() {
   const items = useAppSelector((state) => state.cart.items);
+  const isEmpty = items.length === 0;
   const totals = useAppSelector(selectCartTotals);
+  const dispatch = useAppDispatch();
+  const { data, isError } = useGetShippingCostQuery();
+  const shipping = isEmpty ? 0 : (data?.shippingCost ?? 0);
+  const shippingKnown = isEmpty || data !== undefined;
+  const pendingText = isError ? "No disponible" : "Calculando…";
   return (
-    <>
-      <section>
-        <div className={styles.layout}>
-          <aside className={styles.cart}>
-            <div className={styles.specsProduct}>
-              <span />
-              <h4>Producto</h4>
-              <h4>Precio</h4>
-              <h4>Cantidad</h4>
-              <h4>Subtotal</h4>
-              <span />
-            </div>
-            <div>
-              {items.map((line) => (
-                <section key={line.productId} className={styles.cartLine}>
-                  {line.imgURL ? (
-                    <img className={styles.productImage} src={line.imgURL} alt={line.productName} />
-                  ) : (
-                    <span className={styles.productImage} />
-                  )}
-                  <h4 className={styles.mutedText}>{line.productName}</h4>
-                  <h4 className={styles.mutedText}>{formatEuro(line.unitPrice)}</h4>
-                  <QuantityInput line={line} />
-                  <h4>{formatEuro(line.unitPrice * line.quantity)}</h4>
-                  <button className={styles.removeButton}>
-                    <img src={trashCan} alt="Quitar del carrito" />
-                  </button>
-                </section>
-              ))}
-              {items.length === 0 && <p className={styles.mutedText}>Tu carrito está vacío</p>}
-            </div>
-          </aside>
-          <aside className={styles.cartTotal}>
-            <h1>Total del carrito</h1>
-            <div className={styles.totalRow}>
-              <span>Subtotal</span>
-              <span>{formatEuro(totals.subtotal)}</span>
-            </div>
-            <div className={styles.totalRow}>
-              <span>IVA</span>
-              <span>{formatEuro(totals.vat)}</span>
-            </div>
-            <div className={styles.totalRow}>
-              <span>Total</span>
-              <span>{formatEuro(totals.total)}</span>
-            </div>
-            <button className={styles.checkoutButton}>Finalizar compra</button>
-          </aside>
-        </div>
-      </section>
-    </>
+    <section>
+      <div className={styles.layout}>
+        <aside className={styles.cart}>
+          <div className={styles.specsProduct}>
+            <span />
+            <h4>Producto</h4>
+            <h4>Precio</h4>
+            <h4>Cantidad</h4>
+            <h4>Subtotal</h4>
+            <span />
+          </div>
+          <div>
+            {items.map((line) => (
+              <section key={line.productId} className={styles.cartLine}>
+                {line.imgURL ? (
+                  <img className={styles.productImage} src={line.imgURL} alt={line.productName} />
+                ) : (
+                  <span className={styles.productImage} />
+                )}
+                <h4 className={styles.mutedText}>{line.productName}</h4>
+                <h4 className={styles.mutedText}>{formatEuro(line.unitPrice)}</h4>
+                <QuantityInput line={line} />
+                <h4>{formatEuro(line.unitPrice * line.quantity)}</h4>
+                <button
+                  type="button"
+                  className={styles.removeButton}
+                  aria-label={`Quitar ${line.productName}`}
+                  title={`Quitar ${line.productName}`}
+                  onClick={() => dispatch(itemRemoved(line.productId))}
+                >
+                  <img src={trashCan} alt="" />
+                </button>
+              </section>
+            ))}
+            {isEmpty && <p className={styles.mutedText}>Tu carrito está vacío</p>}
+          </div>
+        </aside>
+        <aside className={styles.cartTotal}>
+          <h1>Total del carrito</h1>
+          <div className={styles.totalRow}>
+            <span>Subtotal</span>
+            <span>{formatEuro(totals.subtotal)}</span>
+          </div>
+          <div className={styles.totalRow}>
+            <span>IVA</span>
+            <span>{formatEuro(totals.vat)}</span>
+          </div>
+          <div className={styles.totalRow}>
+            <span>Envío</span>
+            <span>{shippingKnown ? formatEuro(shipping) : pendingText}</span>
+          </div>
+          <div className={styles.totalRow}>
+            <span>Total</span>
+            <span>{shippingKnown ? formatEuro(totals.total + shipping) : pendingText}</span>
+          </div>
+          <button className={styles.checkoutButton} disabled={isEmpty}>
+            Finalizar compra
+          </button>
+        </aside>
+      </div>
+    </section>
   );
 }
 function QuantityInput({ line }: { line: CartItem }) {
