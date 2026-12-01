@@ -7,6 +7,7 @@ Tienda online de muebles del bootcamp Full Stack. La hacen alumnos **principiant
 | `api/` | API NestJS 11 + PostgreSQL (`pg`, sin ORM) | `npm run start:dev`, `npm run lint`, `npm run format`, `npm test` |
 | `shop/` | Tienda en React + Vite + Redux Toolkit (RTK Query) | `npm run dev` (5173), `npm run lint`, `npm run format`, `npm test` |
 | `backoffice/` | Panel de administración, mismo stack | `npm run dev` (5174), `npm run lint`, `npm run format`, `npm test` |
+| `packages/ui/` | Librería de componentes propia (`@furniro/ui`), compartida por `shop` y `backoffice`: `import { Pagination } from "@furniro/ui"`. Ver su `README.md` | `npm run lint`, `npm run format`, `npm run typecheck`, `npm test` |
 | `database/` | `schema.sql` y `seed.sql` (datos de prueba) | `docker compose up -d` en la raíz |
 | `e2e/` | Tests end-to-end con Playwright: un navegador recorre la tienda y el backoffice contra la API y el seed | `npm test` (con la BD de `docker compose` levantada) |
 

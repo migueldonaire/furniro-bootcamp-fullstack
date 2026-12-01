@@ -7,6 +7,7 @@ Tienda online de muebles del bootcamp Full Stack de Valencia.
 | [`api/`](api) | API en NestJS + PostgreSQL |
 | [`shop/`](shop) | Tienda (React) |
 | [`backoffice/`](backoffice) | Panel de administración (React) |
+| [`packages/ui/`](packages/ui) | Librería de componentes propia (`@furniro/ui`), compartida por la tienda y el backoffice |
 | [`database/`](database) | Tablas y datos de prueba (SQL) |
 | [`docs/`](docs) | Cómo trabajamos, diagrama de clases y guía de CI/CD |
 
