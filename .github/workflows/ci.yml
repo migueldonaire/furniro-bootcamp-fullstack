@@ -236,7 +236,7 @@ jobs:
         run: npm run typecheck
       - name: Tests with coverage
         run: npm test -- --coverage
-      - name: Build Storybook (only to check it works; staging publishes it)
+      - name: Build Storybook (only to check it works; it is not deployed)
         run: npm run build-storybook
       - name: Save coverage for Sonar
         uses: actions/upload-artifact@v7

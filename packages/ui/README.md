@@ -25,10 +25,11 @@ The library is not built: the apps read its code directly (Vite). If you change 
 Storybook is a web that shows every component with examples (the files `*.stories.tsx`):
 
 ```bash
-npm run storybook   # http://localhost:6006
+npm ci --ignore-scripts   # only the first time: installs the dependencies
+npm run storybook         # http://localhost:6006
 ```
 
-Staging also publishes it on its own Netlify site (never in production).
+It only runs on your computer: it is not deployed.
 
 ## Components
 
