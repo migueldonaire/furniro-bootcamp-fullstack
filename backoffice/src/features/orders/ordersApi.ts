@@ -96,6 +96,9 @@ const ordersApi = api.injectEndpoints({
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderQuery, useUpdateOrderStatusMutation } =
-export const { useGetAdminOrdersQuery, useGetAdminOrderCountsQuery, useGetAdminOrderQuery } =
-  ordersApi;
+export const {
+  useGetAdminOrdersQuery,
+  useGetAdminOrderCountsQuery,
+  useGetAdminOrderQuery,
+  useUpdateOrderStatusMutation,
+} = ordersApi;
