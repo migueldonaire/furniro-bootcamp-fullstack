@@ -34,7 +34,7 @@ it("shows the saved delivery address after submitting the form", async () => {
   );
 });
 
-it("Se rellena con su dirección habitual y permite editarla", async () => {
+it("prefills checkout with the usual address and allows editing", async () => {
   const usualAddress = {
     fullName: "Ana López",
     phone: "611223344",
