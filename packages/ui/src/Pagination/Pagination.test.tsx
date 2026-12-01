@@ -67,4 +67,23 @@ describe("Pagination", () => {
     // Entonces la 2 es la página actual
     expect(screen.getByRole("button", { name: "2" })).toHaveAttribute("aria-current", "page");
   });
+
+  it("can show other texts in the buttons and add a class", () => {
+    // Dado la paginación de la tienda, con "Anterior", "Siguiente" y su propia clase
+    render(
+      <Pagination
+        currentPage={2}
+        totalPages={3}
+        onPageChange={() => {}}
+        previousLabel="Anterior"
+        nextLabel="Siguiente"
+        className="shopPagination"
+      />,
+    );
+
+    // Entonces se ven esos textos y la clase está en la paginación
+    expect(screen.getByText("Anterior")).toBeInTheDocument();
+    expect(screen.getByText("Siguiente")).toBeInTheDocument();
+    expect(screen.getByRole("navigation")).toHaveClass("shopPagination");
+  });
 });

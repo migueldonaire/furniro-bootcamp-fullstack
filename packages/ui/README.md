@@ -24,4 +24,6 @@ The library is not built: the apps read its code directly (Vite). If you change 
 
 | Component | What it does |
 |---|---|
-| `Pagination` | Page buttons with « », and "…" when there are many pages |
+| `Pagination` | Page buttons with « », and "…" when there are many pages. Optional: `previousLabel`, `nextLabel` (the shop uses "Anterior" and "Siguiente") and `className` |
+
+Used in: `shop` (`CatalogPage`) and `backoffice` (`OrdersPage`, `ProductsPage`).
