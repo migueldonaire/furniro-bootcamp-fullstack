@@ -24,7 +24,10 @@ const checkoutApi = api.injectEndpoints({
         body: order,
       }),
     }),
+    getUsualAddress: builder.query<Address | null, void>({
+      query: () => "/orders/usual-address",
+    }),
   }),
 });
 
-export const { useCreateOrderMutation } = checkoutApi;
+export const { useCreateOrderMutation, useGetUsualAddressQuery } = checkoutApi;
