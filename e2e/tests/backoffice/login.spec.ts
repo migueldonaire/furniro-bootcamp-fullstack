@@ -1,4 +1,4 @@
-import { ANA, LUIS, PASSWORD, expect, test } from "../fixtures";
+import { ANA, LUIS, SEED_USERS_KEY, expect, test } from "../fixtures";
 
 // FUR-28 Iniciar sesión en el backoffice (solo administradores)
 test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
@@ -6,7 +6,7 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
     // Cuando Luis inicia sesión en el backoffice con "luis@furniro.com" y su contraseña
     await page.goto("/login");
     await page.getByLabel("Email").fill(LUIS.email);
-    await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Contraseña", { exact: true }).fill(SEED_USERS_KEY);
     await page.getByRole("button", { name: "Entrar" }).click();
 
     // Entonces ve el listado de productos
@@ -18,7 +18,7 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
     // Cuando Ana inicia sesión en el backoffice con su contraseña correcta
     await page.goto("/login");
     await page.getByLabel("Email").fill(ANA.email);
-    await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Contraseña", { exact: true }).fill(SEED_USERS_KEY);
     await page.getByRole("button", { name: "Entrar" }).click();
 
     // Entonces ve el mensaje «No tienes permiso para acceder»

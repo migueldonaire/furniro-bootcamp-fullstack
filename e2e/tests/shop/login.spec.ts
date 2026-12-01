@@ -1,4 +1,4 @@
-import { ANA, PASSWORD, expect, test } from "../fixtures";
+import { ANA, SEED_USERS_KEY, expect, test } from "../fixtures";
 
 // FUR-27 Iniciar sesión en la tienda
 test.describe("FUR-27 Iniciar sesión en la tienda", () => {
@@ -9,7 +9,7 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
 
     // Cuando Ana inicia sesión con su email y su contraseña
     await page.getByLabel("Email").fill(ANA.email);
-    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
     await page.getByLabel("Confirmo que no soy un robot").check();
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
@@ -32,7 +32,7 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
 
     // Y ve el mismo mensaje si el email no existe
     await page.getByLabel("Email").fill("nadie@mail.com");
-    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
     await expect(page.getByText("Credenciales no válidas")).toBeVisible();
   });
@@ -43,7 +43,7 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
 
     // Cuando alguien envía el login sin marcar el CAPTCHA
     await page.getByLabel("Email").fill(ANA.email);
-    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
 
     // Entonces ve el mensaje «Confirma que no eres un robot»
