@@ -102,7 +102,7 @@ No hay casilla que dejar sin marcar. El escenario es: la API recibe un token que
 
 ## En local
 
-Las claves de prueba de Google (siempre aprueban) valen también para invisible:
+Google tiene unas claves de prueba que siempre aprueban (valen también para invisible). Están en su FAQ: https://developers.google.com/recaptcha/docs/faq ("I'd like to run automated tests with reCAPTCHA").
 
-- `shop/.env`: `VITE_RECAPTCHA_SITE_KEY=6LeIxAcTAAAAAJcwVvGOFMrE0j2ar6zX3qG1u5mU`
-- `api/.env`: `RECAPTCHA_SECRET=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe`
+- `shop/.env`: `VITE_RECAPTCHA_SITE_KEY=` la clave del sitio de prueba
+- `api/.env`: `RECAPTCHA_SECRET=` la clave secreta de prueba
