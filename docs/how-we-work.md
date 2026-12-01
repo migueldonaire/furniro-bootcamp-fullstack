@@ -198,6 +198,8 @@ Puedes pedir a la IA que te ayude a redactar la descripción a partir de tus com
 
 # 9. La IA
 
+> **Cambio desde el 1 de diciembre:** ya no se programa a mano. Trabajamos con la IA siguiendo [`ai-workflow.md`](ai-workflow.md): la IA propone el plan y escribe tests y código, y la pareja lo entiende, lo revisa y responde de él. Lo de este apartado era la forma de trabajar hasta esa fecha.
+
 La IA es una herramienta para **entender**, no para que programe por ti.
 
 - **Usa el modo plan** (*plan mode*). En Claude Code se activa con `Shift + Tab`: la IA lee el código, explica y propone un plan, pero **no escribe ficheros**. Sirve para preguntar dudas, entender un error o pensar cómo hacer una subtarea.
