@@ -1,69 +1,149 @@
 @import "../../styles/breakpoints.css";
 
+/* Mobile first: only the form. The image column appears on desktop */
 .page {
   width: 100%;
-  padding: 24px 16px;
 }
 
-.page h1 {
-  font-size: 24px;
+.side {
+  display: none;
+}
+
+.panel {
+  padding: 32px 16px;
+}
+
+/* Title, subtitle and "¿Ya tienes una cuenta?" */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.top h1 {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+
+.login {
+  font-size: 14px;
+  white-space: nowrap; /* "Inicia sesión" never breaks into two lines */
+}
+
+.login a {
   font-weight: 600;
-  margin-bottom: 20px;
+  color: var(--color-primary);
+  text-decoration: none;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
 }
 
-.form label {
-  margin-top: 10px;
+/* Nombre and Apellidos: one under the other on mobile */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0; /* lets the inputs shrink inside the row */
+}
+
+.field label {
   font-size: 14px;
   font-weight: 500;
 }
 
-.form input:not([type="hidden"]) {
+.field input {
   width: 100%;
   height: 48px;
   padding: 0 14px;
   font: inherit;
-  font-size: 16px;
+  font-size: 16px; /* 16px: iPhone does not zoom when you type */
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 
-.form input:focus {
+.field input::placeholder {
+  color: var(--color-muted);
+}
+
+.field input:focus {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(184, 142, 47, 0.15);
 }
 
-.captcha {
-  margin-top: 16px;
-  transform-origin: left top;
+/* The eye button sits inside the password input, on the right */
+.passwordBox {
+  position: relative;
 }
 
-@media (max-width: 340px) {
-  .captcha {
-    transform: scale(0.9);
-  }
+.passwordBox input {
+  padding-right: 48px;
 }
 
-.form button[type="submit"] {
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  padding: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+/* Checkboxes with their text */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: var(--color-primary); /* gold tick, like the design */
+}
+
+.check strong {
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.submit {
   width: 100%;
   height: 48px;
-  margin-top: 20px;
+  margin-top: 8px;
   font: inherit;
   font-weight: 500;
   color: #ffffff;
   background: var(--color-primary);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
-.form button[type="submit"]:disabled {
+.submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -74,6 +154,19 @@
   color: var(--color-error);
 }
 
+/* Page after a correct register */
+.message {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+.message h1 {
+  margin-bottom: 20px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
 .success {
   padding: 16px;
   margin-bottom: 16px;
@@ -82,31 +175,144 @@
 }
 
 @media (--tablet) {
-  .page {
-    max-width: 480px;
+  .panel {
+    max-width: 640px;
     margin: 0 auto;
-    padding: 40px 0;
+    padding: 48px 24px;
   }
 
-  .page h1 {
-    font-size: 28px;
-    margin-bottom: 24px;
+  .top {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
   }
 
-  .form input:not([type="hidden"]) {
+  .top h1 {
+    font-size: 30px;
+  }
+
+  /* Nombre and Apellidos side by side */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .field input {
     font-size: 14px;
-  }
-
-  .form button[type="submit"] {
-    width: auto;
-    align-self: flex-start;
-    padding: 0 48px;
   }
 }
 
 @media (--desktop) {
+  /* Two columns: image on the left, form on the right.
+     The page has no Layout now: it fills at least the whole screen height */
   .page {
-    max-width: 520px;
-    padding: 56px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+  }
+
+  /* White fade on the left so the texts can be read over the plant */
+  .side {
+    display: block;
+    padding: 48px 56px;
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 85%),
+      url("../../assets/images/hero.jpg") center / cover no-repeat;
+  }
+
+  .sideIntro {
+    max-width: 340px;
+    margin: 12px 0 32px;
+    font-size: 18px;
+    color: var(--color-text);
+  }
+
+  .benefits {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 340px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .benefits li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .benefits strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .benefits span {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  /* Beige circle with the icon inside */
+  .benefits .icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    background: var(--color-soft);
+    border-radius: 50%;
+  }
+
+  .icon img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .line {
+    display: block;
+    width: 56px;
+    height: 3px;
+    margin-bottom: 24px;
+    background: var(--color-primary);
+  }
+
+  .sideTitle {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  /* The form stays centred in its column, not stretched on big screens */
+  .panel {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 48px;
+  }
+
+  /* More compact on desktop, so the whole form fits a laptop screen */
+  .top {
+    margin-bottom: 16px;
+  }
+
+  .top h1 {
+    font-size: 28px;
+  }
+
+  .form,
+  .row {
+    gap: 12px;
+  }
+
+  .field input {
+    height: 42px;
+  }
+
+  .submit {
+    height: 44px;
+    margin-top: 4px;
   }
 }

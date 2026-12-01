@@ -4,15 +4,28 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRegisterMutation } from "./authApi";
+import eyeIcon from "../../assets/icons/eye.svg";
+import truckIcon from "../../assets/icons/truck.svg";
+import heartIcon from "../../assets/icons/heart.svg";
+import boxIcon from "../../assets/icons/box.svg";
 import styles from "./RegisterPage.module.css";
 
-const registerSchema = z.object({
-  name: z.string().trim().min(1, "El nombre es obligatorio"),
-  lastName: z.string().trim().min(1, "Los apellidos son obligatorios"),
-  email: z.email("El email no tiene un formato válido"),
-  phone: z.string().trim().min(1, "El teléfono es obligatorio"),
-  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-});
+const registerSchema = z
+  .object({
+    name: z.string().trim().min(1, "El nombre es obligatorio"),
+    lastName: z.string().trim().min(1, "Los apellidos son obligatorios"),
+    email: z.email("El email no tiene un formato válido"),
+    phone: z.string().trim().min(1, "El teléfono es obligatorio"),
+    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
+    confirmPassword: z.string(),
+    acceptTerms: z.literal(true, { error: "Debes aceptar los términos y condiciones" }),
+    newsletter: z.boolean(),
+  })
+  // Both passwords must be the same; the error goes under "Confirmar contraseña"
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Las contraseñas no coinciden",
+    path: ["confirmPassword"],
+  });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
@@ -39,6 +52,7 @@ function getRegisterErrorMessage(err: unknown): string {
 export function RegisterPage() {
   const [registerUser] = useRegisterMutation();
   const [done, setDone] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   // Keeps the function that receives the token when Google answers
   const resolveTokenRef = useRef<(token: string) => void>(() => {});
 
@@ -49,7 +63,16 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", lastName: "", email: "", phone: "", password: "" },
+    // acceptTerms has no default: the box starts unticked (like LoginPage)
+    defaultValues: {
+      name: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
+      newsletter: true,
+    },
   });
 
   // Prepares the invisible CAPTCHA (Google only shows its badge)
@@ -78,8 +101,10 @@ export function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     const recaptchaToken = await getRecaptchaToken();
+    // Only the fields of the API: confirmPassword, acceptTerms and newsletter stay here
+    const { name, lastName, email, phone, password } = data;
     try {
-      await registerUser({ ...data, recaptchaToken }).unwrap();
+      await registerUser({ name, lastName, email, phone, password, recaptchaToken }).unwrap();
       setDone(true);
     } catch (err: unknown) {
       setError("root", { message: getRegisterErrorMessage(err) });
@@ -90,8 +115,8 @@ export function RegisterPage() {
 
   if (done) {
     return (
-      <section className={styles.page}>
-        <h1>Crear cuenta</h1>
+      <section className={styles.message}>
+        <h1>Crear una cuenta</h1>
         <p role="status" className={styles.success}>
           {SUCCESS_MESSAGE}
         </p>
@@ -100,53 +125,183 @@ export function RegisterPage() {
     );
   }
 
+  // The same eye button shows or hides both passwords
+  const passwordType = showPassword ? "text" : "password";
+  const eyeButton = (
+    <button
+      type="button"
+      className={styles.eye}
+      aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+      onClick={() => setShowPassword(!showPassword)}
+    >
+      <img src={eyeIcon} alt="" />
+    </button>
+  );
+
   return (
     <section className={styles.page}>
-      <h1>Crear cuenta</h1>
-      {/* Arrow function: handleSubmit runs on submit, not while React draws */}
-      <form
-        className={styles.form}
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        noValidate
-      >
-        <label htmlFor="name">Nombre</label>
-        <input id="name" autoComplete="given-name" {...register("name")} />
-        {errors.name && <p className={styles.error}>{errors.name.message}</p>}
+      {/* Left column (only on desktop): image and texts of the design */}
+      <div className={styles.side}>
+        <span className={styles.line} />
+        <h2 className={styles.sideTitle}>Únete a Furniro</h2>
+        <p className={styles.sideIntro}>
+          Crea tu cuenta y descubre un mundo de muebles y decoración para tu hogar.
+        </p>
 
-        <label htmlFor="lastName">Apellidos</label>
-        <input id="lastName" autoComplete="family-name" {...register("lastName")} />
-        {errors.lastName && <p className={styles.error}>{errors.lastName.message}</p>}
+        <ul className={styles.benefits}>
+          <li>
+            <span className={styles.icon}>
+              <img src={truckIcon} alt="" />
+            </span>
+            <div>
+              <strong>Compra rápida y sencilla</strong>
+              <span>Guarda tus datos para comprar más rápido.</span>
+            </div>
+          </li>
+          <li>
+            <span className={styles.icon}>
+              <img src={heartIcon} alt="" />
+            </span>
+            <div>
+              <strong>Experiencia personalizada</strong>
+              <span>Descubre productos que encajan con tu estilo.</span>
+            </div>
+          </li>
+          <li>
+            <span className={styles.icon}>
+              <img src={boxIcon} alt="" />
+            </span>
+            <div>
+              <strong>Sigue tus pedidos</strong>
+              <span>Consulta el estado de tus pedidos cuando quieras.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
 
-        <label htmlFor="email">Email</label>
-        <input id="email" type="email" autoComplete="email" {...register("email")} />
-        {errors.email && <p className={styles.error}>{errors.email.message}</p>}
-
-        <label htmlFor="phone">Teléfono</label>
-        <input id="phone" type="tel" autoComplete="tel" {...register("phone")} />
-        {errors.phone && <p className={styles.error}>{errors.phone.message}</p>}
-
-        <label htmlFor="password">Contraseña</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          {...register("password")}
-        />
-        {errors.password && <p className={styles.error}>{errors.password.message}</p>}
-
-        {/* Invisible: Google puts its badge at the bottom right */}
-        <div id="recaptcha" />
-
-        {errors.root && (
-          <p role="alert" className={styles.error}>
-            {errors.root.message}
+      <div className={styles.panel}>
+        <div className={styles.top}>
+          <div>
+            <h1>Crear una cuenta</h1>
+            <p className={styles.subtitle}>Únete a Furniro y empieza a comprar hoy.</p>
+          </div>
+          <p className={styles.login}>
+            ¿Ya tienes una cuenta? <Link to="/login">Inicia sesión</Link>
           </p>
-        )}
+        </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          Crear cuenta
-        </button>
-      </form>
+        {/* Arrow function: handleSubmit runs on submit, not while React draws */}
+        <form
+          className={styles.form}
+          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+          noValidate
+        >
+          <div className={styles.row}>
+            <div className={styles.field}>
+              <label htmlFor="name">Nombre</label>
+              <input id="name" placeholder="Ana" autoComplete="given-name" {...register("name")} />
+              {errors.name && <p className={styles.error}>{errors.name.message}</p>}
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="lastName">Apellidos</label>
+              <input
+                id="lastName"
+                placeholder="López"
+                autoComplete="family-name"
+                {...register("lastName")}
+              />
+              {errors.lastName && <p className={styles.error}>{errors.lastName.message}</p>}
+            </div>
+          </div>
+
+          {/* Email and Teléfono side by side, so the form fits a laptop screen */}
+          <div className={styles.row}>
+            <div className={styles.field}>
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                placeholder="tu@ejemplo.com"
+                autoComplete="email"
+                {...register("email")}
+              />
+              {errors.email && <p className={styles.error}>{errors.email.message}</p>}
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="phone">Teléfono</label>
+              <input
+                id="phone"
+                type="tel"
+                placeholder="611 22 33 44"
+                autoComplete="tel"
+                {...register("phone")}
+              />
+              {errors.phone && <p className={styles.error}>{errors.phone.message}</p>}
+            </div>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="password">Contraseña</label>
+            <div className={styles.passwordBox}>
+              <input
+                id="password"
+                type={passwordType}
+                placeholder="Crea una contraseña"
+                autoComplete="new-password"
+                {...register("password")}
+              />
+              {eyeButton}
+            </div>
+            {errors.password && <p className={styles.error}>{errors.password.message}</p>}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="confirmPassword">Confirmar contraseña</label>
+            <div className={styles.passwordBox}>
+              <input
+                id="confirmPassword"
+                type={passwordType}
+                placeholder="Repite la contraseña"
+                autoComplete="new-password"
+                {...register("confirmPassword")}
+              />
+              {eyeButton}
+            </div>
+            {errors.confirmPassword && (
+              <p className={styles.error}>{errors.confirmPassword.message}</p>
+            )}
+          </div>
+
+          <label className={styles.check}>
+            <input type="checkbox" {...register("acceptTerms")} />
+            <span>
+              Acepto los <strong>Términos y condiciones</strong> y la{" "}
+              <strong>Política de privacidad</strong>.
+            </span>
+          </label>
+          {errors.acceptTerms && <p className={styles.error}>{errors.acceptTerms.message}</p>}
+
+          <label className={styles.check}>
+            <input type="checkbox" {...register("newsletter")} />
+            <span>Quiero recibir novedades y ofertas especiales.</span>
+          </label>
+
+          {/* Invisible: Google puts its badge at the bottom right */}
+          <div id="recaptcha" />
+
+          {errors.root && (
+            <p role="alert" className={styles.error}>
+              {errors.root.message}
+            </p>
+          )}
+
+          <button type="submit" className={styles.submit} disabled={isSubmitting}>
+            Crear cuenta
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

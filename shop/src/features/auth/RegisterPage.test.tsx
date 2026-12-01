@@ -24,13 +24,21 @@ const ana: FormValues = {
   password: "Secreta123",
 };
 
-function fillForm(values: Partial<FormValues> = {}) {
+// By default "Confirmar contraseña" repeats the password and the terms box is ticked
+function fillForm(
+  values: Partial<FormValues> = {},
+  { confirmPassword, acceptTerms = true }: { confirmPassword?: string; acceptTerms?: boolean } = {},
+) {
   const data = { ...ana, ...values };
   fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: data.name } });
   fireEvent.change(screen.getByLabelText("Apellidos"), { target: { value: data.lastName } });
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: data.email } });
   fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: data.phone } });
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: data.password } });
+  fireEvent.change(screen.getByLabelText("Confirmar contraseña"), {
+    target: { value: confirmPassword ?? data.password },
+  });
+  if (acceptTerms) fireEvent.click(screen.getByRole("checkbox", { name: /Acepto los Términos/ }));
   fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
 }
 
@@ -104,5 +112,29 @@ describe("RegisterPage", () => {
 
     // Entonces: ve el mensaje de la API
     expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+  });
+
+  it("Las contraseñas no coinciden", async () => {
+    // Dado: la página de registro
+    renderWithProviders(<RegisterPage />, "/register");
+
+    // Cuando: Ana repite mal la contraseña
+    fillForm({}, { confirmPassword: "Otra12345" });
+
+    // Entonces: ve el aviso y no se llama a la API
+    expect(await screen.findByText("Las contraseñas no coinciden")).toBeInTheDocument();
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it("Sin aceptar los términos y condiciones", async () => {
+    // Dado: la página de registro
+    renderWithProviders(<RegisterPage />, "/register");
+
+    // Cuando: Ana no marca la casilla de los términos
+    fillForm({}, { acceptTerms: false });
+
+    // Entonces: ve el aviso y no se llama a la API
+    expect(await screen.findByText("Debes aceptar los términos y condiciones")).toBeInTheDocument();
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 });
