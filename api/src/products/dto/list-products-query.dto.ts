@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, IsUUID, Min } from "class-validator";
 
 export class ListProductsQueryDto {
   @IsOptional()
@@ -11,4 +11,8 @@ export class ListProductsQueryDto {
   @IsInt()
   @Min(1)
   page?: number;
+
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string;
 }
