@@ -39,6 +39,7 @@ export function CartPage() {
                     type="button"
                     className={styles.removeButton}
                     aria-label={`Quitar ${line.productName}`}
+                    title={`Quitar ${line.productName}`}
                     onClick={() => dispatch(itemRemoved(line.productId))}
                   >
                     <img src={trashCan} alt="" />

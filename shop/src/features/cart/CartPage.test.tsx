@@ -149,5 +149,7 @@ describe("CartPage remove button (FUR-38)", () => {
       "button",
     );
     expect(screen.getByRole("button", { name: "Quitar Mesa Asgaard" })).toBeInTheDocument();
+    // Y al pasar el ratón también se ve el nombre
+    expect(screen.getByTitle("Quitar Silla Nora")).toBeInTheDocument();
   });
 });
