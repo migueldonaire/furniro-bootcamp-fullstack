@@ -65,6 +65,7 @@ export type AdminOrderDetail = {
   total: number;
 };
 
+export type OrderStatusChange = { id: string; status: OrderStatus };
 // How many orders each status has: { PENDING: 4, SHIPPED: 3, ... }
 export type AdminOrderCounts = Record<OrderStatus, number>;
 
@@ -84,8 +85,20 @@ const ordersApi = api.injectEndpoints({
       query: (orderId) => `/admin/orders/${orderId}`,
       providesTags: ["Order"],
     }),
+    updateOrderStatus: builder.mutation<OrderStatusChange, OrderStatusChange>({
+      query: ({ id, status }) => ({
+        url: `/admin/orders/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderCountsQuery, useGetAdminOrderQuery } =
-  ordersApi;
+export const {
+  useGetAdminOrdersQuery,
+  useGetAdminOrderCountsQuery,
+  useGetAdminOrderQuery,
+  useUpdateOrderStatusMutation,
+} = ordersApi;
