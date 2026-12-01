@@ -13,12 +13,9 @@ interface Grecaptcha {
   ready(callback: () => void): void;
   render(
     container: HTMLElement,
-    params: {
-      sitekey: string;
-      callback?: (token: string) => void;
-      "expired-callback"?: () => void;
-    },
+    params: { sitekey: string; size?: "invisible"; callback?: (token: string) => void },
   ): number;
+  execute(widgetId?: number): void;
   reset(widgetId?: number): void;
 }
 

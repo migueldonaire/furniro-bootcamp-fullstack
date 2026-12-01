@@ -4,19 +4,18 @@ import { RegisterPage } from "./RegisterPage";
 import { useRegisterMutation } from "./authApi";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
+// In the tests Google does not exist: the page sends an empty CAPTCHA token
 vi.mock("./authApi", () => ({ useRegisterMutation: vi.fn() }));
-
-vi.mock("./Recaptcha", () => ({
-  Recaptcha: ({ onChange }: { onChange: (token: string | null) => void }) => (
-    <button type="button" onClick={() => onChange("test-token")}>
-      No soy un robot
-    </button>
-  ),
-}));
 
 const mockRegister = vi.fn();
 
-type FormValues = { name: string; lastName: string; email: string; phone: string; password: string };
+type FormValues = {
+  name: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password: string;
+};
 const ana: FormValues = {
   name: "Ana",
   lastName: "López",
@@ -25,28 +24,28 @@ const ana: FormValues = {
   password: "Secreta123",
 };
 
-function fillForm(values: Partial<FormValues> = {}, { captcha = true } = {}) {
+function fillForm(values: Partial<FormValues> = {}) {
   const data = { ...ana, ...values };
   fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: data.name } });
   fireEvent.change(screen.getByLabelText("Apellidos"), { target: { value: data.lastName } });
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: data.email } });
   fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: data.phone } });
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: data.password } });
-  if (captcha) fireEvent.click(screen.getByRole("button", { name: "No soy un robot" }));
   fireEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
 }
 
 describe("RegisterPage", () => {
   beforeEach(() => {
     mockRegister.mockReset();
-    vi.mocked(useRegisterMutation).mockReturnValue(
-      [mockRegister, {}] as unknown as ReturnType<typeof useRegisterMutation>,
-    );
+    vi.mocked(useRegisterMutation).mockReturnValue([mockRegister, {}] as unknown as ReturnType<
+      typeof useRegisterMutation
+    >);
   });
 
   it("Escenario: Registro correcto", async () => {
     mockRegister.mockReturnValue({
-      unwrap: () => Promise.resolve({ message: "Te hemos enviado un email para confirmar tu cuenta" }),
+      unwrap: () =>
+        Promise.resolve({ message: "Te hemos enviado un email para confirmar tu cuenta" }),
     });
     renderWithProviders(<RegisterPage />, "/register");
 
@@ -56,7 +55,7 @@ describe("RegisterPage", () => {
       await screen.findByText("Te hemos enviado un email para confirmar tu cuenta"),
     ).toBeInTheDocument();
     const sent = mockRegister.mock.calls[0][0];
-    expect(sent).toEqual({ ...ana, recaptchaToken: "test-token" });
+    expect(sent).toEqual({ ...ana, recaptchaToken: "" });
     expect(sent).not.toHaveProperty("role");
   });
 
@@ -93,11 +92,17 @@ describe("RegisterPage", () => {
   });
 
   it("Escenario: Sin pasar el CAPTCHA", async () => {
+    // Dado: Google no da por bueno el token y la API responde 400
+    mockRegister.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({ status: 400, data: { message: "Confirma que no eres un robot" } }),
+    });
     renderWithProviders(<RegisterPage />, "/register");
 
-    fillForm({}, { captcha: false });
+    // Cuando: Ana envía el formulario
+    fillForm();
 
+    // Entonces: ve el mensaje de la API
     expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
-    expect(mockRegister).not.toHaveBeenCalled();
   });
 });

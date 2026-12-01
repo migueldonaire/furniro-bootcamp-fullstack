@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRegisterMutation } from "./authApi";
-import { Recaptcha, type RecaptchaHandle } from "./Recaptcha";
 import styles from "./RegisterPage.module.css";
 
 const registerSchema = z.object({
@@ -13,7 +12,6 @@ const registerSchema = z.object({
   email: z.email("El email no tiene un formato válido"),
   phone: z.string().trim().min(1, "El teléfono es obligatorio"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-  recaptchaToken: z.string().min(1, "Confirma que no eres un robot"),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -41,30 +39,52 @@ function getRegisterErrorMessage(err: unknown): string {
 export function RegisterPage() {
   const [registerUser] = useRegisterMutation();
   const [done, setDone] = useState(false);
-  const recaptchaRef = useRef<RecaptchaHandle>(null);
+  // Keeps the function that receives the token when Google answers
+  const resolveTokenRef = useRef<(token: string) => void>(() => {});
 
   const {
     register,
     handleSubmit,
-    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", lastName: "", email: "", phone: "", password: "", recaptchaToken: "" },
+    defaultValues: { name: "", lastName: "", email: "", phone: "", password: "" },
   });
 
-  const handleCaptcha = (token: string | null) => {
-    setValue("recaptchaToken", token ?? "", { shouldValidate: token !== null });
-  };
+  // Prepares the invisible CAPTCHA (Google only shows its badge)
+  useEffect(() => {
+    window.grecaptcha?.ready(() => {
+      const box = document.getElementById("recaptcha");
+      // StrictMode runs this twice in development: render only once
+      if (box && box.childElementCount === 0) {
+        window.grecaptcha?.render(box, {
+          sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
+          size: "invisible",
+          callback: (token) => resolveTokenRef.current(token),
+        });
+      }
+    });
+  }, []);
+
+  // Asks Google for a token and waits until it arrives
+  function getRecaptchaToken(): Promise<string> {
+    if (!window.grecaptcha) return Promise.resolve(""); // in the tests
+    return new Promise((resolve) => {
+      resolveTokenRef.current = resolve;
+      window.grecaptcha?.execute();
+    });
+  }
 
   const onSubmit = async (data: RegisterFormData) => {
+    const recaptchaToken = await getRecaptchaToken();
     try {
-      await registerUser(data).unwrap();
+      await registerUser({ ...data, recaptchaToken }).unwrap();
       setDone(true);
     } catch (err: unknown) {
       setError("root", { message: getRegisterErrorMessage(err) });
-      recaptchaRef.current?.reset();
+    } finally {
+      window.grecaptcha?.reset(); // a token works only once
     }
   };
 
@@ -72,7 +92,9 @@ export function RegisterPage() {
     return (
       <section className={styles.page}>
         <h1>Crear cuenta</h1>
-        <p role="status" className={styles.success}>{SUCCESS_MESSAGE}</p>
+        <p role="status" className={styles.success}>
+          {SUCCESS_MESSAGE}
+        </p>
         <Link to="/login">Ir a iniciar sesión</Link>
       </section>
     );
@@ -81,7 +103,12 @@ export function RegisterPage() {
   return (
     <section className={styles.page}>
       <h1>Crear cuenta</h1>
-      <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+      {/* Arrow function: handleSubmit runs on submit, not while React draws */}
+      <form
+        className={styles.form}
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        noValidate
+      >
         <label htmlFor="name">Nombre</label>
         <input id="name" autoComplete="given-name" {...register("name")} />
         {errors.name && <p className={styles.error}>{errors.name.message}</p>}
@@ -99,16 +126,26 @@ export function RegisterPage() {
         {errors.phone && <p className={styles.error}>{errors.phone.message}</p>}
 
         <label htmlFor="password">Contraseña</label>
-        <input id="password" type="password" autoComplete="new-password" {...register("password")} />
+        <input
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          {...register("password")}
+        />
         {errors.password && <p className={styles.error}>{errors.password.message}</p>}
 
-        <input type="hidden" {...register("recaptchaToken")} />
-        <Recaptcha ref={recaptchaRef} onChange={handleCaptcha} />
-        {errors.recaptchaToken && <p className={styles.error}>{errors.recaptchaToken.message}</p>}
+        {/* Invisible: Google puts its badge at the bottom right */}
+        <div id="recaptcha" />
 
-        {errors.root && <p role="alert" className={styles.error}>{errors.root.message}</p>}
+        {errors.root && (
+          <p role="alert" className={styles.error}>
+            {errors.root.message}
+          </p>
+        )}
 
-        <button type="submit" disabled={isSubmitting}>Crear cuenta</button>
+        <button type="submit" disabled={isSubmitting}>
+          Crear cuenta
+        </button>
       </form>
     </section>
   );

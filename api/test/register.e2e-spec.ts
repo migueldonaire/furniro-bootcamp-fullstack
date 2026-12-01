@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import request from "supertest";
 import { configureApp } from "../src/app.config";
 import { AppModule } from "../src/app.module";
+import { RecaptchaService } from "../src/auth/recaptcha.service";
 
 describe("Característica: Registrarse en la tienda", () => {
   let app: INestApplication;
@@ -29,7 +30,11 @@ describe("Característica: Registrarse en la tienda", () => {
     ).rows[0].n;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      // In the tests we don't call Google: the CAPTCHA is always valid
+      .overrideProvider(RecaptchaService)
+      .useValue({ verify: () => Promise.resolve(true) })
+      .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
