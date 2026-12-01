@@ -1,21 +1,28 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Provider } from "react-redux";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { makeStore } from "../../app/store";
+import { renderWithProviders } from "../../test/renderWithProviders";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { itemAdded } from "../cart/cartSlice";
 import { CheckoutPage } from "./CheckoutPage";
 
+const useGetUsualAddressQueryMock = vi.hoisted(() => vi.fn());
+
+vi.mock("./checkoutApi", () => ({
+  useGetUsualAddressQuery: useGetUsualAddressQueryMock,
+}));
+
 it("shows the saved delivery address after submitting the form", async () => {
+  useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
   const user = userEvent.setup();
-  render(<CheckoutPage />);
+  renderWithProviders(<CheckoutPage />, "/checkout");
 
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
-  await user.type(screen.getByLabelText("Nombre", { exact: true }), "Ana");
-  await user.type(screen.getByLabelText("Apellidos"), "López");
+  await user.type(screen.getByLabelText("Nombre completo"), "Ana López");
   await user.type(screen.getByLabelText("Teléfono"), "611223344");
   await user.type(screen.getByLabelText("Calle y número"), "C/ Colón 10");
   await user.type(screen.getByLabelText("Ciudad"), "Valencia");
@@ -24,6 +31,43 @@ it("shows the saved delivery address after submitting the form", async () => {
 
   expect(await screen.findByRole("status")).toHaveTextContent(
     "Dirección guardada. Envío a Ana López, C/ Colón 10, 46004 Valencia.",
+  );
+});
+
+it("prefills checkout with the usual address and allows editing", async () => {
+  const usualAddress = {
+    fullName: "Ana López",
+    phone: "611223344",
+    street: "Calle Colón 12, 3º",
+    city: "Valencia",
+    province: "Valencia",
+    postalCode: "46001",
+    country: "ES",
+  };
+  useGetUsualAddressQueryMock.mockReturnValue({
+    data: usualAddress,
+    isLoading: false,
+    isError: false,
+  });
+
+  const user = userEvent.setup();
+  renderWithProviders(<CheckoutPage />, "/checkout");
+
+  expect(screen.getByLabelText("Nombre completo")).toHaveValue(usualAddress.fullName);
+  expect(screen.getByLabelText("Teléfono")).toHaveValue(usualAddress.phone);
+  expect(screen.getByLabelText("Calle y número")).toHaveValue(usualAddress.street);
+  expect(screen.getByLabelText("Ciudad")).toHaveValue(usualAddress.city);
+  expect(screen.getByLabelText("Provincia (opcional)")).toHaveValue(usualAddress.province);
+  expect(screen.getByLabelText("Código postal")).toHaveValue(usualAddress.postalCode);
+  expect(screen.getByLabelText("País")).toHaveValue(usualAddress.country);
+
+  const street = screen.getByLabelText("Calle y número");
+  await user.clear(street);
+  await user.type(street, "Calle Colón 20");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Dirección guardada. Envío a Ana López, Calle Colón 20, 46001 Valencia.",
   );
 });
 
