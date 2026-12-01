@@ -19,7 +19,9 @@ const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
   CANCELLED: styles.badgeCancelled,
 };
 
-// Same rule as the API (admin-orders.service.ts), which is the one that really decides
+const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
+
+// Only for the green/red hint. The real rule lives in the API (admin-orders.service.ts)
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["SHIPPED", "CANCELLED"],
   SHIPPED: ["DELIVERED"],
@@ -31,18 +33,34 @@ const COUNTRY_NAMES: Record<string, string> = { ES: "España" };
 
 function getErrorMessage(error: unknown) {
   if (error && typeof error === "object" && "data" in error) {
-    return (error.data as { message?: string }).message;
+    const { message } = error.data as { message?: string };
+    if (message) {
+      return message;
+    }
   }
-  return error ? "No se ha podido cambiar el estado" : undefined;
+  return "No se ha podido cambiar el estado";
 }
 
 type OrderStatusCardProps = { orderId: string; status: OrderStatus };
 
+// The API decides which changes are allowed; the card only shows its answer
 function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
-  const nextStatuses = ALLOWED_TRANSITIONS[status];
-  const [selected, setSelected] = useState(nextStatuses[0]);
-  const [updateOrderStatus, { isLoading, error }] = useUpdateOrderStatusMutation();
-  const errorMessage = getErrorMessage(error);
+  const [selected, setSelected] = useState(status);
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [updateOrderStatus, { isLoading }] = useUpdateOrderStatusMutation();
+
+  const isChanged = selected !== status;
+  const isAllowed = ALLOWED_TRANSITIONS[status].includes(selected);
+  const hintClass = isAllowed ? styles.statusAllowed : styles.statusDenied;
+
+  async function save() {
+    setErrorMessage(undefined);
+    try {
+      await updateOrderStatus({ id: orderId, status: selected }).unwrap();
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    }
+  }
 
   return (
     <section className={styles.card} aria-labelledby="order-status">
@@ -50,35 +68,38 @@ function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
         Estado del pedido
       </h2>
 
-      {nextStatuses.length === 0 ? (
-        <p className={styles.statusHint}>Este pedido ya no puede cambiar de estado</p>
-      ) : (
-        <div className={styles.statusForm}>
-          <label htmlFor="order-status-select" className={styles.statusLabel}>
-            Cambiar estado
-          </label>
-          <select
-            id="order-status-select"
-            className={styles.statusSelect}
-            value={selected}
-            onChange={(event) => setSelected(event.target.value as OrderStatus)}
-          >
-            {nextStatuses.map((option) => (
-              <option key={option} value={option}>
-                {STATUS_LABELS[option]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className={styles.statusButton}
-            disabled={isLoading}
-            onClick={() => void updateOrderStatus({ id: orderId, status: selected })}
-          >
-            Guardar estado
-          </button>
-        </div>
-      )}
+      <div className={styles.statusForm}>
+        <label htmlFor="order-status-select" className={styles.statusLabel}>
+          Cambiar estado
+        </label>
+        <select
+          id="order-status-select"
+          className={isChanged ? `${styles.statusSelect} ${hintClass}` : styles.statusSelect}
+          value={selected}
+          aria-invalid={isChanged && !isAllowed}
+          aria-describedby={isChanged ? "order-status-hint" : undefined}
+          onChange={(event) => setSelected(event.target.value as OrderStatus)}
+        >
+          {STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {STATUS_LABELS[option]}
+            </option>
+          ))}
+        </select>
+        {isChanged && (
+          <p id="order-status-hint" className={`${styles.statusHint} ${hintClass}`}>
+            {isAllowed ? "✓ Cambio permitido" : "✗ Cambio no permitido"}
+          </p>
+        )}
+        <button
+          type="button"
+          className={styles.statusButton}
+          disabled={isLoading || selected === status}
+          onClick={() => void save()}
+        >
+          Guardar estado
+        </button>
+      </div>
 
       {errorMessage && (
         <p className={styles.statusError} role="alert">

@@ -17,11 +17,15 @@ const mockedQuery = vi.mocked(useGetAdminOrderQuery);
 const mockedMutation = vi.mocked(useUpdateOrderStatusMutation);
 const updateOrderStatus = vi.fn();
 
-function mutationAnswers(error?: unknown) {
-  mockedMutation.mockReturnValue([
-    updateOrderStatus,
-    { isLoading: false, error },
-  ] as unknown as ReturnType<typeof useUpdateOrderStatusMutation>);
+// RTK Query mutations return a promise-like object; .unwrap() gives the result or throws the API error
+function apiAccepts() {
+  updateOrderStatus.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+}
+
+function apiRejects(message: string) {
+  updateOrderStatus.mockReturnValue({
+    unwrap: () => Promise.reject({ status: 400, data: { message } }),
+  });
 }
 
 function answer(order: AdminOrderDetail | undefined, isError = false) {
@@ -66,7 +70,11 @@ describe("OrderPage", () => {
   beforeEach(() => {
     mockedQuery.mockReset();
     updateOrderStatus.mockReset();
-    mutationAnswers();
+    apiAccepts();
+    mockedMutation.mockReturnValue([
+      updateOrderStatus,
+      { isLoading: false },
+    ] as unknown as ReturnType<typeof useUpdateOrderStatusMutation>);
   });
 
   it("shows the customer, the products, the address and the total", () => {
@@ -109,17 +117,17 @@ describe("OrderPage", () => {
     expect(screen.getByText("Pedido no encontrado")).toBeInTheDocument();
   });
 
-  it("only offers the allowed status changes", () => {
+  it("shows the four statuses with the current one selected", () => {
     // Dado: el pedido de Ana está "Pendiente"
     answer(anaOrder);
 
     // Cuando: se pinta la página
     renderWithProviders(<OrderPage />);
 
-    // Entonces: puede pasar a "Enviado" o "Cancelado", pero no a "Entregado"
-    expect(screen.getByRole("option", { name: "Enviado" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Cancelado" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "Entregado" })).not.toBeInTheDocument();
+    // Entonces: están los 4 estados, el actual elegido y no hay nada que guardar todavía
+    expect(screen.getAllByRole("option")).toHaveLength(4);
+    expect(screen.getByLabelText("Cambiar estado")).toHaveValue("PENDING");
+    expect(screen.getByRole("button", { name: "Guardar estado" })).toBeDisabled();
   });
 
   it("saves the chosen status", async () => {
@@ -136,30 +144,68 @@ describe("OrderPage", () => {
     expect(updateOrderStatus).toHaveBeenCalledWith({ id: anaOrder.id, status: "SHIPPED" });
   });
 
-  it("shows the API error message", () => {
-    // Dado: la API ha rechazado el cambio
-    answer({ ...anaOrder, status: "SHIPPED" });
-    mutationAnswers({
-      status: 400,
-      data: { message: "Solo se pueden cancelar pedidos pendientes" },
-    });
-
-    // Cuando: se pinta la página
+  it("marks an allowed change in green before saving", async () => {
+    // Dado: el pedido de Ana está "Pendiente"
+    const user = userEvent.setup();
+    answer(anaOrder);
     renderWithProviders(<OrderPage />);
 
-    // Entonces: Luis ve el mensaje
-    expect(screen.getByText("Solo se pueden cancelar pedidos pendientes")).toBeInTheDocument();
+    // Cuando: Luis elige "Enviado"
+    await user.selectOptions(screen.getByLabelText("Cambiar estado"), "Enviado");
+
+    // Entonces: se le avisa de que el cambio está permitido
+    expect(screen.getByText("✓ Cambio permitido")).toBeInTheDocument();
+    expect(screen.getByLabelText("Cambiar estado")).toHaveAttribute("aria-invalid", "false");
   });
 
-  it("does not let a delivered order change", () => {
-    // Dado: el pedido de Ana está "Entregado"
-    answer({ ...anaOrder, status: "DELIVERED" });
-
-    // Cuando: se pinta la página
+  it("marks a not allowed change in red before saving", async () => {
+    // Dado: el pedido de Ana está "Enviado"
+    const user = userEvent.setup();
+    answer({ ...anaOrder, status: "SHIPPED" });
     renderWithProviders(<OrderPage />);
 
-    // Entonces: no hay cambios posibles
-    expect(screen.getByText("Este pedido ya no puede cambiar de estado")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Guardar estado" })).not.toBeInTheDocument();
+    // Cuando: Luis elige "Pendiente"
+    await user.selectOptions(screen.getByLabelText("Cambiar estado"), "Pendiente");
+
+    // Entonces: se le avisa de que el cambio no está permitido, aunque puede intentarlo
+    expect(screen.getByText("✗ Cambio no permitido")).toBeInTheDocument();
+    expect(screen.getByLabelText("Cambiar estado")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Guardar estado" })).toBeEnabled();
+  });
+
+  it("Un pedido enviado no se puede cancelar", async () => {
+    // Dado: el pedido de Ana está "Enviado" y la API no deja cancelarlo
+    const user = userEvent.setup();
+    answer({ ...anaOrder, status: "SHIPPED" });
+    apiRejects("Solo se pueden cancelar pedidos pendientes");
+    renderWithProviders(<OrderPage />);
+
+    // Cuando: Luis intenta cancelarlo
+    await user.selectOptions(screen.getByLabelText("Cambiar estado"), "Cancelado");
+    await user.click(screen.getByRole("button", { name: "Guardar estado" }));
+
+    // Entonces: ve el mensaje
+    expect(updateOrderStatus).toHaveBeenCalledWith({ id: anaOrder.id, status: "CANCELLED" });
+    expect(
+      await screen.findByText("Solo se pueden cancelar pedidos pendientes"),
+    ).toBeInTheDocument();
+  });
+
+  it("No se puede volver atrás", async () => {
+    // Dado: el pedido de Ana está "Entregado" y la API no deja volver a "Pendiente"
+    const user = userEvent.setup();
+    answer({ ...anaOrder, status: "DELIVERED" });
+    apiRejects("No se puede pasar de Entregado a Pendiente");
+    renderWithProviders(<OrderPage />);
+
+    // Cuando: Luis intenta cambiarlo a "Pendiente"
+    await user.selectOptions(screen.getByLabelText("Cambiar estado"), "Pendiente");
+    await user.click(screen.getByRole("button", { name: "Guardar estado" }));
+
+    // Entonces: ve el mensaje
+    expect(updateOrderStatus).toHaveBeenCalledWith({ id: anaOrder.id, status: "PENDING" });
+    expect(
+      await screen.findByText("No se puede pasar de Entregado a Pendiente"),
+    ).toBeInTheDocument();
   });
 });

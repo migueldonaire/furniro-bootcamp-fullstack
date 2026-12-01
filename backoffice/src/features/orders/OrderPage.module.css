@@ -340,14 +340,9 @@
   gap: 10px;
 }
 
-.statusLabel,
-.statusHint {
+.statusLabel {
   font-size: 13px;
   color: #4b5563;
-}
-
-.statusHint {
-  margin: 0;
 }
 
 .statusSelect {
@@ -357,6 +352,34 @@
   font: inherit;
   font-size: 14px;
   background-color: #ffffff;
+}
+
+.statusHint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.statusAllowed {
+  color: #15803d;
+}
+
+.statusDenied {
+  color: #b91c1c;
+}
+
+.statusSelect.statusAllowed,
+.statusSelect.statusDenied {
+  border-width: 2px;
+  color: inherit;
+}
+
+.statusSelect.statusAllowed {
+  border-color: #15803d;
+}
+
+.statusSelect.statusDenied {
+  border-color: #b91c1c;
 }
 
 .statusButton {
