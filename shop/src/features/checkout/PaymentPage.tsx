@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useAppSelector } from "../../app/hooks";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { cartCleared } from "../cart/cartSlice";
 import { useConfirmOrderMutation } from "./paymentApi";
 
 export function PaymentPage() {
+  const dispatch = useAppDispatch();
   const items = useAppSelector((state) => state.cart.items);
   const [confirmOrder, { isLoading }] = useConfirmOrderMutation();
   const [orderId, setOrderId] = useState<string | null>(null);
@@ -14,6 +16,7 @@ export function PaymentPage() {
       const lines = items.map((line) => ({ productId: line.productId, quantity: line.quantity }));
       const order = await confirmOrder({ lines }).unwrap();
       setOrderId(order.id);
+      dispatch(cartCleared());
     } catch {
       setError("No se ha podido confirmar el pedido. Inténtalo de nuevo.");
     }

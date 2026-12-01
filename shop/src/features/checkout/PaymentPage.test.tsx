@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { act, screen, fireEvent } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { renderWithProviders } from "../../test/renderWithProviders";
+import { itemAdded } from "../cart/cartSlice";
 import { PaymentPage } from "./PaymentPage";
 import { useConfirmOrderMutation } from "./paymentApi";
 
@@ -12,6 +13,16 @@ vi.mock("./paymentApi", () => ({
 type ConfirmOrderResult = ReturnType<typeof useConfirmOrderMutation>;
 
 const CARD_NUMBER = "4111 1111 1111 1111";
+
+const nora = {
+  productId: "nora",
+  productName: "Silla Nora",
+  unitPrice: 100,
+  taxRate: 21,
+  imgURL: "/silla-nora.jpg",
+  stock: 5,
+  quantity: 2,
+};
 
 function renderPaymentPage() {
   return renderWithProviders(
@@ -64,12 +75,29 @@ describe("Pago de demostración", () => {
 
   it("Escenario: Después de pagar", async () => {
     mockConfirmOrder.mockReturnValue({ unwrap: () => Promise.resolve({ id: "pedido-777" }) });
-    renderPaymentPage();
+    const { store } = renderPaymentPage();
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
     expect(await screen.findByText("¡Gracias por tu compra!")).toBeInTheDocument();
     expect(mockConfirmOrder).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/pedido-777/)).toBeInTheDocument();
+    expect(store.getState().cart.items).toEqual([]);
+  });
+
+  it("Si el pago falla, el carrito no se vacía", async () => {
+    mockConfirmOrder.mockReturnValue({ unwrap: () => Promise.reject(new Error("500")) });
+    const { store } = renderPaymentPage();
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(store.getState().cart.items).toHaveLength(1);
   });
 });
