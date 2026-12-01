@@ -65,6 +65,8 @@ export type AdminOrderDetail = {
   total: number;
 };
 
+export type OrderStatusChange = { id: string; status: OrderStatus };
+
 const ordersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAdminOrders: builder.query<PaginatedAdminOrders, AdminOrdersFilters>({
@@ -76,7 +78,16 @@ const ordersApi = api.injectEndpoints({
       query: (orderId) => `/admin/orders/${orderId}`,
       providesTags: ["Order"],
     }),
+    updateOrderStatus: builder.mutation<OrderStatusChange, OrderStatusChange>({
+      query: ({ id, status }) => ({
+        url: `/admin/orders/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderQuery } = ordersApi;
+export const { useGetAdminOrdersQuery, useGetAdminOrderQuery, useUpdateOrderStatusMutation } =
+  ordersApi;

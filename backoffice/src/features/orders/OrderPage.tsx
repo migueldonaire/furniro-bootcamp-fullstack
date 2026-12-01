@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { formatEuro, priceWithTax } from "../../lib/money";
-import { type OrderStatus, useGetAdminOrderQuery } from "./ordersApi";
+import { type OrderStatus, useGetAdminOrderQuery, useUpdateOrderStatusMutation } from "./ordersApi";
 import styles from "./OrderPage.module.css";
 
 // Same texts and colors as the list (OrdersPage)
@@ -18,7 +19,75 @@ const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
   CANCELLED: styles.badgeCancelled,
 };
 
+// Same rule as the API (admin-orders.service.ts), which is the one that really decides
+const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["SHIPPED", "CANCELLED"],
+  SHIPPED: ["DELIVERED"],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
 const COUNTRY_NAMES: Record<string, string> = { ES: "España" };
+
+function getErrorMessage(error: unknown) {
+  if (error && typeof error === "object" && "data" in error) {
+    return (error.data as { message?: string }).message;
+  }
+  return error ? "No se ha podido cambiar el estado" : undefined;
+}
+
+type OrderStatusCardProps = { orderId: string; status: OrderStatus };
+
+function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
+  const nextStatuses = ALLOWED_TRANSITIONS[status];
+  const [selected, setSelected] = useState(nextStatuses[0]);
+  const [updateOrderStatus, { isLoading, error }] = useUpdateOrderStatusMutation();
+  const errorMessage = getErrorMessage(error);
+
+  return (
+    <section className={styles.card} aria-labelledby="order-status">
+      <h2 id="order-status" className={styles.cardTitle}>
+        Estado del pedido
+      </h2>
+
+      {nextStatuses.length === 0 ? (
+        <p className={styles.statusHint}>Este pedido ya no puede cambiar de estado</p>
+      ) : (
+        <div className={styles.statusForm}>
+          <label htmlFor="order-status-select" className={styles.statusLabel}>
+            Cambiar estado
+          </label>
+          <select
+            id="order-status-select"
+            className={styles.statusSelect}
+            value={selected}
+            onChange={(event) => setSelected(event.target.value as OrderStatus)}
+          >
+            {nextStatuses.map((option) => (
+              <option key={option} value={option}>
+                {STATUS_LABELS[option]}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={styles.statusButton}
+            disabled={isLoading}
+            onClick={() => void updateOrderStatus({ id: orderId, status: selected })}
+          >
+            Guardar estado
+          </button>
+        </div>
+      )}
+
+      {errorMessage && (
+        <p className={styles.statusError} role="alert">
+          {errorMessage}
+        </p>
+      )}
+    </section>
+  );
+}
 
 // "2026-11-02T17:30:00Z" -> "02/11/2026 18:30"
 function formatDateTime(isoDate: string) {
@@ -200,6 +269,9 @@ export function OrderPage() {
               <dd>{COUNTRY_NAMES[order.address.country] ?? order.address.country}</dd>
             </dl>
           </section>
+
+          {/* key: when the status changes, the card starts again with the new options */}
+          <OrderStatusCard key={order.status} orderId={order.id} status={order.status} />
         </div>
       </div>
     </section>

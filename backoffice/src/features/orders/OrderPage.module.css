@@ -332,6 +332,56 @@
   overflow-wrap: anywhere;
 }
 
+/* Order status */
+
+.statusForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.statusLabel,
+.statusHint {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.statusHint {
+  margin: 0;
+}
+
+.statusSelect {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background-color: #ffffff;
+}
+
+.statusButton {
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #8a6a1f;
+  cursor: pointer;
+}
+
+.statusButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.statusError {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
 @media (min-width: 768px) {
   .page {
     padding: 24px 32px;

@@ -1,11 +1,28 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { OrderPage } from "./OrderPage";
-import { type AdminOrderDetail, useGetAdminOrderQuery } from "./ordersApi";
+import {
+  type AdminOrderDetail,
+  useGetAdminOrderQuery,
+  useUpdateOrderStatusMutation,
+} from "./ordersApi";
 
-vi.mock("./ordersApi", () => ({ useGetAdminOrderQuery: vi.fn() }));
+vi.mock("./ordersApi", () => ({
+  useGetAdminOrderQuery: vi.fn(),
+  useUpdateOrderStatusMutation: vi.fn(),
+}));
 const mockedQuery = vi.mocked(useGetAdminOrderQuery);
+const mockedMutation = vi.mocked(useUpdateOrderStatusMutation);
+const updateOrderStatus = vi.fn();
+
+function mutationAnswers(error?: unknown) {
+  mockedMutation.mockReturnValue([
+    updateOrderStatus,
+    { isLoading: false, error },
+  ] as unknown as ReturnType<typeof useUpdateOrderStatusMutation>);
+}
 
 function answer(order: AdminOrderDetail | undefined, isError = false) {
   mockedQuery.mockReturnValue({
@@ -48,6 +65,8 @@ const anaOrder: AdminOrderDetail = {
 describe("OrderPage", () => {
   beforeEach(() => {
     mockedQuery.mockReset();
+    updateOrderStatus.mockReset();
+    mutationAnswers();
   });
 
   it("shows the customer, the products, the address and the total", () => {
@@ -88,5 +107,59 @@ describe("OrderPage", () => {
 
     // Entonces: ve el mensaje
     expect(screen.getByText("Pedido no encontrado")).toBeInTheDocument();
+  });
+
+  it("only offers the allowed status changes", () => {
+    // Dado: el pedido de Ana está "Pendiente"
+    answer(anaOrder);
+
+    // Cuando: se pinta la página
+    renderWithProviders(<OrderPage />);
+
+    // Entonces: puede pasar a "Enviado" o "Cancelado", pero no a "Entregado"
+    expect(screen.getByRole("option", { name: "Enviado" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Cancelado" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Entregado" })).not.toBeInTheDocument();
+  });
+
+  it("saves the chosen status", async () => {
+    // Dado: el pedido de Ana está "Pendiente"
+    const user = userEvent.setup();
+    answer(anaOrder);
+    renderWithProviders(<OrderPage />);
+
+    // Cuando: Luis elige "Enviado" y guarda
+    await user.selectOptions(screen.getByLabelText("Cambiar estado"), "Enviado");
+    await user.click(screen.getByRole("button", { name: "Guardar estado" }));
+
+    // Entonces: se pide a la API el cambio a SHIPPED
+    expect(updateOrderStatus).toHaveBeenCalledWith({ id: anaOrder.id, status: "SHIPPED" });
+  });
+
+  it("shows the API error message", () => {
+    // Dado: la API ha rechazado el cambio
+    answer({ ...anaOrder, status: "SHIPPED" });
+    mutationAnswers({
+      status: 400,
+      data: { message: "Solo se pueden cancelar pedidos pendientes" },
+    });
+
+    // Cuando: se pinta la página
+    renderWithProviders(<OrderPage />);
+
+    // Entonces: Luis ve el mensaje
+    expect(screen.getByText("Solo se pueden cancelar pedidos pendientes")).toBeInTheDocument();
+  });
+
+  it("does not let a delivered order change", () => {
+    // Dado: el pedido de Ana está "Entregado"
+    answer({ ...anaOrder, status: "DELIVERED" });
+
+    // Cuando: se pinta la página
+    renderWithProviders(<OrderPage />);
+
+    // Entonces: no hay cambios posibles
+    expect(screen.getByText("Este pedido ya no puede cambiar de estado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Guardar estado" })).not.toBeInTheDocument();
   });
 });
