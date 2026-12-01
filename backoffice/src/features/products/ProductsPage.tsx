@@ -60,7 +60,7 @@ export function ProductsPage() {
       </div>
       <div className={styles.filtersSearch}>
         <div className={styles.searchBox}>
-          <label className={styles.visuallyHidden} htmlFor="product-search">
+          <label className="visuallyHidden" htmlFor="product-search">
             Buscar:
           </label>
           <input
@@ -73,7 +73,7 @@ export function ProductsPage() {
           />
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="category-filter">
+          <label className="visuallyHidden" htmlFor="category-filter">
             Categoría:
           </label>
           <select
@@ -94,7 +94,7 @@ export function ProductsPage() {
           </select>
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="status-filter">
+          <label className="visuallyHidden" htmlFor="status-filter">
             Estado:
           </label>
           <select
@@ -112,7 +112,7 @@ export function ProductsPage() {
           </select>
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="sort-filter">
+          <label className="visuallyHidden" htmlFor="sort-filter">
             Ordenar por:
           </label>
           <select
