@@ -57,8 +57,7 @@ describe("OrdersService.createOrder", () => {
     return {
       items: [{ productId, quantity }],
       address: {
-        firstName: "Ana",
-        lastName: "López",
+        fullName: "Ana López",
         phone: "611223344",
         street: "Calle Colón 12",
         city: "Valencia",
@@ -114,6 +113,16 @@ describe("OrdersService.createOrder", () => {
 
     // Then
     expect(result).toEqual({ id: orderId, status: "PENDING", total: "250.00" });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO order_addresses"), [
+      orderId,
+      "Ana López",
+      "611223344",
+      "Calle Colón 12",
+      "Valencia",
+      "Valencia",
+      "46001",
+      "ES",
+    ]);
     expect(query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO order_lines"), [
       orderId,
       productId,

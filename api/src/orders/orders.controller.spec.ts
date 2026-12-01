@@ -32,8 +32,7 @@ describe("OrdersController.create", () => {
   const order = {
     items: [{ productId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", quantity: 2 }],
     address: {
-      firstName: "Ana",
-      lastName: "López",
+      fullName: "Ana López",
       phone: "611223344",
       street: "Calle Colón 12",
       city: "Valencia",
@@ -43,7 +42,7 @@ describe("OrdersController.create", () => {
     },
   };
 
-  it("Escenario: Sin sesión", async () => {
+  it("rejects order creation without an authenticated user", async () => {
     const createOrder = jest.fn();
     const ordersService = { createOrder } as unknown as OrdersService;
     const controller = new OrdersController(ordersService);
@@ -55,7 +54,7 @@ describe("OrdersController.create", () => {
     expect(createOrder).not.toHaveBeenCalled();
   });
 
-  it("Escenario: Compra correcta", async () => {
+  it("creates an order for the authenticated user", async () => {
     const created = {
       id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       status: "PENDING" as const,
@@ -72,7 +71,7 @@ describe("OrdersController.create", () => {
     expect(result).toEqual(created);
   });
 
-  it("la ruta está protegida con AuthGuard", () => {
+  it("protects the order creation route with AuthGuard", () => {
     const createMethod = Object.getOwnPropertyDescriptor(OrdersController.prototype, "create")
       ?.value as object;
     const guards = Reflect.getMetadata(GUARDS_METADATA, createMethod) as unknown[];
