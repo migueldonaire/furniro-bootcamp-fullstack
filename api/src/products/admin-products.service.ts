@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
-import { Pool } from "pg";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { DatabaseError, Pool } from "pg";
+import { CreateAdminProductDto } from "./dto/create-admin-product.dto";
 export type AdminProduct = {
   id: string;
   name: string;
@@ -9,6 +10,17 @@ export type AdminProduct = {
   status: ProductStatus;
   categoryName: string;
   imageUrl: string | null;
+};
+
+export type CreatedProduct = {
+  id: string;
+  name: string;
+  sku: string;
+  basePrice: string; // pg returns NUMERIC as text
+  stock: number;
+  status: ProductStatus;
+  categoryId: string;
+  taxRate: string; // also NUMERIC
 };
 
 export type Pagination = {
@@ -82,5 +94,36 @@ export class AdminProductsService {
     );
     const total = Number(countResult.rows[0].total);
     return { data: result.rows, pagination: { page, limit, total } };
+  }
+
+  async create(product: CreateAdminProductDto): Promise<CreatedProduct> {
+    try {
+      const result = await this.pool.query<CreatedProduct>(
+        `
+              INSERT INTO products (name, sku, base_price, stock, category_id, tax_rate)
+              VALUES ($1, $2, $3, $4, $5, $6)
+              RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+          `,
+        [
+          product.name,
+          product.sku,
+          product.basePrice,
+          product.stock,
+          product.categoryId,
+          product.taxRate ?? 21,
+        ],
+      );
+      return result.rows[0];
+    } catch (error) {
+      if (error instanceof DatabaseError) {
+        if (error.code === "23505") {
+          throw new ConflictException("Ya existe un producto con ese SKU");
+        }
+        if (error.code === "23503") {
+          throw new BadRequestException("La categoría no existe");
+        }
+      }
+      throw error;
+    }
   }
 }

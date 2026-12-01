@@ -1,4 +1,5 @@
-import { Pool } from "pg";
+import { BadRequestException, ConflictException } from "@nestjs/common";
+import { DatabaseError, Pool } from "pg";
 import { AdminProductsService } from "./admin-products.service";
 
 let query: jest.Mock;
@@ -134,5 +135,101 @@ describe("AdminProductsService", () => {
       6,
     ]);
     expect(query).toHaveBeenNthCalledWith(2, expect.any(String), [escaped, undefined, undefined]);
+  });
+
+  describe("create", () => {
+    // El «Sofá Grifo» de la tarjeta, sin IVA (el IVA es opcional)
+    const newProduct = {
+      name: "Sofá Grifo",
+      sku: "FUR-SOF-099",
+      basePrice: 400,
+      stock: 3,
+      categoryId: "c0000000-0000-4000-8000-000000000003",
+    };
+
+    // Un error como el que lanza pg cuando PostgreSQL rechaza el INSERT
+    function postgresError(code: string) {
+      const error = new DatabaseError("error de PostgreSQL", 0, "error");
+      error.code = code;
+      return error;
+    }
+
+    it("creates an ACTIVE product with base price 400", async () => {
+      // Dado: PostgreSQL guarda el producto y lo devuelve (NUMERIC llega como texto)
+      const created = {
+        id: "p1",
+        ...newProduct,
+        basePrice: "400.00",
+        status: "ACTIVE",
+        taxRate: "21.00",
+      };
+      query.mockResolvedValueOnce({ rows: [created] });
+
+      // Cuando: Luis crea el «Sofá Grifo»
+      const response = await service.create(newProduct);
+
+      // Entonces: se guarda con sus datos y llega ACTIVE, listo para salir en la tienda
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO products"), [
+        "Sofá Grifo",
+        "FUR-SOF-099",
+        400,
+        3,
+        newProduct.categoryId,
+        21,
+      ]);
+      expect(response).toEqual(created);
+    });
+
+    it("uses 21 % VAT when taxRate is not sent", async () => {
+      // Dado: un producto sin taxRate
+      // Cuando: Luis lo crea
+      await service.create(newProduct);
+
+      // Entonces: el último parámetro del INSERT (tax_rate) es 21
+      const [, params] = query.mock.calls[0] as [string, unknown[]];
+      expect(params.at(-1)).toBe(21);
+    });
+
+    it("keeps the VAT when taxRate is sent", async () => {
+      // Dado / Cuando: Luis crea un producto con IVA 10 %
+      await service.create({ ...newProduct, taxRate: 10 });
+
+      // Entonces: se guarda el 10, no el 21
+      const [, params] = query.mock.calls[0] as [string, unknown[]];
+      expect(params.at(-1)).toBe(10);
+    });
+
+    it("throws 409 when the SKU already exists", async () => {
+      // Dado: ya existe un producto con ese SKU (PostgreSQL da el error 23505)
+      query.mockRejectedValueOnce(postgresError("23505"));
+
+      // Cuando: Luis crea otro con ese SKU
+      const promise = service.create({ ...newProduct, sku: "FUR-SIL-001" });
+
+      // Entonces: recibe un 409 con el mensaje del escenario
+      await expect(promise).rejects.toThrow(
+        new ConflictException("Ya existe un producto con ese SKU"),
+      );
+    });
+
+    it("throws 400 when the category does not exist", async () => {
+      // Dado: la categoría no está en la tabla (PostgreSQL da el error 23503)
+      query.mockRejectedValueOnce(postgresError("23503"));
+
+      // Cuando: Luis crea el producto
+      const promise = service.create(newProduct);
+
+      // Entonces: recibe un 400, no un 500
+      await expect(promise).rejects.toThrow(BadRequestException);
+    });
+
+    it("lets unknown errors through unchanged", async () => {
+      // Dado: la base de datos falla por otra cosa
+      const dbDown = new Error("connection refused");
+      query.mockRejectedValueOnce(dbDown);
+
+      // Cuando / Entonces: el error llega tal cual (el filtro lo convertirá en 500)
+      await expect(service.create(newProduct)).rejects.toBe(dbDown);
+    });
   });
 });
