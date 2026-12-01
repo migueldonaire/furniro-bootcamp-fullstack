@@ -149,3 +149,33 @@ describe("removing from the cart (FUR-38)", () => {
     expect(state.items).toEqual([]);
   });
 });
+describe("cart summary (FUR-39)", () => {
+  it("summary with one product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" a 100 € sin IVA con IVA 21 %
+    const state = { cart: { items: [nora] } } as RootState;
+    // Cuando: calculamos los totales
+    const totals = selectCartTotals(state);
+    // Entonces: subtotal 200 € e IVA 42 € (el envío se suma en la página)
+    expect(totals.subtotal).toBe(200);
+    expect(totals.vat).toBe(42);
+  });
+
+  it("summary with two products", () => {
+    // Dado: 1 "Silla Nora" (100 €) y 1 "Mesa Asgaard" (250 €), IVA 21 %
+    const state = { cart: { items: [{ ...nora, quantity: 1 }, asgaard] } } as RootState;
+    // Cuando: calculamos los totales
+    const totals = selectCartTotals(state);
+    // Entonces: subtotal 350 € e IVA 73,50 €
+    expect(totals.subtotal).toBe(350);
+    expect(totals.vat).toBe(73.5);
+  });
+
+  it("empty cart", () => {
+    // Dado: el carrito está vacío
+    const state = { cart: { items: [] } } as unknown as RootState;
+    // Cuando: calculamos los totales
+    const totals = selectCartTotals(state);
+    // Entonces: todo a 0
+    expect(totals).toEqual({ subtotal: 0, vat: 0, total: 0 });
+  });
+});
