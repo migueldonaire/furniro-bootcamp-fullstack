@@ -42,6 +42,49 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 export class AdminOrdersService {
   constructor(private readonly pool: Pool) {}
 
+  // Search and dates: the same filters for the list and for the counts
+  private buildFilters(search?: string, from?: string, to?: string) {
+    const conditions: string[] = [];
+    const values: string[] = [];
+
+    const trimmedSearch = search?.trim().replace(/^#/, "");
+    if (trimmedSearch) {
+      // \ % _ are wildcards in ILIKE: put a \ in front so they are searched as normal text
+      const escapedSearch = trimmedSearch.replace(/[\\%_]/g, String.raw`\$&`);
+      values.push(`%${escapedSearch}%`);
+      const param = `$${values.length}`;
+
+      // unaccent() on both sides: "sofa" finds "Sofá"
+      conditions.push(
+        `(o.id::text ILIKE ${param}
+          OR unaccent(u.name || ' ' || u.last_name) ILIKE unaccent(${param})
+          OR unaccent(u.email) ILIKE unaccent(${param})
+          OR EXISTS (
+            SELECT 1
+            FROM order_lines ol_search
+            WHERE ol_search.order_id = o.id
+              AND unaccent(ol_search.product_name) ILIKE unaccent(${param})
+          ))`,
+      );
+    }
+
+    // The day of the order in Spanish time (in the database it is UTC):
+    // an order at 00:30 in Madrid is from that day, not the day before
+    const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
+
+    if (from) {
+      values.push(from);
+      conditions.push(`${orderDay} >= $${values.length}`);
+    }
+
+    if (to) {
+      values.push(to);
+      conditions.push(`${orderDay} <= $${values.length}`);
+    }
+
+    return { conditions, values };
+  }
+
   async findAll(
     status?: OrderStatus,
     search?: string,
@@ -50,41 +93,12 @@ export class AdminOrdersService {
     from?: string,
     to?: string,
   ): Promise<PaginatedAdminOrders> {
-    const conditions: string[] = [];
-    const filterValues: string[] = [];
+    const { conditions, values: filterValues } = this.buildFilters(search, from, to);
 
+    // The status only filters the list (the counts need every status)
     if (status !== undefined) {
       filterValues.push(status);
       conditions.push(`o.status = $${filterValues.length}`);
-    }
-
-    const trimmedSearch = search?.trim();
-    if (trimmedSearch) {
-      filterValues.push(`%${trimmedSearch}%`);
-      const param = `$${filterValues.length}`;
-
-      conditions.push(
-        `(o.id::text ILIKE ${param}
-          OR (u.name || ' ' || u.last_name) ILIKE ${param}
-          OR u.email ILIKE ${param}
-          OR EXISTS (
-            SELECT 1
-            FROM order_lines ol_search
-            WHERE ol_search.order_id = o.id
-              AND ol_search.product_name ILIKE ${param}
-          ))`,
-      );
-    }
-
-    if (from) {
-      filterValues.push(from);
-      conditions.push(`o.order_date >= $${filterValues.length}`);
-    }
-
-    // "< to + 1 day" so the orders of the last day (in the afternoon too) are included
-    if (to) {
-      filterValues.push(to);
-      conditions.push(`o.order_date < $${filterValues.length}::date + 1`);
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -142,6 +156,33 @@ export class AdminOrdersService {
       limit,
       totalPages,
     };
+  }
+
+  async countByStatus(
+    search?: string,
+    from?: string,
+    to?: string,
+  ): Promise<Record<OrderStatus, number>> {
+    const { conditions, values } = this.buildFilters(search, from, to);
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // One query for every tab: one row per status, with how many orders it has
+    const result = await this.pool.query<{ status: OrderStatus; total: number }>(
+      `SELECT o.status, COUNT(*)::int AS total
+       FROM orders o
+       JOIN users u ON u.id = o.user_id
+       ${where}
+       GROUP BY o.status`,
+      values,
+    );
+
+    // A status without orders does not come back from GROUP BY: it starts at 0
+    return result.rows.reduce((counts, row) => ({ ...counts, [row.status]: row.total }), {
+      PENDING: 0,
+      SHIPPED: 0,
+      DELIVERED: 0,
+      CANCELLED: 0,
+    });
   }
 
   async findOne(id: string): Promise<AdminOrderDetail> {
