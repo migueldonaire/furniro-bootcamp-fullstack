@@ -154,24 +154,60 @@
   color: var(--color-error);
 }
 
-/* Page after a correct register */
-.message {
-  max-width: 520px;
-  margin: 0 auto;
-  padding: 40px 16px;
+/* "Email sent" message after a correct register */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
 }
 
-.message h1 {
-  margin-bottom: 20px;
+.done h1 {
   font-size: 26px;
   font-weight: 700;
 }
 
-.success {
-  padding: 16px;
-  margin-bottom: 16px;
+/* Beige circle with the envelope, like the ones of the left column */
+.doneIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
   background: var(--color-soft);
-  border-left: 4px solid var(--color-primary);
+  border-radius: 50%;
+}
+
+.doneIcon img {
+  width: 32px;
+  height: 32px;
+}
+
+.doneMessage {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.doneText {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* A link that looks like the "Crear cuenta" button */
+.loginButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  height: 48px;
+  margin-top: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--color-primary);
+  border-radius: var(--radius);
 }
 
 @media (--tablet) {

@@ -8,6 +8,7 @@ import eyeIcon from "../../assets/icons/eye.svg";
 import truckIcon from "../../assets/icons/truck.svg";
 import heartIcon from "../../assets/icons/heart.svg";
 import boxIcon from "../../assets/icons/box.svg";
+import mailIcon from "../../assets/icons/mail.svg";
 import styles from "./RegisterPage.module.css";
 
 const registerSchema = z
@@ -113,14 +114,68 @@ export function RegisterPage() {
     }
   };
 
+  // Left column (only on desktop): image and texts of the design.
+  // The form and the "email sent" message both use it.
+  const sideColumn = (
+    <div className={styles.side}>
+      <span className={styles.line} />
+      <h2 className={styles.sideTitle}>Únete a Furniro</h2>
+      <p className={styles.sideIntro}>
+        Crea tu cuenta y descubre un mundo de muebles y decoración para tu hogar.
+      </p>
+
+      <ul className={styles.benefits}>
+        <li>
+          <span className={styles.icon}>
+            <img src={truckIcon} alt="" />
+          </span>
+          <div>
+            <strong>Compra rápida y sencilla</strong>
+            <span>Guarda tus datos para comprar más rápido.</span>
+          </div>
+        </li>
+        <li>
+          <span className={styles.icon}>
+            <img src={heartIcon} alt="" />
+          </span>
+          <div>
+            <strong>Experiencia personalizada</strong>
+            <span>Descubre productos que encajan con tu estilo.</span>
+          </div>
+        </li>
+        <li>
+          <span className={styles.icon}>
+            <img src={boxIcon} alt="" />
+          </span>
+          <div>
+            <strong>Sigue tus pedidos</strong>
+            <span>Consulta el estado de tus pedidos cuando quieras.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  );
+
   if (done) {
     return (
-      <section className={styles.message}>
-        <h1>Crear una cuenta</h1>
-        <p role="status" className={styles.success}>
-          {SUCCESS_MESSAGE}
-        </p>
-        <Link to="/login">Ir a iniciar sesión</Link>
+      <section className={styles.page}>
+        {sideColumn}
+
+        <div className={`${styles.panel} ${styles.done}`}>
+          <span className={styles.doneIcon}>
+            <img src={mailIcon} alt="" />
+          </span>
+          <h1>Revisa tu email</h1>
+          <p role="status" className={styles.doneMessage}>
+            {SUCCESS_MESSAGE}
+          </p>
+          <p className={styles.doneText}>
+            Abre el enlace del email para activar tu cuenta. Caduca en 24 horas.
+          </p>
+          <Link to="/login" className={styles.loginButton}>
+            Ir a iniciar sesión
+          </Link>
+        </div>
       </section>
     );
   }
@@ -140,44 +195,7 @@ export function RegisterPage() {
 
   return (
     <section className={styles.page}>
-      {/* Left column (only on desktop): image and texts of the design */}
-      <div className={styles.side}>
-        <span className={styles.line} />
-        <h2 className={styles.sideTitle}>Únete a Furniro</h2>
-        <p className={styles.sideIntro}>
-          Crea tu cuenta y descubre un mundo de muebles y decoración para tu hogar.
-        </p>
-
-        <ul className={styles.benefits}>
-          <li>
-            <span className={styles.icon}>
-              <img src={truckIcon} alt="" />
-            </span>
-            <div>
-              <strong>Compra rápida y sencilla</strong>
-              <span>Guarda tus datos para comprar más rápido.</span>
-            </div>
-          </li>
-          <li>
-            <span className={styles.icon}>
-              <img src={heartIcon} alt="" />
-            </span>
-            <div>
-              <strong>Experiencia personalizada</strong>
-              <span>Descubre productos que encajan con tu estilo.</span>
-            </div>
-          </li>
-          <li>
-            <span className={styles.icon}>
-              <img src={boxIcon} alt="" />
-            </span>
-            <div>
-              <strong>Sigue tus pedidos</strong>
-              <span>Consulta el estado de tus pedidos cuando quieras.</span>
-            </div>
-          </li>
-        </ul>
-      </div>
+      {sideColumn}
 
       <div className={styles.panel}>
         <div className={styles.top}>
