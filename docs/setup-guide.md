@@ -114,6 +114,7 @@ Secretos y variables de GitHub:
 | `RENDER_DEPLOY_HOOK` | Secreto | Entorno | Ordenar a Render que despliegue |
 | `API_URL`, `SHOP_URL`, `BACKOFFICE_URL` | Variable | Entorno | URLs de ese entorno |
 | `SHOP_NETLIFY_SITE_ID`, `BACKOFFICE_NETLIFY_SITE_ID` | Variable | Entorno | A qué site de Netlify se sube cada web |
+| `STORYBOOK_NETLIFY_SITE_ID` | Variable | Entorno (solo `staging`) | Site de Netlify del Storybook de `packages/ui` (sin ella, ese paso se salta) |
 
 Un secreto que usa un job sin `environment:` tiene que estar en el **repositorio**, no en un entorno: si no, el job no lo ve.
 

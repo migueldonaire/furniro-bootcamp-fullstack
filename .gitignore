@@ -11,6 +11,9 @@ dist-ssr/
 # Tests
 coverage/
 
+# Storybook (web generada de packages/ui)
+storybook-static/
+
 # Variables de entorno (se sube solo .env.example)
 .env
 .env.*

@@ -63,6 +63,39 @@ jobs:
       ref: ${{ github.event.workflow_run.head_sha }}
     secrets: inherit
 
+  # Storybook of the component library (packages/ui). ONLY in staging, never in production.
+  # It is skipped until the staging variable STORYBOOK_NETLIFY_SITE_ID exists.
+  storybook:
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    defaults:
+      run:
+        working-directory: packages/ui
+    steps:
+      - uses: actions/checkout@v7
+        if: vars.STORYBOOK_NETLIFY_SITE_ID != ''
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v7
+        if: vars.STORYBOOK_NETLIFY_SITE_ID != ''
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/ui/package-lock.json
+      - name: Build Storybook
+        if: vars.STORYBOOK_NETLIFY_SITE_ID != ''
+        run: |
+          npm ci --ignore-scripts
+          npm run build-storybook
+      - name: Upload it to Netlify
+        if: vars.STORYBOOK_NETLIFY_SITE_ID != ''
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE_ID: ${{ vars.STORYBOOK_NETLIFY_SITE_ID }}
+        run: npx --yes netlify-cli@27 deploy --no-build --dir=storybook-static --prod --site="$SITE_ID" --message="staging-${SHA::7}"
+
   # DAST: attacks the running web like a hacker would (only looks, does not break)
   zap:
     needs: deploy

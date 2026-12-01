@@ -7,7 +7,7 @@ Tienda online de muebles del bootcamp Full Stack. La hacen alumnos **principiant
 | `api/` | API NestJS 11 + PostgreSQL (`pg`, sin ORM) | `npm run start:dev`, `npm run lint`, `npm run format`, `npm test` |
 | `shop/` | Tienda en React + Vite + Redux Toolkit (RTK Query) | `npm run dev` (5173), `npm run lint`, `npm run format`, `npm test` |
 | `backoffice/` | Panel de administración, mismo stack | `npm run dev` (5174), `npm run lint`, `npm run format`, `npm test` |
-| `packages/ui/` | Librería de componentes propia (`@furniro/ui`), compartida por `shop` y `backoffice`: `import { Pagination } from "@furniro/ui"`. Ver su `README.md` | `npm run lint`, `npm run format`, `npm run typecheck`, `npm test` |
+| `packages/ui/` | Librería de componentes propia (`@furniro/ui`), compartida por `shop` y `backoffice`: `import { Pagination } from "@furniro/ui"`. Ver su `README.md` | `npm run storybook` (6006), `npm run lint`, `npm run format`, `npm run typecheck`, `npm test` |
 | `database/` | `schema.sql` y `seed.sql` (datos de prueba) | `docker compose up -d` en la raíz |
 
 Documentación: `docs/how-we-work.md` (cómo trabajamos), `docs/review-guide.md` (cómo tiene que quedar una tarjeta), `docs/class-diagram.md` (modelo), `docs/setup-guide.md` (CI/CD), `shop/src/features/README.md` (reglas de la web). El orden de las tarjetas, el contrato de la API y las decisiones del PO están en Confluence (espacio Furniro).

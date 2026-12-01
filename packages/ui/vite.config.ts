@@ -9,6 +9,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
-    coverage: { reporter: ["text", "lcov"], include: ["src/**"] }, // lcov for SonarQube Cloud
+    coverage: {
+      reporter: ["text", "lcov"], // lcov for SonarQube Cloud
+      include: ["src/**"],
+      exclude: ["src/**/*.stories.tsx"], // the Storybook examples are not app code
+    },
   },
 });
