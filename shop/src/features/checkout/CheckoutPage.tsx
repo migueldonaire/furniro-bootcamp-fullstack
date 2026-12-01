@@ -2,6 +2,7 @@ import { useState } from "react";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
 import { AddressForm } from "./AddressForm";
 import type { Address } from "./addressSchema";
+import { useGetUsualAddressQuery } from "./checkoutApi";
 import styles from "./CheckoutPage.module.css";
 
 const examplePrice = "250,00 €";
@@ -9,6 +10,7 @@ const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Finalizar compra" }
 
 export function CheckoutPage() {
   const [address, setAddress] = useState<Address | null>(null);
+  const { data: usualAddress, isLoading, isError } = useGetUsualAddressQuery();
 
   return (
     <section className={styles.checkout}>
@@ -17,11 +19,22 @@ export function CheckoutPage() {
       <div className={styles.columns}>
         <div className={styles.delivery}>
           <h2>Dirección de entrega</h2>
-          <AddressForm onSubmit={setAddress} />
+          {isLoading ? (
+            <p role="status">Cargando dirección habitual...</p>
+          ) : (
+            <>
+              {isError && (
+                <p role="alert">
+                  No se pudo cargar tu dirección habitual. Puedes escribirla a mano.
+                </p>
+              )}
+              <AddressForm initialAddress={usualAddress} onSubmit={setAddress} />
+            </>
+          )}
           {address && (
             <p role="status">
-              Dirección guardada. Envío a {address.firstName} {address.lastName}, {address.street},{" "}
-              {address.postalCode} {address.city}.
+              Dirección guardada. Envío a {address.fullName}, {address.street}, {address.postalCode}{" "}
+              {address.city}.
             </p>
           )}
         </div>
