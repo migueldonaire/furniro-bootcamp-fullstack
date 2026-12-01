@@ -14,6 +14,12 @@ FUR-XX: <título de la historia en Jira>
 
 -
 
+## Qué hemos cambiado de la IA
+
+<!-- Qué habéis pedido cambiar o simplificar del plan, de los tests o del código de la IA, y por qué. Si no habéis cambiado nada, explica cómo lo habéis revisado. -->
+
+-
+
 ## Cómo probarlo
 
 1.
@@ -25,4 +31,4 @@ FUR-XX: <título de la historia en Jira>
 - [ ] Código en inglés (variables, rutas, campos, ficheros)
 - [ ] Al menos un test nuevo y `npm test` en verde
 - [ ] He probado la pantalla y el endpoint a mano
-- [ ] Si he usado IA (para el código o para esta descripción), entiendo y sé explicar todo
+- [ ] Entendemos el plan, los tests y el código, y sabemos explicar cualquier línea
