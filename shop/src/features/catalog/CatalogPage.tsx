@@ -1,10 +1,10 @@
+import { Pagination } from "@furniro/ui";
 import { ProductCard } from "./ProductCard";
 import styles from "./ProductCard.module.css";
 import pageStyles from "./CatalogPage.module.css";
 import { useGetProductsQuery } from "./catalogApi";
 import { formatEuro, priceWithTax } from "../../lib/money";
 import { useState } from "react";
-import { Pagination } from "./Pagination";
 import { type ProductSort } from "./product";
 
 const PAGE_SIZE = 16;
@@ -58,7 +58,14 @@ export function CatalogPage() {
         ))}
       </section>
 
-      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        previousLabel="Anterior"
+        nextLabel="Siguiente"
+        className={pageStyles.pagination}
+      />
     </>
   );
 }
