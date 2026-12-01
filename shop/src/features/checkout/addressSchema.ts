@@ -2,9 +2,12 @@ import { z } from "zod";
 
 // Rules of a delivery address. The messages are the ones the user sees.
 export const addressSchema = z.object({
-  firstName: z.string().trim().min(1, "El nombre es obligatorio"),
-  lastName: z.string().trim().min(1, "Los apellidos son obligatorios"),
-  phone: z.string().trim().min(1, "El teléfono es obligatorio"),
+  fullName: z.string().trim().min(1, "El nombre completo es obligatorio"),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "El teléfono es obligatorio")
+    .regex(/^[0-9]{9}$/, "El teléfono debe tener 9 cifras"),
   street: z.string().trim().min(1, "La calle es obligatoria"),
   city: z.string().trim().min(1, "La ciudad es obligatoria"),
   province: z.string().trim().optional(),

@@ -24,6 +24,13 @@ export class AdminOrdersController {
       query.to,
     );
   }
+
+  // "counts" must go BEFORE ":id": if not, Nest thinks "counts" is an id (and ParseUUIDPipe answers 400)
+  @Get("counts")
+  countByStatus(@Query() query: ListAdminOrdersQueryDto) {
+    return this.adminOrdersService.countByStatus(query.search, query.from, query.to);
+  }
+
   @Get(":id")
   findOne(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminOrdersService.findOne(id);
