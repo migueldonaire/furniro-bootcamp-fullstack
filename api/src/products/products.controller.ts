@@ -6,7 +6,7 @@ import { ListProductsQueryDto } from "./dto/list-products-query.dto";
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
-  @Get() // GET /api/products?page=2&sort=price_asc
+  @Get() // GET /api/v1/products?page=2&sort=price_asc
   async findAll(@Query() query: ListProductsQueryDto) {
     return this.productsService.findAll(query.page, query.sort);
   }
