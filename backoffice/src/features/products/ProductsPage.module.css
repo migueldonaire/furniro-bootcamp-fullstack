@@ -12,7 +12,7 @@
 .field {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font-size: 16px;
   text-align: left;
@@ -39,8 +39,8 @@
   padding: 12px 20px;
   border: 0;
   border-radius: 4px;
-  background: #927126;
-  color: #ffffff;
+  background: var(--color-primary-dark);
+  color: var(--color-bg);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -65,12 +65,12 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-  background: #f8f3eb;
+  background: var(--color-table-head);
 }
 
 .productsTable th {
   padding: 18px 16px;
-  color: #171717;
+  color: var(--color-text-strong);
   font-weight: 700;
   text-align: left;
 }
@@ -87,7 +87,7 @@
     "img name name"
     "price stock status";
   gap: 2px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .productsTable img {
@@ -110,14 +110,14 @@
 .fieldSearch {
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font-size: 16px;
   text-align: left;
   background: white;
 }
 .fieldSearch::placeholder {
-  color: #9f9f9f;
+  color: var(--color-muted);
 }
 .stateBadge {
   border-radius: 18px;
