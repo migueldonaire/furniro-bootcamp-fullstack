@@ -1,0 +1,27 @@
+# @furniro/ui
+
+Our own component library, shared by the **shop** and the **backoffice** (like a library in Angular).
+
+## Use a component
+
+Both apps already have it as a dependency (`"@furniro/ui": "file:../packages/ui"` in their `package.json`):
+
+```tsx
+import { Pagination } from "@furniro/ui";
+
+<Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />;
+```
+
+## Add a component
+
+1. Create the folder `src/<Component>/` with `<Component>.tsx`, `<Component>.module.css` and `<Component>.test.tsx`.
+2. Export it in `src/index.ts`.
+3. Here: `npm run format`, `npm run lint`, `npm run typecheck` and `npm test`.
+
+The library is not built: the apps read its code directly (Vite). If you change it, the change shows up in both apps.
+
+## Components
+
+| Component | What it does |
+|---|---|
+| `Pagination` | Page buttons with « », and "…" when there are many pages |

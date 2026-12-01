@@ -1,5 +1,5 @@
 # CI: runs on every pull request to main (and on every push to main).
-# Each PR only checks the folders it changes (api, shop, backoffice, database).
+# Each PR only checks the folders it changes (api, shop, backoffice, database, packages/ui).
 # The ruleset of main only requires ONE check: "ci-ok". It is green when every
 # job that had to run passed (the skipped ones do not block).
 name: ci
@@ -30,6 +30,7 @@ jobs:
       shop: ${{ steps.filter.outputs.shop }}
       backoffice: ${{ steps.filter.outputs.backoffice }}
       database: ${{ steps.filter.outputs.database }}
+      ui: ${{ steps.filter.outputs.ui }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,6 +62,15 @@ jobs:
               echo "- $folder: no changes, skipped" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+          # The component library (packages/ui). The shop and the backoffice use it:
+          # if it changes, they are checked again too.
+          if [ "$ALL" = true ] || echo "$FILES" | grep -q "^packages/ui/"; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            echo "- packages/ui: yes (and shop and backoffice)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+            echo "- packages/ui: no changes, skipped" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   # Small PRs. Over 1000 changed lines fails. package-lock.json and test files do not
   # count (the same test files that Sonar excludes), so writing tests is never a problem.
@@ -134,7 +144,7 @@ jobs:
   # The shop (React)
   shop:
     needs: changes
-    if: needs.changes.outputs.shop == 'true'
+    if: needs.changes.outputs.shop == 'true' || needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -169,7 +179,7 @@ jobs:
   # The backoffice (React). Same steps as the shop.
   backoffice:
     needs: changes
-    if: needs.changes.outputs.backoffice == 'true'
+    if: needs.changes.outputs.backoffice == 'true' || needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -200,6 +210,37 @@ jobs:
         with:
           name: coverage-backoffice
           path: backoffice/coverage/lcov.info
+
+  # Our component library (packages/ui), shared by the shop and the backoffice
+  ui:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/ui
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/ui/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Format (Prettier). If it fails, run "npm run format" and commit
+        run: npm run format:check
+      - name: Types (TypeScript)
+        run: npm run typecheck
+      - name: Tests with coverage
+        run: npx vitest run --coverage
+      - name: Save coverage for Sonar
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-ui
+          path: packages/ui/coverage/lcov.info
 
   # The SQL: loads schema.sql and seed.sql into an empty PostgreSQL 17
   database:
@@ -234,7 +275,7 @@ jobs:
   # Code quality with SonarQube Cloud (OSS plan, public repo).
   # Skipped until the variable SONAR_ENABLED is "true" (see docs/setup-guide.md).
   sonar:
-    needs: [api, shop, backoffice]
+    needs: [api, shop, backoffice, ui]
     if: >-
       always() && vars.SONAR_ENABLED == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
@@ -264,13 +305,21 @@ jobs:
         with:
           name: coverage-backoffice
           path: coverage/coverage-backoffice
+      - name: Download the coverage of packages/ui
+        if: needs.ui.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-ui
+          path: coverage/coverage-ui
       - name: Fix the paths of the reports (src/x.ts -> api/src/x.ts)
         run: |
-          for app in api shop backoffice; do
+          for app in api shop backoffice ui; do
             FILE="coverage/coverage-$app/lcov.info"
+            FOLDER="$app"
+            if [ "$app" = ui ]; then FOLDER="packages/ui"; fi
             if [ -f "$FILE" ]; then
-              sed -i "s#^SF:src/#SF:$app/src/#" "$FILE"
-              echo "Coverage of $app: $FILE"
+              sed -i "s#^SF:src/#SF:$FOLDER/src/#" "$FILE"
+              echo "Coverage of $FOLDER: $FILE"
             fi
           done
       - name: SonarQube Cloud analysis
@@ -292,7 +341,7 @@ jobs:
 
   # THE check the ruleset requires. Green if nothing failed (skipped = OK).
   ci-ok:
-    needs: [changes, pr-size, api, shop, backoffice, database, sonar, secrets]
+    needs: [changes, pr-size, api, shop, backoffice, ui, database, sonar, secrets]
     if: always()
     runs-on: ubuntu-latest
     steps:
