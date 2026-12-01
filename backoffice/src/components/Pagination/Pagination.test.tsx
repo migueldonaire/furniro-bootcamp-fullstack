@@ -1,8 +1,40 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { getVisiblePages } from "./getVisiblePages";
 import { Pagination } from "./Pagination";
 
 describe("Pagination", () => {
+  it("with few pages it shows all of them, without '…'", () => {
+    expect(getVisiblePages(1, 5)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("on the first page it shows 1 2 3 4 … 12 13", () => {
+    expect(getVisiblePages(1, 13)).toEqual([1, 2, 3, 4, "…", 12, 13]);
+  });
+
+  it("in the middle it shows the current page with its neighbours", () => {
+    expect(getVisiblePages(7, 13)).toEqual([1, 2, "…", 6, 7, 8, "…", 12, 13]);
+  });
+
+  it("on the last page it shows 1 2 … 10 11 12 13", () => {
+    expect(getVisiblePages(13, 13)).toEqual([1, 2, "…", 10, 11, 12, 13]);
+  });
+
+  it("does not use '…' to hide a single page", () => {
+    // Dado 7 páginas y estando en la 1, solo faltaría la 5
+    // Entonces se muestra la 5 en vez de "…"
+    expect(getVisiblePages(1, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("the '…' is not a button", () => {
+    // Dado 13 páginas, estando en la 7
+    render(<Pagination currentPage={7} totalPages={13} onPageChange={() => {}} />);
+
+    // Entonces hay "…" en pantalla, pero los botones son solo las páginas, Anterior y Siguiente
+    expect(screen.getAllByText("…")).toHaveLength(2);
+    expect(screen.getAllByRole("button")).toHaveLength(9);
+  });
+
   it("en la página 5 de 14 se ven 1, 4, 5, 6 y 14, y no se ve el 10", () => {
     // Dado: estamos en la página 5 de un listado de 14 páginas
     render(<Pagination currentPage={5} totalPages={14} onPageChange={vi.fn()} />);
@@ -15,7 +47,7 @@ describe("Pagination", () => {
     }
     // ...no se pinta una página del medio como la 10
     expect(screen.queryByRole("button", { name: "10" })).not.toBeInTheDocument();
-    // ...y hay dos «…»: entre 1 y 4, y entre 6 y 14
-    expect(screen.getAllByText("…")).toHaveLength(2);
+    // ...y un solo «…», entre 6 y 13 (entre 2 y 4 solo falta el 3, así que se pinta el 3)
+    expect(screen.getAllByText("…")).toHaveLength(1);
   });
 });

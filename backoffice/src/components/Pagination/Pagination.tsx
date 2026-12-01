@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { getVisiblePages } from "./getVisiblePages";
 import styles from "./Pagination.module.css";
 
 type PaginationProps = {
@@ -12,48 +12,57 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
     return null;
   }
 
-  // First, last, current and its neighbours
-  const pages =
-    totalPages <= 7
-      ? Array.from({ length: totalPages }, (_, index) => index + 1)
-      : [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])]
-          .filter((page) => page >= 1 && page <= totalPages)
-          .sort((a, b) => a - b);
+  const pages = getVisiblePages(currentPage, totalPages);
 
   return (
     <nav className={styles.pagination} aria-label="Paginación">
       {/* "Anterior" only from page 2 on, like the design */}
       {currentPage > 1 && (
-        <button type="button" className={styles.btn} onClick={() => onPageChange(currentPage - 1)}>
-          ← Anterior
+        <button
+          type="button"
+          className={styles.btn}
+          aria-label="Página anterior"
+          onClick={() => onPageChange(currentPage - 1)}
+        >
+          «
         </button>
       )}
 
       {pages.map((page, index) => {
-        const previousPage = pages[index - 1];
-        const hasGap = previousPage !== undefined && page - previousPage > 1;
+        // "…" is only text: it can't be clicked. Its key is the page before it (never repeated)
+        if (page === "…") {
+          const pageBefore = pages[index - 1];
+          return (
+            <span key={`dots-after-${pageBefore}`} className={styles.dots} aria-hidden="true">
+              …
+            </span>
+          );
+        }
+
         const isActive = page === currentPage;
 
         return (
-          <Fragment key={page}>
-            {hasGap && <span aria-hidden="true">…</span>}
-
-            <button
-              type="button"
-              className={`${styles.btn} ${isActive ? styles.btnActive : ""}`}
-              aria-current={isActive ? "page" : undefined}
-              onClick={() => onPageChange(page)}
-            >
-              {page}
-            </button>
-          </Fragment>
+          <button
+            key={page}
+            type="button"
+            className={`${styles.btn} ${isActive ? styles.btnActive : ""}`}
+            aria-current={isActive ? "page" : undefined}
+            onClick={() => onPageChange(page)}
+          >
+            {page}
+          </button>
         );
       })}
 
       {/* "Siguiente" only until the last page */}
       {currentPage < totalPages && (
-        <button type="button" className={styles.btn} onClick={() => onPageChange(currentPage + 1)}>
-          Siguiente →
+        <button
+          type="button"
+          className={styles.btn}
+          aria-label="Página siguiente"
+          onClick={() => onPageChange(currentPage + 1)}
+        >
+          »
         </button>
       )}
     </nav>

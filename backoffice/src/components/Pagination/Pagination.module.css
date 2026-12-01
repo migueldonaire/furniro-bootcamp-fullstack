@@ -21,6 +21,14 @@
   cursor: pointer;
 }
 
+/* The "…" between pages: same width as a button, but only text */
+.dots {
+  min-width: 40px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
 .btnActive {
   border-color: var(--color-primary-dark);
   background-color: var(--color-primary-dark);
