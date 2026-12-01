@@ -14,22 +14,11 @@ import { Pagination } from "@furniro/ui";
 
 ## Add a component
 
-1. Create the folder `src/<Component>/` with `<Component>.tsx`, `<Component>.module.css`, `<Component>.test.tsx` and `<Component>.stories.tsx`.
+1. Create the folder `src/<Component>/` with `<Component>.tsx`, `<Component>.module.css` and `<Component>.test.tsx`.
 2. Export it in `src/index.ts`.
 3. Here: `npm run format`, `npm run lint`, `npm run typecheck` and `npm test`.
 
 The library is not built: the apps read its code directly (Vite). If you change it, the change shows up in both apps.
-
-## See the components (Storybook)
-
-Storybook is a web that shows every component with examples (the files `*.stories.tsx`):
-
-```bash
-npm ci --ignore-scripts   # only the first time: installs the dependencies
-npm run storybook         # http://localhost:6006
-```
-
-It only runs on your computer: it is not deployed.
 
 ## Components
 
