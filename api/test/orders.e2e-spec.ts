@@ -1,9 +1,12 @@
 import { INestApplication } from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import { Pool } from "pg";
 import request from "supertest";
 import { configureApp } from "../src/app.config";
 import { AppModule } from "../src/app.module";
+
+const ANA_ID = "a0000000-0000-4000-8000-000000000002"; // CUSTOMER in database/seed.sql
 
 // Needs the database running (docker compose up -d) and the API .env
 describe("Cambiar estado del pedido (e2e)", () => {
@@ -26,11 +29,9 @@ describe("Cambiar estado del pedido (e2e)", () => {
   });
 
   it("Escenario: Una clienta no puede", async () => {
-    // Dado: Ana, clienta del seed, ha iniciado sesión
-    const login = await request(server)
-      .post("/api/v1/auth/login")
-      .send({ email: "ana@mail.com", password: "Furniro123" });
-    const { accessToken } = login.body as { accessToken: string };
+    // Dado: Ana, clienta del seed, tiene un token válido
+    // (signed the same way as auth.service.ts, so the test needs no password)
+    const accessToken = app.get(JwtService, { strict: false }).sign({ sub: ANA_ID });
 
     // Cuando: llama directamente a la API para cambiar el estado de su pedido
     const response = await request(server)
@@ -39,7 +40,6 @@ describe("Cambiar estado del pedido (e2e)", () => {
       .send({ status: "SHIPPED" });
 
     // Entonces: recibe un error 403
-    expect(accessToken).toBeDefined();
     expect(response.status).toBe(403);
   });
 });
