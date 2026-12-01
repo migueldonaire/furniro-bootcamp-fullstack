@@ -182,4 +182,34 @@ describe("CartPage summary (FUR-39)", () => {
     expect(screen.getByText(euro(8))).toBeInTheDocument();
     expect(screen.getByText(euro(431.5))).toBeInTheDocument();
   });
+
+  it("shows 'Calculando…' while the shipping cost loads", () => {
+    // Dado: la API todavía no ha contestado el envío
+    vi.mocked(useGetShippingCostQuery).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    } as never);
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: el visitante abre el carrito
+    // Entonces: el envío y el total dicen «Calculando…» (no un 0 € falso)
+    expect(screen.getAllByText("Calculando…")).toHaveLength(2);
+  });
+
+  it("shows 'No disponible' if the shipping cost fails", () => {
+    // Dado: la API del envío ha fallado
+    vi.mocked(useGetShippingCostQuery).mockReturnValue({
+      data: undefined,
+      isError: true,
+    } as never);
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: el visitante abre el carrito
+    // Entonces: el envío y el total dicen «No disponible»
+    expect(screen.getAllByText("No disponible")).toHaveLength(2);
+  });
 });
