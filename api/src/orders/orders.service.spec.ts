@@ -77,7 +77,7 @@ describe("OrdersService.createOrder", () => {
   ) {
     const release = jest.fn();
 
-    const query = jest.fn(async (sql: string) => {
+    const query = jest.fn((sql: string) => {
       if (sql.includes("FROM products")) {
         return { rows: [product], rowCount: 1 };
       }

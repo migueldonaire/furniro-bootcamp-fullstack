@@ -73,7 +73,9 @@ describe("OrdersController.create", () => {
   });
 
   it("la ruta está protegida con AuthGuard", () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, OrdersController.prototype.create);
+    const createMethod = Object.getOwnPropertyDescriptor(OrdersController.prototype, "create")
+      ?.value as object;
+    const guards = Reflect.getMetadata(GUARDS_METADATA, createMethod) as unknown[];
 
     expect(guards).toContain(AuthGuard);
   });
