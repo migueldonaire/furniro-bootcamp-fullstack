@@ -101,8 +101,7 @@ export class OrdersService {
       }
 
       const address = order.address;
-      const fullName = `${address.firstName.trim()} ${address.lastName.trim()}`;
-
+      const fullName = address.fullName.trim();
       await client.query(
         `INSERT INTO order_addresses (
            order_id, full_name, phone, street, city, province, postal_code, country
