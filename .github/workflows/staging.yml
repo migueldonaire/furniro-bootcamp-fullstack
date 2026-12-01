@@ -67,6 +67,8 @@ jobs:
   # It is skipped until the staging variable STORYBOOK_NETLIFY_SITE_ID exists.
   storybook:
     needs: deploy
+    # only code of this repository (never from a fork)
+    if: github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -94,7 +96,9 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           SITE_ID: ${{ vars.STORYBOOK_NETLIFY_SITE_ID }}
-        run: npx --yes netlify-cli@27 deploy --no-build --dir=storybook-static --prod --site="$SITE_ID" --message="staging-${SHA::7}"
+        run: |
+          npm install --global --ignore-scripts netlify-cli@27.22.0
+          netlify deploy --no-build --dir=storybook-static --prod --site="$SITE_ID" --message="staging-${SHA::7}"
 
   # DAST: attacks the running web like a hacker would (only looks, does not break)
   zap:
