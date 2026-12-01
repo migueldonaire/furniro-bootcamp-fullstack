@@ -44,6 +44,12 @@ export class AdminProductsService {
 
     const offset = (page - 1) * limit;
 
+    // The regular expression transforms every '%', '\' or '_'
+    //characters that come from the search into '\%', '\\' and '\_'
+    //respectively for them to be treated in the query as plain text and not
+    //ILIKE wildcards.
+    const searchEscaped = search?.replace(/[%\\_]/g, String.raw`\$&`);
+
     const sortQuery = sortList[sort ?? "newest"];
 
     const result = await this.pool.query<AdminProduct>(
@@ -52,14 +58,14 @@ export class AdminProductsService {
             FROM products p
             JOIN categories c ON p.category_id = c.id
             LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary 
-            WHERE ($1::text IS NULL OR p.name ILIKE '%' || $1 || '%' OR p.sku ILIKE '%' || $1 || '%')
+            WHERE ($1::text IS NULL OR unaccent(p.name) ILIKE unaccent('%' || $1 || '%') OR p.sku ILIKE '%' || $1 || '%')
             AND ($2::text IS NULL OR p.status = $2) 
             AND ($3::uuid IS NULL OR p.category_id = $3)
             ORDER BY ${sortQuery}, p.name
             LIMIT $5 
             OFFSET $4
         `,
-      [search, status, category, offset, limit],
+      [searchEscaped, status, category, offset, limit],
     );
 
     const countResult = await this.pool.query<{ total: string }>(
@@ -68,11 +74,11 @@ export class AdminProductsService {
       FROM products p
       JOIN categories c ON p.category_id = c.id
       LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary 
-      WHERE ($1::text IS NULL OR p.name ILIKE '%' || $1 || '%' OR p.sku ILIKE '%' || $1 || '%')
+      WHERE ($1::text IS NULL OR unaccent(p.name) ILIKE unaccent('%' || $1 || '%') OR p.sku ILIKE '%' || $1 || '%')
       AND ($2::text IS NULL OR p.status = $2) 
       AND ($3::uuid IS NULL OR p.category_id = $3)
       `,
-      [search, status, category],
+      [searchEscaped, status, category],
     );
     const total = Number(countResult.rows[0].total);
     return { data: result.rows, pagination: { page, limit, total } };

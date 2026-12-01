@@ -1,6 +1,15 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
-import { AdminOrder, AdminOrderRow, OrderStatus, toAdminOrder } from "./admin-order";
+import {
+  AdminOrder,
+  AdminOrderDetail,
+  AdminOrderDetailRow,
+  AdminOrderLineRow,
+  AdminOrderRow,
+  OrderStatus,
+  toAdminOrder,
+  toAdminOrderDetail,
+} from "./admin-order";
 
 export type PaginatedAdminOrders = {
   items: AdminOrder[];
@@ -155,5 +164,56 @@ export class AdminOrdersService {
       DELIVERED: 0,
       CANCELLED: 0,
     });
+  }
+
+  async findOne(id: string): Promise<AdminOrderDetail> {
+    // 1) El pedido, con su cliente y su dirección de entrega
+    const orderResult = await this.pool.query<AdminOrderDetailRow>(
+      `SELECT o.id,
+              o.order_date,
+              o.status,
+              o.shipping_cost,
+              o.currency,
+              u.name || ' ' || u.last_name AS customer_name,
+              u.email AS customer_email,
+              u.phone AS customer_phone,
+              a.full_name,
+              a.phone AS address_phone,
+              a.street,
+              a.city,
+              a.province,
+              a.postal_code,
+              a.country
+         FROM orders o
+         JOIN users u ON u.id = o.user_id
+         JOIN order_addresses a ON a.order_id = o.id
+        WHERE o.id = $1`,
+      [id],
+    );
+
+    const row = orderResult.rows[0];
+    if (!row) {
+      throw new NotFoundException("Pedido no encontrado");
+    }
+
+    // 2) Las líneas: precio y SKU copiados al comprar. NO se lee products.base_price.
+    //    LEFT JOIN: la foto principal, si la hay (como en el listado de FUR-50)
+    const linesResult = await this.pool.query<AdminOrderLineRow>(
+      `SELECT ol.id,
+              ol.product_name,
+              ol.sku,
+              ol.quantity,
+              ol.unit_price,
+              ol.tax_rate,
+              pi.url AS image_url
+         FROM order_lines ol
+         LEFT JOIN product_images pi
+           ON pi.product_id = ol.product_id AND pi.is_primary = true
+        WHERE ol.order_id = $1
+        ORDER BY ol.product_name`,
+      [id],
+    );
+
+    return toAdminOrderDetail(row, linesResult.rows);
   }
 }
