@@ -117,10 +117,10 @@ export class AdminProductsService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.code === "23505") {
-          throw new ConflictException("Ya existe un producto con ese SKU");
+          throw new ConflictException("A product with this SKU already exists");
         }
         if (error.code === "23503") {
-          throw new BadRequestException("La categoría no existe");
+          throw new BadRequestException("Category does not exist");
         }
       }
       throw error;

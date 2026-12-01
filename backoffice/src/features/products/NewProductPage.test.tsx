@@ -65,10 +65,13 @@ describe("NewProductPage", () => {
   });
 
   it("Scenario: shows «Ya existe un producto con ese SKU» when the SKU is repeated", async () => {
-    // Dado: la API responde 409 porque el SKU ya existe
+    // Dado: la API responde 409 (en inglés) porque el SKU ya existe
     createProduct.mockReturnValue({
       unwrap: () =>
-        Promise.reject({ status: 409, data: { message: "Ya existe un producto con ese SKU" } }),
+        Promise.reject({
+          status: 409,
+          data: { message: "A product with this SKU already exists" },
+        }),
     });
     renderWithProviders(<NewProductPage />);
 

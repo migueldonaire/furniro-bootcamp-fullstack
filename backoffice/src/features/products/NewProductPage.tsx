@@ -24,17 +24,10 @@ const productSchema = z.object({
 
 type ProductFormData = z.infer<typeof productSchema>;
 
+// The API answers in English: the page shows its own Spanish text by status code
 function getProductErrorMessage(err: unknown): string {
-  if (typeof err === "object" && err !== null && "status" in err) {
-    if (
-      "data" in err &&
-      typeof err.data === "object" &&
-      err.data !== null &&
-      "message" in err.data &&
-      typeof err.data.message === "string"
-    ) {
-      return err.data.message;
-    }
+  if (typeof err === "object" && err !== null && "status" in err && err.status === 409) {
+    return "Ya existe un producto con ese SKU";
   }
   return "No se ha podido crear el producto.";
 }

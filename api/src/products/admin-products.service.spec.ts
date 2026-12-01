@@ -208,7 +208,7 @@ describe("AdminProductsService", () => {
 
       // Entonces: recibe un 409 con el mensaje del escenario
       await expect(promise).rejects.toThrow(
-        new ConflictException("Ya existe un producto con ese SKU"),
+        new ConflictException("A product with this SKU already exists"),
       );
     });
 
