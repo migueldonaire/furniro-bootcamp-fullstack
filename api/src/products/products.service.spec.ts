@@ -112,7 +112,7 @@ describe("Catalog (API)", () => {
     // Then: 16 products and a total of 29 (LIMIT 16 OFFSET 0)
     expect(result.products).toHaveLength(16);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0, null]);
   });
 
   it("Scenario: Go to the second page", async () => {
@@ -127,7 +127,7 @@ describe("Catalog (API)", () => {
     // Then: 13 products and a total of 29 (LIMIT 16 OFFSET 16)
     expect(result.products).toHaveLength(13);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16, null]);
   });
 
   it("Scenario: Sort by price from low to high", async () => {
@@ -168,6 +168,40 @@ describe("Catalog (API)", () => {
     // Then: page 2 keeps the same order and skips the first 16
     const [sql, params] = fakePool.query.mock.calls[0];
     expect(sql).toContain(`ORDER BY ${priceWithVat} ASC`);
-    expect(params).toEqual([16, 16]);
+    expect(params).toEqual([16, 16, null]);
+  });
+
+  it("Scenario: View a category", async () => {
+    // Dado
+    const chairsId = "c0000000-0000-4000-8000-000000000001";
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(5) })
+      .mockResolvedValueOnce({ rows: [{ total: "5" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, chairsId);
+
+    // Entonces
+    expect(result.products).toHaveLength(5);
+    expect(result.total).toBe(5);
+    const [sql, params] = fakePool.query.mock.calls[0];
+    expect(sql).toContain("p.category_id = $3");
+    expect(params).toEqual([16, 0, chairsId]);
+    expect(fakePool.query.mock.calls[1][1]).toEqual([chairsId]);
+  });
+
+  it("Scenario: Category without active products", async () => {
+    // Dado
+    const decorationId = "c0000000-0000-4000-8000-000000000006";
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: "0" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, decorationId);
+
+    // Entonces
+    expect(result).toEqual({ products: [], total: 0 });
+    expect(fakePool.query.mock.calls[0][0]).toContain("p.status = 'ACTIVE'");
   });
 });
