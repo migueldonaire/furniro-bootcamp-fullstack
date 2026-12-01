@@ -65,11 +65,19 @@ export type AdminOrderDetail = {
   total: number;
 };
 
+// How many orders each status has: { PENDING: 4, SHIPPED: 3, ... }
+export type AdminOrderCounts = Record<OrderStatus, number>;
+
 const ordersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAdminOrders: builder.query<PaginatedAdminOrders, AdminOrdersFilters>({
       // RTK Query builds the ?status=...&page=... and skips the undefined values
       query: (filters) => ({ url: "/admin/orders", params: filters }),
+      providesTags: ["Order"],
+    }),
+    // The counts of every tab in one request (same search and dates as the list)
+    getAdminOrderCounts: builder.query<AdminOrderCounts, AdminOrdersFilters>({
+      query: (filters) => ({ url: "/admin/orders/counts", params: filters }),
       providesTags: ["Order"],
     }),
     getAdminOrder: builder.query<AdminOrderDetail, string>({
@@ -79,4 +87,5 @@ const ordersApi = api.injectEndpoints({
   }),
 });
 
-export const { useGetAdminOrdersQuery, useGetAdminOrderQuery } = ordersApi;
+export const { useGetAdminOrdersQuery, useGetAdminOrderCountsQuery, useGetAdminOrderQuery } =
+  ordersApi;
