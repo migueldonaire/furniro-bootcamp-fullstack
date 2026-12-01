@@ -3,7 +3,7 @@ import type { ProductRow } from "./product";
 import { ProductsService } from "./products.service";
 
 describe("Catalog (API)", () => {
-  const fakePool = { query: jest.fn<Promise<{ rows: ProductRow[] }>, [string]>() };
+  const fakePool = { query: jest.fn<Promise<{ rows: unknown[] }>, [string, unknown[]?]>() };
   const productsService = new ProductsService(fakePool as unknown as Pool);
 
   beforeEach(() => fakePool.query.mockReset()); // each test starts from scratch
@@ -21,7 +21,7 @@ describe("Catalog (API)", () => {
     fakePool.query.mockResolvedValue({ rows });
 
     // When: the products are requested (no token: the endpoint is public)
-    const products = await productsService.findAll();
+    const { products } = await productsService.findAll();
 
     // Then: all 29 arrive, in camelCase and with prices as numbers (before VAT)
     expect(products).toHaveLength(29);
@@ -53,7 +53,7 @@ describe("Catalog (API)", () => {
     fakePool.query.mockResolvedValue({ rows: [row] });
 
     // When: the products are requested
-    const products = await productsService.findAll();
+    const { products } = await productsService.findAll();
 
     // Then: the product comes back the same, but without an image (imgURL is null)
     expect(products).toHaveLength(1);
@@ -74,7 +74,7 @@ describe("Catalog (API)", () => {
     fakePool.query.mockResolvedValue({ rows });
 
     // When: the products are requested
-    const products = await productsService.findAll();
+    const { products } = await productsService.findAll();
 
     // Then: the service keeps the order the database gives it
     expect(products.map((product) => product.title)).toEqual([
@@ -86,5 +86,88 @@ describe("Catalog (API)", () => {
     // And the query sorts by creation date (newest first) and, on a tie, by id
     const sql = fakePool.query.mock.calls[0][0]; // the SQL that was sent
     expect(sql).toContain("ORDER BY p.created_at DESC, p.id");
+  });
+
+  const makeRows = (n: number): ProductRow[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `id-${i + 1}`,
+      name: `Product ${i + 1}`,
+      description: "Test description",
+      base_price: "100.00",
+      tax_rate: "21.00",
+      url: null,
+    }));
+
+  const priceWithVat = "p.base_price * (1 + p.tax_rate / 100)";
+
+  it("Scenario: First page with 16 products", async () => {
+    // Given: 29 active products; the database returns the first 16 and the COUNT
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(16) })
+      .mockResolvedValueOnce({ rows: [{ total: "29" }] });
+
+    // When: a visitor opens page 1
+    const result = await productsService.findAll(1);
+
+    // Then: 16 products and a total of 29 (LIMIT 16 OFFSET 0)
+    expect(result.products).toHaveLength(16);
+    expect(result.total).toBe(29);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0]);
+  });
+
+  it("Scenario: Go to the second page", async () => {
+    // Given: 29 active products; the database returns the remaining 13
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(13) })
+      .mockResolvedValueOnce({ rows: [{ total: "29" }] });
+
+    // When: a visitor goes to page 2
+    const result = await productsService.findAll(2);
+
+    // Then: 13 products and a total of 29 (LIMIT 16 OFFSET 16)
+    expect(result.products).toHaveLength(13);
+    expect(result.total).toBe(29);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16]);
+  });
+
+  it("Scenario: Sort by price from low to high", async () => {
+    // Given: the database returns some products
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(3) })
+      .mockResolvedValueOnce({ rows: [{ total: "3" }] });
+
+    // When: a visitor sorts by price from low to high
+    await productsService.findAll(1, "price_asc");
+
+    // Then: the query sorts by the price with VAT, ascending
+    expect(fakePool.query.mock.calls[0][0]).toContain(`ORDER BY ${priceWithVat} ASC`);
+  });
+
+  it("Scenario: Sort by price from high to low", async () => {
+    // Given: the database returns some products
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(3) })
+      .mockResolvedValueOnce({ rows: [{ total: "3" }] });
+
+    // When: a visitor sorts by price from high to low
+    await productsService.findAll(1, "price_desc");
+
+    // Then: the query sorts by the price with VAT, descending
+    expect(fakePool.query.mock.calls[0][0]).toContain(`ORDER BY ${priceWithVat} DESC`);
+  });
+
+  it("Scenario: The order is kept between pages", async () => {
+    // Given: 29 active products, sorted by price from low to high
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(13) })
+      .mockResolvedValueOnce({ rows: [{ total: "29" }] });
+
+    // When: a visitor goes to page 2
+    await productsService.findAll(2, "price_asc");
+
+    // Then: page 2 keeps the same order and skips the first 16
+    const [sql, params] = fakePool.query.mock.calls[0];
+    expect(sql).toContain(`ORDER BY ${priceWithVat} ASC`);
+    expect(params).toEqual([16, 16]);
   });
 });
