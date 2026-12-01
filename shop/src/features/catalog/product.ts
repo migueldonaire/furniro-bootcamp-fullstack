@@ -6,3 +6,15 @@ export type Product = {
   basePrice: number;
   taxRate: number;
 };
+
+export type ProductSort = "price_asc" | "price_desc";
+
+export type ProductsPage = {
+  products: Product[];
+  total: number;
+};
+
+export type ProductsQuery = {
+  page: number;
+  sort?: ProductSort;
+};
