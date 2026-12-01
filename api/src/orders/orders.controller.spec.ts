@@ -1,4 +1,7 @@
+import { UnauthorizedException } from "@nestjs/common";
+import { GUARDS_METADATA } from "@nestjs/common/constants";
 import type { Request } from "express";
+import { AuthGuard } from "../auth/auth.guard";
 import { OrdersController } from "./orders.controller";
 import type { OrdersService, UsualAddress } from "./orders.service";
 
@@ -22,5 +25,56 @@ describe("OrdersController.getUsualAddress", () => {
 
     expect(findUsualAddress).toHaveBeenCalledWith("user-1");
     expect(result).toEqual(address);
+  });
+});
+
+describe("OrdersController.create", () => {
+  const order = {
+    items: [{ productId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", quantity: 2 }],
+    address: {
+      firstName: "Ana",
+      lastName: "López",
+      phone: "611223344",
+      street: "Calle Colón 12",
+      city: "Valencia",
+      province: "Valencia",
+      postalCode: "46001",
+      country: "ES",
+    },
+  };
+
+  it("Escenario: Sin sesión", async () => {
+    const createOrder = jest.fn();
+    const ordersService = { createOrder } as unknown as OrdersService;
+    const controller = new OrdersController(ordersService);
+    const request = {} as Request;
+
+    const result = (async () => controller.create(request, order))();
+
+    await expect(result).rejects.toThrow(UnauthorizedException);
+    expect(createOrder).not.toHaveBeenCalled();
+  });
+
+  it("Escenario: Compra correcta", async () => {
+    const created = {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      status: "PENDING" as const,
+      total: "250.00",
+    };
+    const createOrder = jest.fn().mockResolvedValue(created);
+    const ordersService = { createOrder } as unknown as OrdersService;
+    const controller = new OrdersController(ordersService);
+    const request = { user: { id: "user-1" } } as Request;
+
+    const result = await controller.create(request, order);
+
+    expect(createOrder).toHaveBeenCalledWith("user-1", order);
+    expect(result).toEqual(created);
+  });
+
+  it("la ruta está protegida con AuthGuard", () => {
+    const guards = Reflect.getMetadata(GUARDS_METADATA, OrdersController.prototype.create);
+
+    expect(guards).toContain(AuthGuard);
   });
 });
