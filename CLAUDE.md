@@ -24,8 +24,8 @@ Quien te abre es una pareja de alumnos **principiantes**. Ellos dirigen: leen la
    - los pasos en orden: API, test de la API, web, test de la web;
    - un ejemplo parecido que ya exista en el repo.
 
-   Espera a que la pareja lo apruebe o lo corrija. **Sin plan aprobado no se escribe código.**
-3. **Primero los tests.** Escribe los tests de los escenarios (`*.spec.ts` en la API, `*.test.tsx` en la web), con `// Dado`, `// Cuando`, `// Entonces`. Ejecútalos y enseña que fallan. Pide a la pareja que compruebe que cada test dice lo mismo que su escenario.
+   Hazlo lo más simple posible, con lo que han visto en clase. Espera a que la pareja lo entienda y lo apruebe. Si dicen que es complejo o no lo entienden, explícalo con otras palabras o propón uno más simple. **Sin plan aprobado no se escribe código.**
+3. **Primero los tests.** Escribe los tests de los escenarios (`*.spec.ts` en la API, `*.test.tsx` en la web), con `// Dado`, `// Cuando`, `// Entonces`. Ejecútalos y enseña que fallan. Explica en una frase qué comprueba cada uno y pide a la pareja que compruebe que dice lo mismo que su escenario.
 4. **El código** (en *auto mode*). Lo justo para que pasen los tests, siguiendo las "Normas del proyecto" y `docs/review-guide.md`. Al terminar, ejecuta `npm run format`, `npm run lint` y `npm test` en la carpeta tocada.
 5. **La explicación.** Resume lo que has hecho: cada fichero y qué hace en una frase, las decisiones que has tomado, lo que no está hecho y qué probar a mano. Avisa de lo que no tengas claro.
 
@@ -69,7 +69,7 @@ tipo(carpeta): qué hace (FUR-35)
 - El número es siempre el de la **tarjeta de la rama** (`feature/FUR-35` → `FUR-35`), aunque estén haciendo una subtarea con otro número.
 - Mal: `cambios`, `fix`, `ya funciona`.
 
-**PR**: título `FUR-35 - Ficha de producto: endpoint y página` (con los títulos se generan las notas de la release) y la plantilla rellena: qué se ha hecho, qué no y por qué, y cómo probarlo. Para la descripción, lee el diff (`git diff main...HEAD`) y propón un borrador para que lo corrijan.
+**PR**: título `FUR-35 - Ficha de producto: endpoint y página` (con los títulos se generan las notas de la release) y la plantilla rellena: qué se ha hecho, qué no y por qué, qué han cambiado del plan o del código de la IA, y cómo probarlo. Para la descripción, lee el diff (`git diff main...HEAD`) y propón un borrador para que lo corrijan.
 
 Antes de abrir la PR, recuérdales: rama `feature/FUR-n`, menos de 1000 líneas sin contar tests, un test por escenario, y `npm run format`, `npm run lint` y `npm test` en verde en la carpeta que han tocado.
 

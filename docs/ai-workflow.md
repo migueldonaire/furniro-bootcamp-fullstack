@@ -1,5 +1,7 @@
 # Furniro: cómo trabajamos con la IA
 
+> **Desde el 1 de diciembre** trabajamos así. Sustituye a la forma anterior de usar la IA (apartado 9 de [`how-we-work.md`](how-we-work.md)).
+
 Ya sabéis programar: lleváis una semana haciéndolo a mano. Ahora vais a trabajar como en una empresa: **la IA escribe el código y vosotros lo dirigís, lo revisáis y respondéis de él.**
 
 Programar ya no es teclear. Es saber **qué** hay que hacer, **pedirlo bien** y **detectar cuándo está mal**.
@@ -11,12 +13,24 @@ Programar ya no es teclear. Es saber **qué** hay que hacer, **pedirlo bien** y 
 | Paso | Quién | Qué se hace |
 |---|---|---|
 | 1. Tarjeta | Pareja | Leéis la tarjeta de Jira y sus escenarios. Rama `feature/FUR-n`, tarjeta **En curso**. |
-| 2. Plan | IA + pareja | En *plan mode*, pegáis la tarjeta a Claude. Propone un plan. Lo leéis y lo corregís hasta que os convenza. |
-| 3. Tests | IA + pareja | Claude escribe un test por escenario. Comprobáis que cada test dice lo mismo que su escenario. |
+| 2. Plan | IA + pareja | En *plan mode*, pegáis la tarjeta a Claude. Propone un plan. Lo leéis y lo corregís hasta **entenderlo entero**. Si os parece complejo, pedid uno más simple. |
+| 3. Tests | IA + pareja | Claude escribe un test por escenario. Comprobáis que **entendéis cada test** y que dice lo mismo que su escenario. |
 | 4. Código | IA | Pasáis a *auto mode* y Claude programa hasta que los tests pasan. |
 | 5. Revisión | Pareja | Leéis el diff entero, ejecutáis los tests y probáis la pantalla. Si algo no os gusta, se lo pedís. |
-| 6. PR | Pareja | Commit, push y PR con la plantilla. La revisa otra pareja, el revisor de Claude y el profesor. |
-| 7. Defensa | Pareja | El profesor os pregunta por cualquier línea. **Si no sabéis explicarla, la PR no se aprueba.** |
+| 6. PR | Pareja | Commit, push y PR con la plantilla, contando qué habéis cambiado del plan o del código de la IA. |
+| 7. Defensa | Pareja | Os revisa otra pareja (y el revisor de Claude). Os puede preguntar por cualquier línea, por el plan o por los tests. **Si no sabéis explicarlo, la PR no se aprueba.** |
+
+---
+
+## Lo más importante: entender el plan y los tests
+
+No pasáis a *auto mode* hasta que **los dos** entendéis el plan. Si algo no lo entendéis, no es culpa vuestra: es que el plan es demasiado complicado. Pedidle a Claude:
+
+- "Explícame el paso 3 con palabras sencillas."
+- "Hazlo más simple, con lo que hemos visto en clase."
+- "¿Qué comprueba este test? ¿Qué pasa si lo quito?"
+
+Repetid hasta que lo entendáis.
 
 ---
 
