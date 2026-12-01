@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Pool } from "pg";
 import {
   AdminOrder,
@@ -17,6 +22,20 @@ export type PaginatedAdminOrders = {
   page: number;
   limit: number;
   totalPages: number;
+};
+
+const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["SHIPPED", "CANCELLED"],
+  SHIPPED: ["DELIVERED"],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING: "Pendiente",
+  SHIPPED: "Enviado",
+  DELIVERED: "Entregado",
+  CANCELLED: "Cancelado",
 };
 
 @Injectable()
@@ -215,5 +234,78 @@ export class AdminOrdersService {
     );
 
     return toAdminOrderDetail(row, linesResult.rows);
+  }
+
+  async updateStatus(
+    id: string,
+    status: OrderStatus,
+  ): Promise<{ id: string; status: OrderStatus }> {
+    const result = await this.pool.query<{ status: OrderStatus }>(
+      "SELECT status FROM orders WHERE id = $1",
+      [id],
+    );
+
+    const current = result.rows[0]?.status;
+    if (!current) {
+      throw new NotFoundException("Pedido no encontrado");
+    }
+
+    if (!ALLOWED_TRANSITIONS[current].includes(status)) {
+      throw new BadRequestException(
+        status === "CANCELLED"
+          ? "Solo se pueden cancelar pedidos pendientes"
+          : `No se puede pasar de ${STATUS_LABELS[current]} a ${STATUS_LABELS[status]}`,
+      );
+    }
+
+    if (status === "CANCELLED") {
+      await this.cancel(id);
+      return { id, status };
+    }
+
+    // "AND status = $3": if another admin changed the order since we read it, we don't overwrite it
+    const updated = await this.pool.query(
+      "UPDATE orders SET status = $1 WHERE id = $2 AND status = $3",
+      [status, id, current],
+    );
+    if (updated.rowCount === 0) {
+      throw new ConflictException("El pedido ha cambiado. Recarga la página");
+    }
+
+    return { id, status };
+  }
+
+  private async cancel(id: string) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      // "AND status = 'PENDING'" stops two admins cancelling at once from returning the stock twice
+      const cancelled = await client.query(
+        "UPDATE orders SET status = $1 WHERE id = $2 AND status = 'PENDING'",
+        ["CANCELLED", id],
+      );
+      if (cancelled.rowCount === 0) {
+        throw new BadRequestException("Solo se pueden cancelar pedidos pendientes");
+      }
+
+      const lines = await client.query<{ product_id: string; quantity: number }>(
+        "SELECT product_id, quantity FROM order_lines WHERE order_id = $1",
+        [id],
+      );
+      for (const line of lines.rows) {
+        await client.query("UPDATE products SET stock = stock + $1 WHERE id = $2", [
+          line.quantity,
+          line.product_id,
+        ]);
+      }
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }

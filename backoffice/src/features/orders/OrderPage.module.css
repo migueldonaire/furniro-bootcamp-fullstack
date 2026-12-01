@@ -332,6 +332,79 @@
   overflow-wrap: anywhere;
 }
 
+/* Order status */
+
+.statusForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.statusLabel {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.statusSelect {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background-color: #ffffff;
+}
+
+.statusHint {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.statusAllowed {
+  color: #15803d;
+}
+
+.statusDenied {
+  color: #b91c1c;
+}
+
+.statusSelect.statusAllowed,
+.statusSelect.statusDenied {
+  border-width: 2px;
+  color: inherit;
+}
+
+.statusSelect.statusAllowed {
+  border-color: #15803d;
+}
+
+.statusSelect.statusDenied {
+  border-color: #b91c1c;
+}
+
+.statusButton {
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #8a6a1f;
+  cursor: pointer;
+}
+
+.statusButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.statusError {
+  margin: 0;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
 @media (min-width: 768px) {
   .page {
     padding: 24px 32px;
