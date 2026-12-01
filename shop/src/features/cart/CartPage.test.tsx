@@ -117,8 +117,8 @@ describe("CartPage remove button (FUR-38)", () => {
       store.dispatch(itemAdded(nora));
       store.dispatch(itemAdded(asgaard));
     });
-    // Cuando: el visitante quita la "Silla Nora" (la primera papelera)
-    fireEvent.click(screen.getAllByRole("button", { name: "Quitar del carrito" })[0]);
+    // Cuando: el visitante quita la "Silla Nora"
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Silla Nora" }));
     // Entonces: el carrito solo tiene 1 "Mesa Asgaard"
     expect(store.getState().cart.items).toEqual([asgaard]);
     expect(screen.queryByText("Silla Nora")).not.toBeInTheDocument();
@@ -131,8 +131,23 @@ describe("CartPage remove button (FUR-38)", () => {
       store.dispatch(itemAdded(asgaard));
     });
     // Cuando: el visitante la quita
-    fireEvent.click(screen.getByRole("button", { name: "Quitar del carrito" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Mesa Asgaard" }));
     // Entonces: ve el mensaje «Tu carrito está vacío»
     expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
+  });
+
+  it("names each remove button with its product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" y 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Entonces: cada papelera dice qué producto quita
+    expect(screen.getByRole("button", { name: "Quitar Silla Nora" })).toHaveAttribute(
+      "type",
+      "button",
+    );
+    expect(screen.getByRole("button", { name: "Quitar Mesa Asgaard" })).toBeInTheDocument();
   });
 });

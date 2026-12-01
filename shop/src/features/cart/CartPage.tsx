@@ -36,10 +36,12 @@ export function CartPage() {
                   <QuantityInput line={line} />
                   <h4>{formatEuro(line.unitPrice * line.quantity)}</h4>
                   <button
+                    type="button"
                     className={styles.removeButton}
+                    aria-label={`Quitar ${line.productName}`}
                     onClick={() => dispatch(itemRemoved(line.productId))}
                   >
-                    <img src={trashCan} alt="Quitar del carrito" />
+                    <img src={trashCan} alt="" />
                   </button>
                 </section>
               ))}
