@@ -97,17 +97,31 @@ describe("AdminOrdersService", () => {
     ]);
   });
 
-  it("with from and to it filters by date, including the whole last day", async () => {
+  it("searching #000064 searches 000064 (without the #)", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca el número tal como lo ve en la tabla, con # delante
+    await service.findAll(undefined, "#000064");
+
+    // Entonces: el parámetro de la búsqueda es "%000064%", sin el #
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("ILIKE $1"), [
+      "%000064%",
+    ]);
+  });
+
+  it("with from and to it filters by day in Spanish time, including the whole last day", async () => {
     // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
     mockPaginatedQuery([]);
 
     // Cuando: se piden los pedidos entre el 1 y el 15 de noviembre
     await service.findAll(undefined, undefined, 1, 10, "2026-11-01", "2026-11-15");
 
-    // Entonces: la consulta filtra por fecha con las dos fechas como parámetros
+    // Entonces: compara el día del pedido en hora de Madrid con las dos fechas
+    const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
     expect(fakePool.query).toHaveBeenNthCalledWith(
       2,
-      expect.stringContaining("o.order_date >= $1 AND o.order_date < $2::date + 1"),
+      expect.stringContaining(`${orderDay} >= $1 AND ${orderDay} <= $2`),
       ["2026-11-01", "2026-11-15", 10, 0],
     );
   });
@@ -199,6 +213,40 @@ describe("AdminOrdersService", () => {
 
     expect(result.items[0].products).toEqual([]);
   });
+
+  it("searches % as normal text and ignores accents", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca "%"
+    await service.findAll(undefined, "%");
+
+    // Entonces: el % va escapado (no es un comodín) y la búsqueda ignora las tildes
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("unaccent($1)"), [
+      "%\\%%",
+    ]);
+  });
+
+  it("counts the orders of every status in one query, with 0 for the empty ones", async () => {
+    // Dado: buscando "ana" hay 4 pendientes y 1 enviado (y ningún entregado ni cancelado)
+    fakePool.query.mockResolvedValueOnce({
+      rows: [
+        { status: "PENDING", total: 4 },
+        { status: "SHIPPED", total: 1 },
+      ],
+    });
+
+    // Cuando: se piden los contadores
+    const counts = await service.countByStatus("ana");
+
+    // Entonces: una sola consulta con GROUP BY y la misma búsqueda, y los estados vacíos a 0
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("GROUP BY o.status"), [
+      "%ana%",
+    ]);
+    expect(counts).toEqual({ PENDING: 4, SHIPPED: 1, DELIVERED: 0, CANCELLED: 0 });
+  });
+
   describe("findOne", () => {
     const id = "f0000000-0000-4000-8000-000000000001";
 

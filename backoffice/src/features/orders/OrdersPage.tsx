@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
 import { Pagination } from "../../components/Pagination/Pagination";
 import { formatEuro } from "../../lib/money";
-import { type OrderStatus, useGetAdminOrdersQuery } from "./ordersApi";
+import { type OrderStatus, useGetAdminOrderCountsQuery, useGetAdminOrdersQuery } from "./ordersApi";
 import styles from "./OrdersPage.module.css";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -37,21 +37,6 @@ function formatDate(isoDate: string) {
 
 function formatTime(isoDate: string) {
   return new Date(isoDate).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-}
-
-type StatusCountProps = {
-  status?: OrderStatus;
-  search?: string;
-  from?: string;
-  to?: string;
-};
-
-function StatusCount({ status, search, from, to }: Readonly<StatusCountProps>) {
-  const { data } = useGetAdminOrdersQuery({ status, search, from, to, page: 1, limit: 1 });
-
-  if (data === undefined) return null;
-
-  return <span className={styles.tabCount}>{data.total}</span>;
 }
 
 export function OrdersPage() {
@@ -90,18 +75,32 @@ export function OrdersPage() {
     to: to || undefined,
   };
 
-  const { data, isLoading, isError } = useGetAdminOrdersQuery({
-    status,
-    ...filters,
-    page,
-    limit: ORDERS_PAGE_LIMIT,
-  });
+  // "YYYY-MM-DD" texts compare like dates: "2026-11-20" > "2026-11-10"
+  const datesInverted = from !== "" && to !== "" && from > to;
+  // Any filter on: an empty list means "nothing with these filters", not "no orders at all"
+  const hasFilters = status !== undefined || debouncedSearch !== "" || from !== "" || to !== "";
 
-  const orders = data?.items;
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
+  // One request for every tab (instead of one per tab)
+  const { currentData: counts } = useGetAdminOrderCountsQuery(filters, { skip: datesInverted });
+  // "Todos" is the sum of the 4 statuses
+  const allCount = counts
+    ? Object.values(counts).reduce((sum, count) => sum + count, 0)
+    : undefined;
+
+  const { currentData, isFetching, isError } = useGetAdminOrdersQuery(
+    {
+      status,
+      ...filters,
+      page,
+      limit: ORDERS_PAGE_LIMIT,
+    },
+    { skip: datesInverted },
+  );
+
+  const orders = currentData?.items;
+  const total = currentData?.total ?? 0;
+  const totalPages = currentData?.totalPages ?? 1;
   const firstShown = (page - 1) * ORDERS_PAGE_LIMIT + 1;
-  const hasSearch = debouncedSearch !== "";
 
   return (
     <section className={styles.orders}>
@@ -165,7 +164,7 @@ export function OrdersPage() {
           onClick={() => handleStatusChange(undefined)}
         >
           Todos
-          <StatusCount {...filters} />
+          {allCount !== undefined && <span className={styles.tabCount}>{allCount}</span>}
         </button>
 
         {STATUSES.map((option) => (
@@ -179,12 +178,18 @@ export function OrdersPage() {
             onClick={() => handleStatusChange(option)}
           >
             {STATUS_LABELS[option]}
-            <StatusCount {...filters} status={option} />
+            {counts && <span className={styles.tabCount}>{counts[option]}</span>}
           </button>
         ))}
       </div>
 
-      {isLoading && <p className={styles.feedback}>Cargando...</p>}
+      {datesInverted && (
+        <p className={`${styles.feedback} ${styles.feedbackError}`} role="alert">
+          La fecha «Desde» no puede ser posterior a «Hasta».
+        </p>
+      )}
+
+      {isFetching && <p className={styles.feedback}>Cargando...</p>}
       {isError && (
         <p className={`${styles.feedback} ${styles.feedbackError}`}>
           No se han podido cargar los pedidos.
@@ -193,7 +198,7 @@ export function OrdersPage() {
 
       {orders?.length === 0 && (
         <p className={styles.feedback}>
-          {hasSearch ? "No hay pedidos que coincidan con tu búsqueda." : "Todavía no hay pedidos"}
+          {hasFilters ? "No hay pedidos con estos filtros" : "Todavía no hay pedidos"}
         </p>
       )}
 
