@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { formatEuro } from "../../lib/money";
@@ -168,6 +169,25 @@ describe("CartPage empty cart (FUR-39)", () => {
     expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
     // Y no puede ir a confirmar la compra
     expect(screen.getByRole("button", { name: "Finalizar compra" })).toBeDisabled();
+  });
+});
+describe("CartPage go to checkout (FUR-42)", () => {
+  it("goes to the delivery address with products in the cart", () => {
+    // Dado: el carrito tiene 2 "Silla Nora"
+    const { store } = renderWithProviders(
+      <Routes>
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<h1>Dirección de entrega</h1>} />
+      </Routes>,
+      "/cart",
+    );
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: pulsa «Finalizar compra»
+    fireEvent.click(screen.getByRole("button", { name: "Finalizar compra" }));
+    // Entonces: llega a la dirección de entrega
+    expect(screen.getByRole("heading", { name: "Dirección de entrega" })).toBeInTheDocument();
   });
 });
 describe("CartPage summary (FUR-39)", () => {

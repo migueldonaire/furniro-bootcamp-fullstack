@@ -5,11 +5,13 @@ import { formatEuro } from "../../lib/money";
 import { useGetShippingCostQuery } from "./cartApi";
 import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
+import { useNavigate } from "react-router";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
 import { Features } from "../../components/layout/Features";
 
 const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Carrito" }];
 export function CartPage() {
+  const navigate = useNavigate();
   const items = useAppSelector((state) => state.cart.items);
   const isEmpty = items.length === 0;
   const totals = useAppSelector(selectCartTotals);
@@ -76,7 +78,11 @@ export function CartPage() {
             <span>Total</span>
             <span>{shippingKnown ? formatEuro(totals.total + shipping) : pendingText}</span>
           </div>
-          <button className={styles.checkoutButton} disabled={isEmpty}>
+          <button
+            className={styles.checkoutButton}
+            disabled={isEmpty}
+            onClick={() => navigate("/checkout")}
+          >
             Finalizar compra
           </button>
         </aside>
