@@ -1,13 +1,19 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CatalogPage } from "./CatalogPage";
-import { useGetProductsQuery } from "./catalogApi";
+import { useGetCategoriesQuery, useGetProductsQuery } from "./catalogApi";
 import { type Product, type ProductsQuery } from "./product";
 
-// Sustituimos el hook de RTK Query por uno falso: el test no llama a la API
-vi.mock("./catalogApi", () => ({ useGetProductsQuery: vi.fn() }));
+vi.mock("./catalogApi", () => ({
+  useGetProductsQuery: vi.fn(),
+  useGetCategoriesQuery: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.mocked(useGetCategoriesQuery).mockReturnValue({ data: undefined } as never);
+});
 
 // Fake API: gets ALL the products and does what the real API does:
 // sorts by price if asked and returns only the 16 of the requested page + the total
@@ -261,5 +267,48 @@ describe("Catalog pagination and sorting", () => {
     expect(screen.getByText("Mostrando 1–16 de 29 resultados")).toBeInTheDocument();
     const mostExpensive = Math.max(...products.map((product) => product.basePrice));
     expect(priceOf(products, titlesOnScreen()[0])).toBe(mostExpensive);
+  });
+});
+
+describe("Catalog categories", () => {
+  const categories = [
+    { id: "c0000000-0000-4000-8000-000000000001", name: "Sillas" },
+    { id: "c0000000-0000-4000-8000-000000000002", name: "Mesas" },
+    { id: "c0000000-0000-4000-8000-000000000003", name: "Sofás" },
+    { id: "c0000000-0000-4000-8000-000000000004", name: "Lámparas" },
+    { id: "c0000000-0000-4000-8000-000000000005", name: "Dormitorio" },
+    { id: "c0000000-0000-4000-8000-000000000006", name: "Decoración" },
+  ];
+
+  it("Scenario: View the list of categories", () => {
+    // Dado
+    mockProducts(createProducts(3));
+    vi.mocked(useGetCategoriesQuery).mockReturnValue({ data: categories } as never);
+
+    // Cuando
+    renderWithProviders(<CatalogPage />);
+
+    // Entonces
+    const categoryNav = screen.getByRole("navigation", { name: "Categorías" });
+    const linkNames = within(categoryNav)
+      .getAllByRole("link")
+      .map((link) => link.textContent);
+    expect(linkNames).toEqual([
+      "Todas",
+      "Sillas",
+      "Mesas",
+      "Sofás",
+      "Lámparas",
+      "Dormitorio",
+      "Decoración",
+    ]);
+    expect(within(categoryNav).getByRole("link", { name: "Todas" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(categoryNav).getByRole("link", { name: "Sillas" })).toHaveAttribute(
+      "href",
+      "/categories/c0000000-0000-4000-8000-000000000001",
+    );
   });
 });
