@@ -30,6 +30,7 @@ jobs:
       shop: ${{ steps.filter.outputs.shop }}
       backoffice: ${{ steps.filter.outputs.backoffice }}
       database: ${{ steps.filter.outputs.database }}
+      e2e: ${{ steps.filter.outputs.e2e }}
       ui: ${{ steps.filter.outputs.ui }}
     steps:
       - uses: actions/checkout@v7
@@ -53,7 +54,7 @@ jobs:
           if [ "$FILES" = "everything" ] || echo "$FILES" | grep -qE '^(\.github/workflows/ci\.yml|sonar-project\.properties)$'; then
             ALL=true
           fi
-          for folder in api shop backoffice database; do
+          for folder in api shop backoffice database e2e; do
             if [ "$ALL" = true ] || echo "$FILES" | grep -q "^$folder/"; then
               echo "$folder=true" >> "$GITHUB_OUTPUT"
               echo "- $folder: yes" >> "$GITHUB_STEP_SUMMARY"
@@ -271,6 +272,66 @@ jobs:
             -f database/schema.sql -f database/seed.sql
           psql -h localhost -U furniro -d furniro -c \
             "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM products) AS products, (SELECT count(*) FROM orders) AS orders;"
+
+  # Tests end-to-end (Playwright, folder e2e/): the shop and the backoffice in a real
+  # browser, against the API and the database of the seed. Runs if anything that the
+  # webs use has changed. For now it does NOT block: it is not in the "needs" of ci-ok.
+  # When the tests are stable, add "e2e" there to make it required.
+  e2e:
+    needs: changes
+    if: >-
+      needs.changes.outputs.api == 'true' || needs.changes.outputs.shop == 'true'
+      || needs.changes.outputs.backoffice == 'true' || needs.changes.outputs.database == 'true'
+      || needs.changes.outputs.e2e == 'true' || needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: furniro
+          POSTGRES_DB: furniro
+          POSTGRES_HOST_AUTH_METHOD: trust # no password: this database only lives during the job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U furniro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://furniro@localhost:5432/furniro # read by e2e/playwright.config.ts
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            shop/package-lock.json
+            backoffice/package-lock.json
+            e2e/package-lock.json
+      - name: Load schema.sql and seed.sql
+        run: |
+          psql -h localhost -U furniro -d furniro -v ON_ERROR_STOP=1 -q \
+            -f database/schema.sql -f database/seed.sql
+      - name: Install dependencies (api, shop, backoffice and e2e)
+        run: |
+          for folder in api shop backoffice e2e; do
+            npm ci --prefix "$folder"
+          done
+      - name: Install the browser (Chromium)
+        working-directory: e2e
+        run: npm run install:browser
+      - name: Tests end-to-end (Playwright starts the API, the shop and the backoffice)
+        working-directory: e2e
+        run: npm test
+      - name: Save the report (open index.html to see what failed, with screenshots)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
 
   # Code quality with SonarQube Cloud (OSS plan, public repo).
   # Skipped until the variable SONAR_ENABLED is "true" (see docs/setup-guide.md).
