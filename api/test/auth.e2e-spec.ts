@@ -6,8 +6,9 @@ import { configureApp } from "../src/app.config";
 import { AppModule } from "../src/app.module";
 
 // Needs the database running (docker compose up -d) and a .env file.
-// Seed users share the password "Furniro123" (public test data, not a secret).
-const SEED_PASSWORD = "Furniro123";
+// SEED_USERS_KEY is the password that all the seed users share:
+// it is public (README) and only exists in the test data, it is not a secret.
+const SEED_USERS_KEY = "Furniro123";
 
 // Each describe creates its own app, so the login attempt counters do not mix
 async function createApp() {
@@ -44,7 +45,7 @@ describe("FUR-120 Shop login (e2e)", () => {
       // When: she logs in with her password
       const response = await request(server)
         .post("/api/v1/auth/login")
-        .send({ email: " ana@mail.com ", password: SEED_PASSWORD });
+        .send({ email: " ana@mail.com ", password: SEED_USERS_KEY });
 
       // Then: she gets in and receives a token
       expect(response.status).toBe(201);
