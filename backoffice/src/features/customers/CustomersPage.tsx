@@ -53,7 +53,7 @@ export function CustomersPage() {
   const firstShown = (page - 1) * CUSTOMERS_PAGE_LIMIT + 1;
 
   return (
-    <section className={styles.customers}>
+    <section>
       <header className={table.pageHeader}>
         <div>
           <h1 className={table.title}>Clientes</h1>

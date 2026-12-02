@@ -2,11 +2,7 @@
 
 /* Only what is special about Customers. Title, search, table and badges: components/Table */
 /* Mobile first: on phones every account is a card; from --tablet it is a table */
-
-.customers {
-  padding: 16px;
-  color: var(--color-text-strong);
-}
+/* No container of its own: the margins and the width come from <main>, like Products */
 
 .filters {
   display: flex;
@@ -136,10 +132,6 @@
 }
 
 @media (--tablet) {
-  .customers {
-    padding: 24px;
-  }
-
   .filters {
     flex-direction: row;
   }
@@ -171,12 +163,5 @@
   .footer {
     flex-direction: row;
     justify-content: space-between;
-  }
-}
-
-@media (--desktop) {
-  .customers {
-    max-width: 1120px;
-    margin: 0 auto;
   }
 }
