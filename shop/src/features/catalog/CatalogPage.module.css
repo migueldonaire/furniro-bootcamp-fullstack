@@ -28,3 +28,8 @@
     align-items: flex-start;
   }
 }
+
+/* Space above the pagination (the component comes from @furniro/ui) */
+.pagination {
+  margin-top: 48px;
+}

@@ -16,4 +16,9 @@ export class OrdersController {
 
     return this.ordersService.findUsualAddress(request.user.id);
   }
+
+  @Get("shipping-cost")
+  getShippingCost() {
+    return { shippingCost: Number(process.env.SHIPPING_COST) };
+  }
 }
