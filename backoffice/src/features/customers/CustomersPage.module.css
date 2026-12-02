@@ -40,7 +40,8 @@
   grid-template-areas:
     "customer status"
     "email email"
-    "phone role";
+    "phone role"
+    "orders spent";
 }
 
 .cellCustomer {
@@ -70,6 +71,22 @@
   justify-self: end;
 }
 
+.cellOrders {
+  grid-area: orders;
+}
+
+.cellSpent {
+  grid-area: spent;
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobileLabel {
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
 .avatar {
   display: flex;
   flex-shrink: 0;
@@ -91,12 +108,29 @@
 .customerName {
   font-weight: 600;
   color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.customerName:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 .joined,
 .cellEmail,
 .cellPhone,
-.cellRole {
+.cellRole,
+.cellOrders {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
   font-size: 13px;
   color: var(--color-text-soft);
 }
@@ -128,6 +162,15 @@
   .customerText {
     display: inline-block;
     vertical-align: middle;
+  }
+
+  .mobileLabel {
+    display: none;
+  }
+
+  .footer {
+    flex-direction: row;
+    justify-content: space-between;
   }
 }
 
