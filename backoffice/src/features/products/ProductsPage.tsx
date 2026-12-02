@@ -6,8 +6,15 @@ import {
 } from "./productsApi";
 import { formatEuro } from "../../lib/money";
 import { useEffect, useState } from "react";
+import table from "../../components/Table/Table.module.css";
 import styles from "./ProductsPage.module.css";
 import { Pagination } from "@furniro/ui";
+
+// Color of the status label of each product
+const STATUS_BADGE_CLASSES: Record<ProductStatus, string> = {
+  ACTIVE: table.badgeSuccess,
+  INACTIVE: table.badgeDanger,
+};
 
 export function ProductsPage() {
   const [status, setStatus] = useState<ProductStatus | "">("");
@@ -45,10 +52,10 @@ export function ProductsPage() {
   return (
     <section>
       <div>
-        <div className={styles.header}>
+        <div className={table.pageHeader}>
           <div>
-            <h1 className={styles.title}>Productos</h1>
-            <p className={styles.subtitle}>
+            <h1 className={table.title}>Productos</h1>
+            <p className={table.subtitle}>
               Administra tus productos, edita información y controla el stock.
             </p>
           </div>
@@ -59,12 +66,12 @@ export function ProductsPage() {
         </div>
       </div>
       <div className={styles.filtersSearch}>
-        <div className={styles.searchBox}>
-          <label className={styles.visuallyHidden} htmlFor="product-search">
+        <div className={`${table.search} ${styles.searchBox}`}>
+          <label className="visuallyHidden" htmlFor="product-search">
             Buscar:
           </label>
           <input
-            className={styles.fieldSearch}
+            className={table.searchInput}
             type="search"
             id="product-search"
             placeholder="Buscar productos por nombre o por SKU"
@@ -73,7 +80,7 @@ export function ProductsPage() {
           />
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="category-filter">
+          <label className="visuallyHidden" htmlFor="category-filter">
             Categoría:
           </label>
           <select
@@ -94,7 +101,7 @@ export function ProductsPage() {
           </select>
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="status-filter">
+          <label className="visuallyHidden" htmlFor="status-filter">
             Estado:
           </label>
           <select
@@ -112,7 +119,7 @@ export function ProductsPage() {
           </select>
         </div>
         <div>
-          <label className={styles.visuallyHidden} htmlFor="sort-filter">
+          <label className="visuallyHidden" htmlFor="sort-filter">
             Ordenar por:
           </label>
           <select
@@ -136,40 +143,40 @@ export function ProductsPage() {
       {isError && <p>Error al cargar los productos.</p>}
       {products && products.data.length > 0 && (
         <>
-          <table className={styles.productsTable}>
-            <thead>
-              <tr>
-                <th>Imagen</th>
-                <th>Nombre</th>
-                <th>Categoría</th>
-                <th>Precio sin IVA</th>
-                <th>Stock</th>
-                <th>Estado</th>
+          <table className={table.table}>
+            <thead className={table.tableHead}>
+              <tr className={table.row}>
+                <th className={table.headerCell}>Imagen</th>
+                <th className={table.headerCell}>Nombre</th>
+                <th className={table.headerCell}>Categoría</th>
+                <th className={table.headerCell}>Precio sin IVA</th>
+                <th className={table.headerCell}>Stock</th>
+                <th className={table.headerCell}>Estado</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={table.tableBody}>
               {products?.data.map((product) => (
-                <tr key={product.id}>
-                  <td className={styles.cellImage}>
+                <tr key={product.id} className={`${table.row} ${styles.productRow}`}>
+                  <td className={`${table.cell} ${styles.cellImage}`}>
                     {product.imageUrl ? (
                       <img src={product.imageUrl} alt={product.name} />
                     ) : (
                       <span>No hay imagen</span>
                     )}
                   </td>
-                  <td className={styles.cellName}>
+                  <td className={`${table.cell} ${styles.cellName}`}>
                     <strong>{product.name}</strong>{" "}
                     <p>
                       <small>SKU: {product.sku}</small>
                     </p>
                   </td>
-                  <td className={styles.cellCategory}>{product.categoryName}</td>
-                  <td className={styles.cellPrice}>{formatEuro(Number(product.basePrice))}</td>
-                  <td className={styles.cellStock}>{product.stock}</td>
-                  <td className={styles.cellStatus}>
-                    <span
-                      className={`${styles.stateBadge} ${product.status === "ACTIVE" ? styles.active : styles.inactive}`}
-                    >
+                  <td className={`${table.cell} ${styles.cellCategory}`}>{product.categoryName}</td>
+                  <td className={`${table.cell} ${styles.cellPrice}`}>
+                    {formatEuro(Number(product.basePrice))}
+                  </td>
+                  <td className={`${table.cell} ${styles.cellStock}`}>{product.stock}</td>
+                  <td className={`${table.cell} ${styles.cellStatus}`}>
+                    <span className={`${table.badge} ${STATUS_BADGE_CLASSES[product.status]}`}>
                       {product.status === "ACTIVE" ? "Activo" : "Desactivado"}
                     </span>
                   </td>
