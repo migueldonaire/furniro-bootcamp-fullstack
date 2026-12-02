@@ -21,4 +21,14 @@ export class OrdersController {
   getShippingCost() {
     return { shippingCost: Number(process.env.SHIPPING_COST) };
   }
+
+  @Get("mine")
+  @UseGuards(AuthGuard)
+  getMine(@Req() request: Request) {
+    if (!request.user) {
+      throw new UnauthorizedException("No has iniciado sesión");
+    }
+
+    return this.ordersService.findMine(request.user.id);
+  }
 }
