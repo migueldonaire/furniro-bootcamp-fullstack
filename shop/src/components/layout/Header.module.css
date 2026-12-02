@@ -13,7 +13,7 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-family: Montserrat, sans-serif;
   font-size: 24px;
   font-weight: 700;
@@ -22,7 +22,7 @@
 }
 
 .logo img {
-  width: 40px;
+  width: 50px;
 }
 
 .menu {
@@ -43,7 +43,7 @@
 }
 
 .icons img {
-  width: 24px;
+  width: 28px;
   display: block;
 }
 
@@ -67,16 +67,22 @@
 /* Escritorio: aparece el menú en el centro */
 @media (--desktop) {
   .header {
-    padding: 24px 54px;
+    height: 100px;
+    padding: 0 100px 0 54px;
+  }
+
+  .logo {
+    font-size: 34px;
   }
 
   .menu {
     display: flex;
-    gap: 64px;
+    gap: 75px;
   }
 
   .menu a {
     color: #000;
+    font-size: 16px;
     font-weight: 500;
     text-decoration: none;
   }
@@ -86,6 +92,6 @@
   }
 
   .icons {
-    gap: 40px;
+    gap: 45px;
   }
 }
