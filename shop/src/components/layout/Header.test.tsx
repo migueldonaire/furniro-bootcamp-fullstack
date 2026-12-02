@@ -1,38 +1,41 @@
 import { act, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
-import { Header } from "./Header";
 import { itemAdded } from "../../features/cart/cartSlice";
+import { Header } from "./Header";
+
+const nora = {
+  productId: "nora",
+  productName: "Silla Nora",
+  unitPrice: 100,
+  taxRate: 21,
+  imgURL: null,
+  stock: 5,
+  quantity: 2,
+};
 
 describe("Header", () => {
-  it("shows the name of the app and the menu", () => {
+  it("shows the logo, the menu and the icons", () => {
     renderWithProviders(<Header />);
-    expect(screen.getByText("Furniro")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Catálogo" })).toBeInTheDocument();
+    // El logo lleva al inicio
+    expect(screen.getByRole("link", { name: "Furniro" })).toHaveAttribute("href", "/");
+    for (const name of ["Inicio", "Tienda", "Sobre nosotros", "Contacto"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
+    // Sin sesión, la cuenta lleva a «Entrar»
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Favoritos" })).toBeInTheDocument();
   });
 
-  // index.css paints the menu with ".header" and the current page with ".active"
-  it("uses the classes of index.css and marks the current page", () => {
-    renderWithProviders(<Header />, "/cart");
-    expect(screen.getByRole("banner")).toHaveClass("header");
-    expect(screen.getByRole("link", { name: "Carrito" })).toHaveClass("active");
-    expect(screen.getByRole("link", { name: "Entrar" })).not.toHaveClass("active");
-  });
-  it("shows the units of the cart next to the cart link", () => {
+  it("shows the number of products and goes to the cart", () => {
+    // Dado: 2 productos en el carrito
     const { store } = renderWithProviders(<Header />);
     act(() => {
-      store.dispatch(
-        itemAdded({
-          productId: "nora",
-          productName: "Silla Nora",
-          unitPrice: 100,
-          taxRate: 21,
-          imgURL: "/silla-nora.jpg",
-          stock: 5,
-          quantity: 2,
-        }),
-      );
+      store.dispatch(itemAdded(nora));
     });
-    expect(screen.getByRole("link", { name: "Carrito (2)" })).toBeInTheDocument();
+    // Entonces: ve el 2 y el icono lleva a /cart
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
   });
 });
