@@ -11,13 +11,13 @@
   min-width: 40px;
   height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background-color: var(--color-bg);
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background-color: #ffffff;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--color-text-strong);
+  color: #1f2937;
   cursor: pointer;
 }
 
@@ -26,12 +26,12 @@
   min-width: 40px;
   text-align: center;
   font-size: 14px;
-  color: var(--color-text-soft);
+  color: #6b7280;
 }
 
 .btnActive {
-  border-color: var(--color-primary-dark);
-  background-color: var(--color-primary-dark);
-  color: var(--color-bg);
+  border-color: #8a6a1f;
+  background-color: #8a6a1f;
+  color: #ffffff;
   cursor: default;
 }

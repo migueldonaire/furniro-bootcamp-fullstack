@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
-import { Pagination } from "../../components/Pagination/Pagination";
+import { Pagination } from "@furniro/ui";
 import table from "../../components/Table/Table.module.css";
 import { formatEuro } from "../../lib/money";
 import { type OrderStatus, useGetAdminOrderCountsQuery, useGetAdminOrdersQuery } from "./ordersApi";

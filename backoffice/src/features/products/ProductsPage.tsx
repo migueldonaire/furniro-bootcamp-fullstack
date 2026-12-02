@@ -8,7 +8,7 @@ import { formatEuro } from "../../lib/money";
 import { useEffect, useState } from "react";
 import table from "../../components/Table/Table.module.css";
 import styles from "./ProductsPage.module.css";
-import { Pagination } from "../../components/Pagination/Pagination";
+import { Pagination } from "@furniro/ui";
 
 // Color of the status label of each product
 const STATUS_BADGE_CLASSES: Record<ProductStatus, string> = {
