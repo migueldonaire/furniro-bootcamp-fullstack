@@ -8,6 +8,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Google reCAPTCHA. defer: it runs before main.tsx, so React finds it ready -->
+    <script src="https://www.google.com/recaptcha/api.js?render=explicit" defer></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
