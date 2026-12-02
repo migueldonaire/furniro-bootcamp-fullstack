@@ -7,7 +7,8 @@ import { loggedIn } from "./authSlice";
 import styles from "./LoginPage.module.css";
 
 const loginSchema = z.object({
-  email: z.email("El email no tiene un formato válido"),
+  // First removes the spaces around the email, then checks it
+  email: z.string().trim().pipe(z.email("El email no tiene un formato válido")),
   password: z.string().min(1, "La contraseña es obligatoria"),
   captcha: z.literal(true, { error: "Confirma que no eres un robot" }),
 });
@@ -60,16 +61,12 @@ export function LoginPage() {
     <section>
       <h1>Iniciar sesión</h1>
       <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
-        <label>
-          Email
-          <input type="email" {...register("email")} />
-        </label>
+        <label htmlFor="email">Email</label>
+        <input id="email" type="email" {...register("email")} />
         {errors.email && <p className={styles.error}>{errors.email.message}</p>}
 
-        <label>
-          Contraseña
-          <input type="password" {...register("password")} />
-        </label>
+        <label htmlFor="password">Contraseña</label>
+        <input id="password" type="password" {...register("password")} />
         {errors.password && <p className={styles.error}>{errors.password.message}</p>}
 
         <label>
