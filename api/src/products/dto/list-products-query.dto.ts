@@ -1,4 +1,4 @@
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsOptional, IsUUID, Min } from "class-validator";
 
 export class ListProductsQueryDto {
@@ -13,6 +13,7 @@ export class ListProductsQueryDto {
   page?: number;
 
   @IsOptional()
-  @IsUUID()
-  categoryId?: string;
+  @Transform(({ value }: { value: string | string[] }) => (Array.isArray(value) ? value : [value]))
+  @IsUUID("all", { each: true })
+  categoryId?: string[];
 }
