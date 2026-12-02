@@ -84,7 +84,7 @@ export function OrdersPage() {
   const firstShown = (page - 1) * ORDERS_PAGE_LIMIT + 1;
 
   return (
-    <section className={styles.orders}>
+    <section>
       <div className={table.pageHeader}>
         <div>
           <h1 className={table.title}>Pedidos</h1>
@@ -209,8 +209,10 @@ export function OrdersPage() {
                     </td>
 
                     <td className={`${table.cell} ${styles.cellDate}`}>
-                      <div className={styles.date}>{formatDate(order.orderDate)}</div>
-                      <div className={styles.time}>{formatTime(order.orderDate)}</div>
+                      <div className={styles.dateTime}>
+                        <span>{formatDate(order.orderDate)}</span>
+                        <span className={styles.time}>{formatTime(order.orderDate)}</span>
+                      </div>
                     </td>
 
                     <td className={`${table.cell} ${styles.cellProducts}`}>
