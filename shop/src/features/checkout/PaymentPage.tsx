@@ -1,28 +1,11 @@
 import { useState } from "react";
-import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { cartCleared } from "../cart/cartSlice";
-import { useConfirmOrderMutation } from "./paymentApi";
+import { useParams } from "react-router";
 
 export function PaymentPage() {
-  const dispatch = useAppDispatch();
-  const items = useAppSelector((state) => state.cart.items);
-  const [confirmOrder, { isLoading }] = useConfirmOrderMutation();
-  const [orderId, setOrderId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { orderId } = useParams();
+  const [paid, setPaid] = useState(false);
 
-  async function handlePay() {
-    setError(null);
-    try {
-      const lines = items.map((line) => ({ productId: line.productId, quantity: line.quantity }));
-      const order = await confirmOrder({ lines }).unwrap();
-      setOrderId(order.id);
-      dispatch(cartCleared());
-    } catch {
-      setError("No se ha podido confirmar el pedido. Inténtalo de nuevo.");
-    }
-  }
-
-  if (orderId) {
+  if (paid) {
     return (
       <section>
         <h1>¡Gracias por tu compra!</h1>
@@ -46,10 +29,9 @@ export function PaymentPage() {
         />
       </label>
 
-      <button type="button" onClick={handlePay} disabled={isLoading}>
-        {isLoading ? "Pagando..." : "Pagar"}
+      <button type="button" onClick={() => setPaid(true)}>
+        Pagar
       </button>
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

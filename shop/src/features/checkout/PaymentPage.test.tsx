@@ -1,18 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, screen, fireEvent } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { itemAdded } from "../cart/cartSlice";
 import { PaymentPage } from "./PaymentPage";
-import { useConfirmOrderMutation } from "./paymentApi";
-
-vi.mock("./paymentApi", () => ({
-  useConfirmOrderMutation: vi.fn(),
-}));
-
-type ConfirmOrderResult = ReturnType<typeof useConfirmOrderMutation>;
 
 const CARD_NUMBER = "4111 1111 1111 1111";
+const ORDER_ID = "pedido-777";
 
 const nora = {
   productId: "nora",
@@ -29,7 +23,7 @@ function renderPaymentPage() {
     <Routes>
       <Route path="/payment/:orderId" element={<PaymentPage />} />
     </Routes>,
-    "/payment/x",
+    `/payment/${ORDER_ID}`,
   );
 }
 
@@ -40,15 +34,15 @@ function everythingInLocalStorage() {
 }
 
 describe("Pago de demostración", () => {
-  const mockConfirmOrder = vi.fn();
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    mockConfirmOrder.mockReset();
     localStorage.clear();
-    vi.mocked(useConfirmOrderMutation).mockReturnValue([
-      mockConfirmOrder,
-      { isLoading: false },
-    ] as unknown as ConfirmOrderResult);
+    fetchSpy = vi.spyOn(globalThis, "fetch");
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
   });
 
   it("Escenario: Aviso de demostración", () => {
@@ -59,37 +53,29 @@ describe("Pago de demostración", () => {
     ).toBeInTheDocument();
   });
 
-  it("Escenario: No se guardan datos de tarjeta", async () => {
-    mockConfirmOrder.mockReturnValue({ unwrap: () => Promise.resolve({ id: "pedido-777" }) });
+  it("Escenario: No se guardan datos de tarjeta", () => {
     renderPaymentPage();
 
     fireEvent.change(screen.getByLabelText("Número de tarjeta"), {
       target: { value: CARD_NUMBER },
     });
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
-    await screen.findByText("¡Gracias por tu compra!");
 
-    expect(JSON.stringify(mockConfirmOrder.mock.calls)).not.toContain("4111");
+    expect(screen.getByText("¡Gracias por tu compra!")).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(everythingInLocalStorage()).not.toContain("4111");
   });
 
-  it("Escenario: Después de pagar", async () => {
-    mockConfirmOrder.mockReturnValue({ unwrap: () => Promise.resolve({ id: "pedido-777" }) });
-    const { store } = renderPaymentPage();
-    act(() => {
-      store.dispatch(itemAdded(nora));
-    });
+  it("Escenario: Después de pagar", () => {
+    renderPaymentPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
-    expect(await screen.findByText("¡Gracias por tu compra!")).toBeInTheDocument();
-    expect(mockConfirmOrder).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/pedido-777/)).toBeInTheDocument();
-    expect(store.getState().cart.items).toEqual([]);
+    expect(screen.getByText("¡Gracias por tu compra!")).toBeInTheDocument();
+    expect(screen.getByText(`Número de pedido: ${ORDER_ID}`)).toBeInTheDocument();
   });
 
-  it("Si el pago falla, el carrito no se vacía", async () => {
-    mockConfirmOrder.mockReturnValue({ unwrap: () => Promise.reject(new Error("500")) });
+  it("El pedido ya lo creó el checkout: pagar no vuelve a crearlo ni toca el carrito", () => {
     const { store } = renderPaymentPage();
     act(() => {
       store.dispatch(itemAdded(nora));
@@ -97,7 +83,7 @@ describe("Pago de demostración", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(store.getState().cart.items).toHaveLength(1);
   });
 });
