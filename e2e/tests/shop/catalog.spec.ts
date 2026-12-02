@@ -1,0 +1,60 @@
+import { type Page, type Response } from "@playwright/test";
+import { expect, test } from "../fixtures";
+
+// The catalog shows 16 products per page, the newest first (FUR-112).
+// Opens the shop and clicks «Siguiente» until the API sends the product.
+// It reads the answer of the API to know when the new page has arrived.
+async function openCatalogPageWithProduct(page: Page, productName: string) {
+  const isProductsAnswer = (response: Response) => response.url().includes("/products?");
+  let answer = page.waitForResponse(isProductsAnswer);
+  await page.goto("/");
+  let products: { title: string }[] = (await (await answer).json()).products;
+
+  while (!products.some((product) => product.title === productName)) {
+    answer = page.waitForResponse(isProductsAnswer);
+    await page.getByRole("button", { name: "Siguiente" }).click();
+    products = (await (await answer).json()).products;
+  }
+}
+
+// FUR-32 Ver el catálogo de productos en la tienda
+test.describe("FUR-32 Ver el catálogo de productos", () => {
+  test("Ver productos sin iniciar sesión", async ({ page }) => {
+    // Dado que hay 74 productos activos (seed)
+    // Cuando un visitante abre la tienda
+    await page.goto("/");
+
+    // Entonces ve los productos (16 por página) con su foto principal, nombre y precio
+    await expect(page.getByText("Mostrando 1–16 de 74 resultados")).toBeVisible();
+    const productCards = page.getByRole("article");
+    await expect(productCards).toHaveCount(16);
+    const firstCard = productCards.first();
+    await expect(firstCard.getByRole("img")).toBeVisible();
+    await expect(firstCard.getByRole("heading")).toBeVisible();
+    await expect(firstCard).toContainText("€");
+  });
+
+  test("Los desactivados no salen", async ({ page }) => {
+    // Dado que la "Lámpara Syltherine" está desactivada (seed)
+    // Cuando un visitante abre la tienda
+    await page.goto("/");
+
+    // Entonces no la ve en ninguna página: solo cuentan los 74 activos
+    await expect(page.getByText("de 74 resultados")).toBeVisible();
+    for (let pageNumber = 1; pageNumber <= 5; pageNumber++) {
+      await page.getByRole("button", { name: String(pageNumber), exact: true }).click();
+      await expect(page.getByRole("article").first()).toBeVisible();
+      await expect(page.getByText("Lámpara Syltherine")).toHaveCount(0);
+    }
+  });
+
+  test("Precio con IVA", async ({ page }) => {
+    // Dado que la "Silla Nora" cuesta 100 € sin IVA con IVA 21 % (seed)
+    // Cuando un visitante abre la tienda (y va a la página donde está la silla)
+    await openCatalogPageWithProduct(page, "Silla Nora");
+
+    // Entonces ve la "Silla Nora" a 121,00 €
+    const chair = page.getByRole("article").filter({ hasText: "Silla Nora" });
+    await expect(chair).toContainText(/121,00\s€/); // \s: the space before € is a special one
+  });
+});
