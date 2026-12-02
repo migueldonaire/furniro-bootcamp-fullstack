@@ -86,4 +86,20 @@ describe("Pagination", () => {
     expect(screen.getByText("Siguiente")).toBeInTheDocument();
     expect(screen.getByRole("navigation")).toHaveClass("shopPagination");
   });
+
+  it("en la página 5 de 14 se ven 1, 4, 5, 6 y 14, y no se ve el 10", () => {
+    // Dado: estamos en la página 5 de un listado de 14 páginas
+    render(<Pagination currentPage={5} totalPages={14} onPageChange={vi.fn()} />);
+
+    // Cuando: se pinta la paginación (no hace falta hacer clic en nada)
+
+    // Entonces: se ven la primera, la última y la actual con sus vecinas
+    for (const page of ["1", "4", "5", "6", "14"]) {
+      expect(screen.getByRole("button", { name: page })).toBeInTheDocument();
+    }
+    // ...no se pinta una página del medio como la 10
+    expect(screen.queryByRole("button", { name: "10" })).not.toBeInTheDocument();
+    // ...y un solo «…», entre 6 y 13 (entre 2 y 4 solo falta el 3, así que se pinta el 3)
+    expect(screen.getAllByText("…")).toHaveLength(1);
+  });
 });

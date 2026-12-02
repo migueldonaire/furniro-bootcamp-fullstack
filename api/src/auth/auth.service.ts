@@ -1,14 +1,31 @@
-import { Injectable, UnauthorizedException, ForbiddenException } from "@nestjs/common";
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+  BadRequestException,
+  ConflictException,
+} from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { verify } from "argon2";
+import { hash, verify } from "argon2";
+import { createHash, randomBytes } from "node:crypto";
+import { Pool } from "pg";
+import { MailService } from "../mail/mail.service";
 import { UsersService, UserWithPassword } from "../users/users.service";
+import { RecaptchaService } from "./recaptcha.service";
+import { RegisterDto } from "./register.dto";
+
+const VERIFY_EMAIL_HOURS = 24;
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly pool: Pool,
+    private readonly mailService: MailService,
+    private readonly recaptchaService: RecaptchaService,
   ) {}
+
   async login(email: string, password: string) {
     const user: UserWithPassword | undefined = await this.usersService.findByEmail(email);
     const passwordOk = user ? await verify(user.passwordHash, password) : false;
@@ -27,4 +44,53 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload);
     return { accessToken };
   }
+
+  async register(dto: RegisterDto) {
+    const human = await this.recaptchaService.verify(dto.recaptchaToken);
+    if (!human) {
+      throw new BadRequestException("Confirma que no eres un robot");
+    }
+
+    const passwordHash = await hash(dto.password);
+
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const user = await this.usersService.createPendingCustomer(client, {
+        name: dto.name,
+        lastName: dto.lastName,
+        email: dto.email,
+        phone: dto.phone,
+        passwordHash,
+      });
+
+      await client.query(
+        `INSERT INTO user_tokens (user_id, type, token_hash, expires_at)
+     VALUES ($1, 'VERIFY_EMAIL', $2, now() + make_interval(hours => $3))`,
+        [user.id, tokenHash, VERIFY_EMAIL_HOURS],
+      );
+
+      const link = `${process.env.SHOP_URL}/verify-email?token=${token}`;
+      await this.mailService.sendVerifyEmail(user.email, user.name, link);
+
+      await client.query("COMMIT");
+      return { message: "Te hemos enviado un email para confirmar tu cuenta" };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if (isUniqueViolation(error)) {
+        throw new ConflictException("Ya existe una cuenta con este email");
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
 }
