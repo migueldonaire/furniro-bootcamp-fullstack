@@ -6,17 +6,33 @@ import { formatEuro, priceWithTax } from "../../lib/money";
 import { useState } from "react";
 import { Pagination } from "./Pagination";
 import { type ProductSort } from "./product";
+import { CategoryList } from "./CategoryList";
 
 const PAGE_SIZE = 16;
 
-export function CatalogPage() {
+type CatalogPageProps = {
+  categoryId?: string;
+};
+
+export function CatalogPage({ categoryId }: Readonly<CatalogPageProps>) {
   const [page, setPage] = useState<number>(1);
   const [sort, setSort] = useState<ProductSort | "">("");
-  const { data, isLoading, error } = useGetProductsQuery({ page: page, sort: sort || undefined });
+  const { data, isLoading, error } = useGetProductsQuery({
+    page: page,
+    sort: sort || undefined,
+    categoryId,
+  });
 
   if (isLoading) return <p>Cargando productos...</p>;
   if (error) return <p>No se han podido cargar los productos.</p>;
-  if (data?.total === 0) return <p>Todavía no hay productos</p>;
+  if (data?.total === 0) {
+    return (
+      <>
+        <CategoryList />
+        <p>{categoryId ? "No hay productos en esta categoría" : "Todavía no hay productos"}</p>
+      </>
+    );
+  }
 
   const total = data?.total ?? 0;
   const firstItem = (page - 1) * PAGE_SIZE + 1;
@@ -25,6 +41,7 @@ export function CatalogPage() {
 
   return (
     <>
+      <CategoryList />
       <div className={pageStyles.toolbar}>
         <p>
           Mostrando {firstItem}–{lastItem} de {total} resultados

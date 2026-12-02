@@ -17,4 +17,10 @@ export type ProductsPage = {
 export type ProductsQuery = {
   page: number;
   sort?: ProductSort;
+  categoryId?: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
 };

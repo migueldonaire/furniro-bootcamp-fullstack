@@ -1,0 +1,23 @@
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: #f9f1e7;
+  color: #1f2937;
+  text-decoration: none;
+}
+
+.link:hover,
+.active {
+  background: #8a6a1f;
+  color: #ffffff;
+}
