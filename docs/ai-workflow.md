@@ -14,7 +14,7 @@ Programar ya no es teclear. Es saber **qué** hay que hacer, **pedirlo bien** y 
 |---|---|---|
 | 1. Tarjeta | Pareja | Leéis la tarjeta de Jira y sus escenarios. Rama `feature/FUR-n`, tarjeta **En curso**. |
 | 2. Plan | IA + pareja | En *plan mode*, pegáis la tarjeta a Claude. Propone un plan. Lo leéis y lo corregís hasta **entenderlo entero**. Si os parece complejo, pedid uno más simple. |
-| 3. Tests | IA + pareja | Claude escribe un test por escenario. Comprobáis que **entendéis cada test** y que dice lo mismo que su escenario. |
+| 3. Tests | IA + pareja | Claude escribe un test por escenario y, si la tarjeta tiene pantalla, un test end-to-end (`e2e/`) del escenario principal. Comprobáis que **entendéis cada test** y que dice lo mismo que su escenario. |
 | 4. Código | IA | Pasáis a *auto mode* y Claude programa hasta que los tests pasan. |
 | 5. Revisión | Pareja | Leéis el diff entero, ejecutáis los tests y probáis la pantalla. Si algo no os gusta, se lo pedís. |
 | 6. PR | Pareja | Commit, push y PR con la plantilla, contando qué habéis cambiado del plan o del código de la IA. |
