@@ -6,6 +6,8 @@ import { useGetShippingCostQuery } from "./cartApi";
 import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
+import { Features } from "../../components/layout/Features";
+
 const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Carrito" }];
 export function CartPage() {
   const items = useAppSelector((state) => state.cart.items);
@@ -79,6 +81,7 @@ export function CartPage() {
           </button>
         </aside>
       </div>
+      <Features />
     </section>
   );
 }

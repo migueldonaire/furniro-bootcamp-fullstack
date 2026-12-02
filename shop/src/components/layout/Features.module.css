@@ -1,0 +1,60 @@
+@import "../../styles/breakpoints.css";
+
+/* Móvil: una ventaja debajo de otra */
+.features {
+  display: grid;
+  gap: 32px;
+  padding: 48px 16px;
+  background: var(--color-soft);
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feature h3,
+.feature p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.feature h3 {
+  color: #242424;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.feature p {
+  color: #898989;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Tablet: 2 columnas */
+@media (--tablet) {
+  .features {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Escritorio: las 4 en fila, con las medidas de Figma */
+@media (--desktop) {
+  .features {
+    display: flex;
+    justify-content: space-between;
+    padding: 100px 53px;
+    margin: 48px calc(50% - 50vw) -24px;
+  }
+
+  .feature h3 {
+    font-size: 25px;
+    white-space: nowrap;
+  }
+
+  .feature p {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+}
