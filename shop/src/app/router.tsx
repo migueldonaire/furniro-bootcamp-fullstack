@@ -16,6 +16,8 @@ import { MyOrderPage } from "../features/myOrders/MyOrderPage";
 // All the pages of the MVP are already here (as placeholders).
 // Your card changes the page file, not this router.
 export const router = createBrowserRouter([
+  { path: "login", element: <LoginPage /> },
+  { path: "register", element: <RegisterPage /> },
   {
     path: "/",
     element: <Layout />,
@@ -24,8 +26,6 @@ export const router = createBrowserRouter([
       { path: "categories/:categoryId", element: <CategoryPage /> },
       { path: "products/:productId", element: <ProductPage /> },
       { path: "cart", element: <CartPage /> },
-      { path: "login", element: <LoginPage /> },
-      { path: "register", element: <RegisterPage /> },
       {
         element: <ProtectedRoute />, // only logged-in users
         children: [
