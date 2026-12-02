@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -40,6 +40,7 @@ export function LoginPage() {
   const [getMe] = useLazyGetMeQuery();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const {
     register,
@@ -66,7 +67,9 @@ export function LoginPage() {
         return;
       }
 
-      navigate("/products");
+      // Back to the page that ProtectedRoute saved in state.from, or to the products
+      const from = (location.state as { from?: string } | null)?.from;
+      navigate(from ?? "/products");
     } catch (err: unknown) {
       setError("root", { message: getLoginErrorMessage(err) });
     }
