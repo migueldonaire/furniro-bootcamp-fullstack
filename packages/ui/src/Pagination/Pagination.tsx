@@ -5,9 +5,21 @@ type PaginationProps = {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  // Optional: the text of the buttons (the shop shows "Anterior" and "Siguiente")
+  previousLabel?: string;
+  nextLabel?: string;
+  // Optional: an extra CSS class from the app, for example to add a margin
+  className?: string;
 };
 
-export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<PaginationProps>) {
+export function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+  previousLabel = "«",
+  nextLabel = "»",
+  className = "",
+}: Readonly<PaginationProps>) {
   if (totalPages <= 1) {
     return null;
   }
@@ -15,7 +27,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
   const pages = getVisiblePages(currentPage, totalPages);
 
   return (
-    <nav className={styles.pagination} aria-label="Paginación">
+    <nav className={`${styles.pagination} ${className}`} aria-label="Paginación">
       {/* "Anterior" only from page 2 on, like the design */}
       {currentPage > 1 && (
         <button
@@ -24,7 +36,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
           aria-label="Página anterior"
           onClick={() => onPageChange(currentPage - 1)}
         >
-          «
+          {previousLabel}
         </button>
       )}
 
@@ -62,7 +74,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Readonly<P
           aria-label="Página siguiente"
           onClick={() => onPageChange(currentPage + 1)}
         >
-          »
+          {nextLabel}
         </button>
       )}
     </nav>
