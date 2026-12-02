@@ -117,10 +117,13 @@ export const cartSlice = createSlice({
         items: state.items.filter((cartLine) => cartLine.productId !== action.payload),
       };
     },
+    cartCleared: (state) => {
+      return { ...state, items: [] };
+    },
   },
 });
 
-export const { itemAdded, quantityChanged, itemRemoved } = cartSlice.actions;
+export const { itemAdded, quantityChanged, itemRemoved, cartCleared } = cartSlice.actions;
 
 export default cartSlice.reducer;
 

@@ -7,6 +7,7 @@ import cartReducer, {
   selectCartTotals,
   toCartItem,
   itemRemoved,
+  cartCleared,
 } from "./cartSlice";
 
 const nora = {
@@ -147,6 +148,17 @@ describe("removing from the cart (FUR-38)", () => {
     const state = cartReducer(before, itemRemoved("asgaard"));
     // Entonces: el carrito se queda vacío
     expect(state.items).toEqual([]);
+  });
+});
+describe("emptying the cart after paying (FUR-42)", () => {
+  it("empties the cart", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" y 1 "Mesa Asgaard"
+    const before = { items: [nora, asgaard] };
+    // Cuando: se confirma el pedido
+    const state = cartReducer(before, cartCleared());
+    // Entonces: el carrito se vacía y el estado anterior no cambia
+    expect(state.items).toEqual([]);
+    expect(before.items).toHaveLength(2);
   });
 });
 describe("cart summary (FUR-39)", () => {
