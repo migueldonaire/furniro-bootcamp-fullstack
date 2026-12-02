@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { Pool } from "pg";
 import type { ProductRow } from "./product";
 import { ProductsService } from "./products.service";
@@ -171,37 +172,71 @@ describe("Catalog (API)", () => {
     expect(params).toEqual([16, 16, null]);
   });
 
+  const chairsId = "c0000000-0000-4000-8000-000000000001";
+  const sofasId = "c0000000-0000-4000-8000-000000000003";
+  const decorationId = "c0000000-0000-4000-8000-000000000006";
+
   it("Scenario: View a category", async () => {
     // Dado
-    const chairsId = "c0000000-0000-4000-8000-000000000001";
     fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] })
       .mockResolvedValueOnce({ rows: makeRows(5) })
       .mockResolvedValueOnce({ rows: [{ total: "5" }] });
 
     // Cuando
-    const result = await productsService.findAll(1, undefined, chairsId);
+    const result = await productsService.findAll(1, undefined, [chairsId]);
 
     // Entonces
     expect(result.products).toHaveLength(5);
     expect(result.total).toBe(5);
-    const [sql, params] = fakePool.query.mock.calls[0];
-    expect(sql).toContain("p.category_id = $3");
-    expect(params).toEqual([16, 0, chairsId]);
-    expect(fakePool.query.mock.calls[1][1]).toEqual([chairsId]);
+    const [sql, params] = fakePool.query.mock.calls[1];
+    expect(sql).toContain("p.category_id = ANY($3::uuid[])");
+    expect(params).toEqual([16, 0, [chairsId]]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId]]);
   });
 
-  it("Scenario: Category without active products", async () => {
+  it("Scenario: Choose several categories", async () => {
     // Dado
-    const decorationId = "c0000000-0000-4000-8000-000000000006";
     fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "2" }] })
+      .mockResolvedValueOnce({ rows: makeRows(8) })
+      .mockResolvedValueOnce({ rows: [{ total: "8" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, [chairsId, sofasId]);
+
+    // Entonces
+    expect(result.total).toBe(8);
+    expect(fakePool.query.mock.calls[1][1]).toEqual([16, 0, [chairsId, sofasId]]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId, sofasId]]);
+  });
+
+  it("Scenario: Categories without active products", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ total: "0" }] });
 
     // Cuando
-    const result = await productsService.findAll(1, undefined, decorationId);
+    const result = await productsService.findAll(1, undefined, [decorationId]);
 
     // Entonces
     expect(result).toEqual({ products: [], total: 0 });
-    expect(fakePool.query.mock.calls[0][0]).toContain("p.status = 'ACTIVE'");
+    expect(fakePool.query.mock.calls[1][0]).toContain("p.status = 'ACTIVE'");
+  });
+
+  it("Scenario: Category that does not exist", async () => {
+    // Dado
+    const unknownId = "c0000000-0000-4000-8000-000000000099";
+    fakePool.query.mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const request = productsService.findAll(1, undefined, [chairsId, unknownId]);
+
+    // Entonces
+    await expect(request).rejects.toThrow(BadRequestException);
+    expect(fakePool.query.mock.calls[0][0]).toContain("FROM categories");
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
   });
 });
