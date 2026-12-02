@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuthGuard } from "../auth/auth.guard";
@@ -14,6 +14,11 @@ export class AdminUsersController {
 
   @Get()
   findAll(@Query() query: ListAdminUsersQueryDto) {
-    return this.adminUsersService.findAll(query.status, query.search);
+    return this.adminUsersService.findAll(query.status, query.search, query.page, query.limit);
+  }
+
+  @Get(":id")
+  findOne(@Param("id", ParseUUIDPipe) id: string) {
+    return this.adminUsersService.findOne(id);
   }
 }
