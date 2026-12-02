@@ -1,4 +1,4 @@
-# Local database: docker compose up -d
+# Local database and fake mailbox: docker compose up -d
 # The first time it starts, it runs database/schema.sql and database/seed.sql.
 # To start again from zero: docker compose down -v && docker compose up -d
 services:
@@ -15,6 +15,14 @@ services:
       - furniro-data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  # Fake mailbox for local: the API sends the emails here and they never reach
+  # anybody. Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34
+    container_name: furniro-mailpit
+    ports:
+      - "8025:8025"
 
 volumes:
   furniro-data:

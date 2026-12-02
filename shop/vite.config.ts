@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  // Our component library (packages/ui) uses the React of this app, never its own
+  resolve: { dedupe: ["react", "react-dom"] },
   // Lightning CSS (comes with Vite) understands @custom-media: see src/styles/breakpoints.css
   css: { transformer: "lightningcss", lightningcss: { drafts: { customMedia: true } } },
   server: { port: 5173 }, // shop on 5173
