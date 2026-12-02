@@ -30,11 +30,7 @@ export class CreateOrderItemDto {
 export class CreateOrderAddressDto {
   @IsString()
   @Matches(/\S/)
-  firstName!: string;
-
-  @IsString()
-  @Matches(/\S/)
-  lastName!: string;
+  fullName!: string;
 
   @IsString()
   @Matches(/\S/)

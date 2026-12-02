@@ -83,6 +83,7 @@ jobs:
         env:
           VITE_API_URL: ${{ vars.API_URL }}
           VITE_APP_VERSION: ${{ inputs.version }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
         run: |
           npm ci
           npm run build
@@ -91,7 +92,7 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           SITE_ID: ${{ matrix.app == 'shop' && vars.SHOP_NETLIFY_SITE_ID || vars.BACKOFFICE_NETLIFY_SITE_ID }}
-        run: npx --yes netlify-cli@27 deploy --dir=dist --prod --site="$SITE_ID" --message="${{ inputs.version }}"
+        run: npx --yes netlify-cli@27 deploy  --no-build --dir=dist --prod --site="$SITE_ID" --message="${{ inputs.version }}"
 
   summary:
     needs: [api, web]

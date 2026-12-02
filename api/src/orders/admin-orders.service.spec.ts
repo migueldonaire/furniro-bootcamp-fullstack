@@ -1,3 +1,4 @@
+import { NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
 
@@ -96,17 +97,31 @@ describe("AdminOrdersService", () => {
     ]);
   });
 
-  it("with from and to it filters by date, including the whole last day", async () => {
+  it("searching #000064 searches 000064 (without the #)", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca el número tal como lo ve en la tabla, con # delante
+    await service.findAll(undefined, "#000064");
+
+    // Entonces: el parámetro de la búsqueda es "%000064%", sin el #
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("ILIKE $1"), [
+      "%000064%",
+    ]);
+  });
+
+  it("with from and to it filters by day in Spanish time, including the whole last day", async () => {
     // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
     mockPaginatedQuery([]);
 
     // Cuando: se piden los pedidos entre el 1 y el 15 de noviembre
     await service.findAll(undefined, undefined, 1, 10, "2026-11-01", "2026-11-15");
 
-    // Entonces: la consulta filtra por fecha con las dos fechas como parámetros
+    // Entonces: compara el día del pedido en hora de Madrid con las dos fechas
+    const orderDay = "(o.order_date AT TIME ZONE 'Europe/Madrid')::date";
     expect(fakePool.query).toHaveBeenNthCalledWith(
       2,
-      expect.stringContaining("o.order_date >= $1 AND o.order_date < $2::date + 1"),
+      expect.stringContaining(`${orderDay} >= $1 AND ${orderDay} <= $2`),
       ["2026-11-01", "2026-11-15", 10, 0],
     );
   });
@@ -197,5 +212,133 @@ describe("AdminOrdersService", () => {
     const result = await service.findAll();
 
     expect(result.items[0].products).toEqual([]);
+  });
+
+  it("searches % as normal text and ignores accents", async () => {
+    // Dado: la base de datos no devuelve pedidos (solo nos interesa la consulta)
+    mockPaginatedQuery([]);
+
+    // Cuando: el admin busca "%"
+    await service.findAll(undefined, "%");
+
+    // Entonces: el % va escapado (no es un comodín) y la búsqueda ignora las tildes
+    expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining("unaccent($1)"), [
+      "%\\%%",
+    ]);
+  });
+
+  it("counts the orders of every status in one query, with 0 for the empty ones", async () => {
+    // Dado: buscando "ana" hay 4 pendientes y 1 enviado (y ningún entregado ni cancelado)
+    fakePool.query.mockResolvedValueOnce({
+      rows: [
+        { status: "PENDING", total: 4 },
+        { status: "SHIPPED", total: 1 },
+      ],
+    });
+
+    // Cuando: se piden los contadores
+    const counts = await service.countByStatus("ana");
+
+    // Entonces: una sola consulta con GROUP BY y la misma búsqueda, y los estados vacíos a 0
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("GROUP BY o.status"), [
+      "%ana%",
+    ]);
+    expect(counts).toEqual({ PENDING: 4, SHIPPED: 1, DELIVERED: 0, CANCELLED: 0 });
+  });
+
+  describe("findOne", () => {
+    const id = "f0000000-0000-4000-8000-000000000001";
+
+    const anaDetailRow = {
+      id,
+      order_date: new Date("2026-11-10T10:00:00Z"),
+      status: "PENDING",
+      shipping_cost: "8.00",
+      currency: "EUR",
+      customer_name: "Ana López",
+      customer_email: "ana@mail.com",
+      customer_phone: "611223344",
+      full_name: "Ana López",
+      address_phone: "611223344",
+      street: "Calle Mayor 1",
+      city: "Madrid",
+      province: "Madrid",
+      postal_code: "28001",
+      country: "ES",
+    };
+
+    const chairLineRow = {
+      id: "f2000000-0000-4000-8000-000000000001",
+      product_name: "Silla Nora",
+      sku: "FUR-SIL-001",
+      quantity: 2,
+      unit_price: "100.00",
+      tax_rate: "21.00",
+      image_url: "https://example.com/silla-nora.jpg",
+    };
+
+    it("returns the order with customer, address and lines in camelCase", async () => {
+      fakePool.query
+        .mockResolvedValueOnce({ rows: [anaDetailRow] })
+        .mockResolvedValueOnce({ rows: [chairLineRow] });
+
+      const result = await service.findOne(id);
+
+      expect(result).toEqual({
+        id,
+        orderDate: new Date("2026-11-10T10:00:00Z"),
+        status: "PENDING",
+        shippingCost: 8,
+        currency: "EUR",
+        customer: { name: "Ana López", email: "ana@mail.com", phone: "611223344" },
+        address: {
+          fullName: "Ana López",
+          phone: "611223344",
+          street: "Calle Mayor 1",
+          city: "Madrid",
+          province: "Madrid",
+          postalCode: "28001",
+          country: "ES",
+        },
+        lines: [
+          {
+            id: "f2000000-0000-4000-8000-000000000001",
+            productName: "Silla Nora",
+            sku: "FUR-SIL-001",
+            quantity: 2,
+            unitPrice: 100,
+            taxRate: 21,
+            imageUrl: "https://example.com/silla-nora.jpg",
+          },
+        ],
+        total: 250,
+      });
+    });
+
+    it("uses the price saved in the line, not the current product price", async () => {
+      // Dado: las mismas filas
+      fakePool.query
+        .mockResolvedValueOnce({ rows: [anaDetailRow] })
+        .mockResolvedValueOnce({ rows: [chairLineRow] });
+
+      const result = await service.findOne(id);
+
+      expect(result.lines[0].unitPrice).toBe(100);
+      expect(fakePool.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("FROM order_lines"),
+        [id],
+      );
+      expect(fakePool.query).toHaveBeenNthCalledWith(2, expect.not.stringContaining("base_price"), [
+        id,
+      ]);
+    });
+
+    it("throws NotFoundException when the order does not exist", async () => {
+      fakePool.query.mockResolvedValueOnce({ rows: [] });
+      await expect(service.findOne(id)).rejects.toThrow(NotFoundException);
+      expect(fakePool.query).toHaveBeenCalledTimes(1);
+    });
   });
 });
