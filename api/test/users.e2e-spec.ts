@@ -1,0 +1,63 @@
+import { INestApplication } from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { Test } from "@nestjs/testing";
+import { Pool } from "pg";
+import request from "supertest";
+import { configureApp } from "../src/app.config";
+import { AppModule } from "../src/app.module";
+
+const LUIS_ID = "a0000000-0000-4000-8000-000000000001"; // ADMIN in database/seed.sql
+const ANA_ID = "a0000000-0000-4000-8000-000000000002"; // CUSTOMER in database/seed.sql
+
+// Needs the database running (docker compose up -d) and the API .env
+describe("Listado de clientes (e2e)", () => {
+  let app: INestApplication;
+  let server: Parameters<typeof request>[0];
+  let tokenFor: (userId: string) => string;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    server = app.getHttpServer() as Parameters<typeof request>[0];
+    // Signed the same way as auth.service.ts, so the tests need no password
+    const jwt = app.get(JwtService, { strict: false });
+    tokenFor = (userId) => jwt.sign({ sub: userId });
+  });
+
+  afterAll(async () => {
+    await app.get(Pool).end();
+    await app.close();
+  });
+
+  it("Escenario: No sale la contraseña", async () => {
+    // Dado: Luis, administrador del seed, tiene un token válido
+
+    // Cuando: abre el listado de usuarios
+    const response = await request(server)
+      .get("/api/v1/admin/users")
+      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+
+    // Entonces: recibe las cuentas y ninguna trae la contraseña
+    expect(response.status).toBe(200);
+    expect((response.body as unknown[]).length).toBeGreaterThan(0);
+    expect(response.text).not.toContain("passwordHash");
+    expect(response.text).not.toContain("password_hash");
+    expect(response.text).not.toContain("$argon2");
+  });
+
+  it("Escenario: Una clienta no puede", async () => {
+    // Dado: Ana, clienta del seed, tiene un token válido
+
+    // Cuando: llama directamente a la API del listado de usuarios
+    const response = await request(server)
+      .get("/api/v1/admin/users")
+      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`);
+
+    // Entonces: recibe un error 403
+    expect(response.status).toBe(403);
+  });
+});
