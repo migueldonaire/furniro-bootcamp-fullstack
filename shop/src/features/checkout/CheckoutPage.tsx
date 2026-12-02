@@ -1,16 +1,61 @@
 import { useState } from "react";
+import { useAppSelector } from "../../app/hooks";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
+import { formatEuro } from "../../lib/money";
+import { useGetShippingCostQuery } from "../cart/cartApi";
+import { selectCartTotals } from "../cart/cartSlice";
 import { AddressForm } from "./AddressForm";
 import type { Address } from "./addressSchema";
-import { useGetUsualAddressQuery } from "./checkoutApi";
+import { useCreateOrderMutation, useGetUsualAddressQuery } from "./checkoutApi";
 import styles from "./CheckoutPage.module.css";
 
-const examplePrice = "250,00 €";
 const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Finalizar compra" }];
+
+function getOrderErrorMessage(error: unknown): string {
+  if (typeof error === "object" && error !== null && "data" in error) {
+    const data = error.data;
+    if (typeof data === "object" && data !== null && "message" in data) {
+      if (typeof data.message === "string") return data.message;
+      if (Array.isArray(data.message) && data.message.every((item) => typeof item === "string")) {
+        return data.message.join(" ");
+      }
+    }
+  }
+  return "No se pudo confirmar el pedido. Vuelve a intentarlo.";
+}
 
 export function CheckoutPage() {
   const [address, setAddress] = useState<Address | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [createOrder, { isLoading: isOrdering, isSuccess: orderCreated }] =
+    useCreateOrderMutation();
   const { data: usualAddress, isLoading, isError } = useGetUsualAddressQuery();
+  const items = useAppSelector((state) => state.cart.items);
+  const totals = useAppSelector(selectCartTotals);
+  const { data: shipping, isError: shippingError } = useGetShippingCostQuery(undefined, {
+    skip: items.length === 0,
+  });
+  const shippingCost = items.length === 0 ? 0 : shipping?.shippingCost;
+  const shippingStatus = shippingError ? "No disponible" : "Calculando…";
+  const canConfirm =
+    address !== null &&
+    items.length > 0 &&
+    shippingCost !== undefined &&
+    !isOrdering &&
+    !orderCreated;
+
+  async function confirmOrder() {
+    if (!canConfirm || !address) return;
+    setOrderError(null);
+    try {
+      await createOrder({
+        items: items.map(({ productId, quantity }) => ({ productId, quantity })),
+        address,
+      }).unwrap();
+    } catch (error) {
+      setOrderError(getOrderErrorMessage(error));
+    }
+  }
 
   return (
     <section className={styles.checkout}>
@@ -28,7 +73,11 @@ export function CheckoutPage() {
                   No se pudo cargar tu dirección habitual. Puedes escribirla a mano.
                 </p>
               )}
-              <AddressForm initialAddress={usualAddress} onSubmit={setAddress} />
+              <AddressForm
+                initialAddress={usualAddress}
+                onChange={() => setAddress(null)}
+                onSubmit={setAddress}
+              />
             </>
           )}
           {address && (
@@ -39,7 +88,7 @@ export function CheckoutPage() {
           )}
         </div>
 
-        <aside aria-label="Resumen del pedido de ejemplo">
+        <aside aria-label="Resumen del pedido">
           <table className={styles.totals}>
             <thead>
               <tr>
@@ -48,21 +97,40 @@ export function CheckoutPage() {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>
-                  <span>Sofá Asgaard</span> × 1
-                </td>
-                <td>{examplePrice}</td>
-              </tr>
+              {items.map((item) => (
+                <tr key={item.productId}>
+                  <td>
+                    <span>{item.productName}</span> × {item.quantity}
+                  </td>
+                  <td>{formatEuro(item.unitPrice * item.quantity)}</td>
+                </tr>
+              ))}
+              {items.length === 0 && (
+                <tr>
+                  <td colSpan={2}>Tu carrito está vacío</td>
+                </tr>
+              )}
             </tbody>
             <tfoot>
               <tr>
                 <th scope="row">Subtotal</th>
-                <td>{examplePrice}</td>
+                <td>{formatEuro(totals.subtotal)}</td>
+              </tr>
+              <tr>
+                <th scope="row">IVA</th>
+                <td>{formatEuro(totals.vat)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Envío</th>
+                <td>{shippingCost === undefined ? shippingStatus : formatEuro(shippingCost)}</td>
               </tr>
               <tr>
                 <th scope="row">Total</th>
-                <td className={styles.total}>{examplePrice}</td>
+                <td className={styles.total}>
+                  {shippingCost === undefined
+                    ? shippingStatus
+                    : formatEuro(totals.total + shippingCost)}
+                </td>
               </tr>
             </tfoot>
           </table>
@@ -94,8 +162,10 @@ export function CheckoutPage() {
               la tienda, tal como se explica en nuestra <strong>política de privacidad</strong>.
             </p>
 
-            <button type="button" disabled>
-              Realizar pedido
+            {orderError && <p role="alert">{orderError}</p>}
+            {orderCreated && <p role="status">Pedido confirmado.</p>}
+            <button type="button" disabled={!canConfirm} onClick={() => void confirmOrder()}>
+              {isOrdering ? "Confirmando…" : "Confirmar pedido"}
             </button>
           </div>
         </aside>

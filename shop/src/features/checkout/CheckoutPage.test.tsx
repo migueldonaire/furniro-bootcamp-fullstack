@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { Provider } from "react-redux";
@@ -11,9 +11,47 @@ import { CheckoutPage } from "./CheckoutPage";
 
 const useGetUsualAddressQueryMock = vi.hoisted(() => vi.fn());
 
-vi.mock("./checkoutApi", () => ({
+vi.mock("./checkoutApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./checkoutApi")>()),
   useGetUsualAddressQuery: useGetUsualAddressQueryMock,
 }));
+
+vi.mock("../cart/cartApi", () => ({
+  useGetShippingCostQuery: () => ({ data: { shippingCost: 8 } }),
+}));
+
+it("shows the cart products, VAT, shipping and total", async () => {
+  // Given: an order address query and two chairs at 100 euros each, plus VAT.
+  useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
+  const { store } = renderWithProviders(<CheckoutPage />, "/checkout");
+
+  // When: the cart supplies the items shown in checkout.
+  act(() => {
+    store.dispatch(
+      itemAdded({
+        productId: "nora",
+        productName: "Silla Nora",
+        unitPrice: 100,
+        taxRate: 21,
+        imgURL: "/silla-nora.jpg",
+        stock: 5,
+        quantity: 2,
+      }),
+    );
+  });
+
+  // Then: the two chairs, VAT and shipping add up to 250 euros.
+  expect(await screen.findByRole("row", { name: /Silla Nora × 2/ })).toHaveTextContent("200,00 €");
+  expect(within(screen.getByRole("row", { name: /^IVA/ })).getByRole("cell")).toHaveTextContent(
+    "42,00 €",
+  );
+  expect(within(screen.getByRole("row", { name: /^Envío/ })).getByRole("cell")).toHaveTextContent(
+    "8,00 €",
+  );
+  expect(within(screen.getByRole("row", { name: /^Total/ })).getByRole("cell")).toHaveTextContent(
+    "250,00 €",
+  );
+});
 
 it("shows the saved delivery address after submitting the form", async () => {
   useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
