@@ -44,9 +44,10 @@
 
 .newsletter input {
   min-width: 0;
-  flex: 1;
+  flex: 0 1 200px;
   border: none;
   border-bottom: 1px solid #000;
+  font: inherit;
   font-size: 14px;
 }
 
@@ -54,10 +55,12 @@
   border: none;
   border-bottom: 1px solid #000;
   background: none;
+  font: inherit;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  font-size: 14px;
   text-transform: uppercase;
+  cursor: pointer;
 }
 
 .bottom {
@@ -79,4 +82,7 @@
   .columns {
     grid-template-columns: 2fr 1fr 1fr 2fr;
   }
+}
+.muted {
+  max-width: 285px;
 }

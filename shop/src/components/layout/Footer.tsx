@@ -17,7 +17,7 @@ export function Footer() {
       <div className={styles.columns}>
         <section>
           <h2 className={styles.brand}>Furniro.</h2>
-          <p className={styles.muted}>Calle Mayor 1, 46001 Valencia, España</p>
+          <p className={styles.muted}>400 University Drive Suite 200 Coral Gables, FL 33134 USA</p>
         </section>
         {columns.map((column) => (
           <section key={column.title}>
