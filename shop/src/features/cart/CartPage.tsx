@@ -5,7 +5,8 @@ import { formatEuro } from "../../lib/money";
 import { useGetShippingCostQuery } from "./cartApi";
 import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
-
+import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
+const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Carrito" }];
 export function CartPage() {
   const items = useAppSelector((state) => state.cart.items);
   const isEmpty = items.length === 0;
@@ -15,8 +16,10 @@ export function CartPage() {
   const shipping = isEmpty ? 0 : (data?.shippingCost ?? 0);
   const shippingKnown = isEmpty || data !== undefined;
   const pendingText = isError ? "No disponible" : "Calculando…";
+
   return (
     <section>
+      <HeaderBreadcrumb title="Carrito" breadcrumbs={breadcrumbs} />
       <div className={styles.layout}>
         <aside className={styles.cart}>
           <div className={styles.specsProduct}>
