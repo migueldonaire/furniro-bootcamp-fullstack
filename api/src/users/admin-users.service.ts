@@ -18,7 +18,8 @@ export class AdminUsersService {
     const trimmedSearch = search?.trim();
     if (trimmedSearch) {
       // Escape % and _ so ILIKE searches them as text, not as wildcards
-      values.push(`%${trimmedSearch.replace(/[%\\_]/g, String.raw`\$&`)}%`);
+      const escapedSearch = trimmedSearch.replace(/[%\\_]/g, String.raw`\$&`);
+      values.push(`%${escapedSearch}%`);
       const param = `$${values.length}`;
       conditions.push(`(name || ' ' || last_name ILIKE ${param} OR email ILIKE ${param})`);
     }
