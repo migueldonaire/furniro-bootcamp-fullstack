@@ -5,13 +5,14 @@ import type { Request } from "express";
 import { AuthGuard } from "./auth.guard";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./login.dto";
+import { RegisterDto } from "./register.dto";
 
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post("login")
-  @Throttle({ default: { limit: 5, ttl: 60000 } }) // Limita a 5 solicitudes por minuto
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto.email, loginDto.password);
   }
@@ -26,5 +27,11 @@ export class AuthController {
 
     const { id, name, lastName, email, role } = request.user;
     return { id, name, lastName, email, role };
+  }
+
+  @Post("register")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
   }
 }

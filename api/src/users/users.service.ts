@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Pool } from "pg";
+import { Pool, PoolClient } from "pg";
 import { User } from "./user";
 
 type UserRow = {
@@ -10,6 +10,14 @@ type UserRow = {
   password_hash: string;
   role: string;
   status: string;
+};
+
+export type NewCustomer = {
+  name: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  passwordHash: string;
 };
 
 export type UserWithPassword = User & { passwordHash: string };
@@ -45,5 +53,15 @@ export class UsersService {
     );
     const row = result.rows[0];
     return row ? toUser(row) : undefined;
+  }
+
+  async createPendingCustomer(client: PoolClient, data: NewCustomer): Promise<User> {
+    const result = await client.query<UserRow>(
+      `INSERT INTO users (name, last_name, email, phone, password_hash, role, status)      
+      VALUES ($1, $2, $3, $4, $5, 'CUSTOMER', 'PENDING')      
+      RETURNING id, name, last_name, email, password_hash, role, status`,
+      [data.name, data.lastName, data.email, data.phone, data.passwordHash],
+    );
+    return toUser(result.rows[0]);
   }
 }
