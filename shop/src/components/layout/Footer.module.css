@@ -1,0 +1,78 @@
+@import "../../styles/breakpoints.css";
+
+.footer {
+  border-top: 1px solid var(--color-border);
+  padding: 32px 16px 24px;
+}
+
+/* Móvil: columnas una debajo de otra */
+.columns {
+  display: grid;
+  gap: 32px;
+}
+
+.columns section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.columns a {
+  color: #000;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.brand {
+  margin: 0;
+  font-size: 24px;
+}
+
+.title,
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.newsletter {
+  display: flex;
+  gap: 12px;
+}
+
+.newsletter input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  border-bottom: 1px solid #000;
+}
+
+.newsletter button {
+  border: none;
+  border-bottom: 1px solid #000;
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 32px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Escritorio: 4 columnas */
+@media (--desktop) {
+  .footer {
+    padding: 48px 100px 32px;
+  }
+
+  .columns {
+    grid-template-columns: 2fr 1fr 1fr 2fr;
+  }
+}
