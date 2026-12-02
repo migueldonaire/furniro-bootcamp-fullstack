@@ -65,6 +65,20 @@ describe("Iniciar sesión en la tienda", () => {
     expect(await screen.findByText("Demasiados intentos. Espera un minuto")).toBeInTheDocument();
   });
 
+  it("Scenario: Email with spaces", async () => {
+    // Given: the API answers with a token
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    renderWithProviders(<LoginPage />);
+
+    // When: Ana writes her email with spaces around it
+    fillForm({ email: " ana@mail.com " });
+
+    // Then: the API receives the email without spaces
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({ email: "ana@mail.com", password: "Secreta123" }),
+    );
+  });
+
   it("Escenario: Sin pasar el CAPTCHA", async () => {
     // Dado: el formulario de login
     renderWithProviders(<LoginPage />);
