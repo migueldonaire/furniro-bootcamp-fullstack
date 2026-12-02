@@ -21,10 +21,5 @@ export function CategoryPage() {
     );
   }
 
-  return (
-    <section>
-      <h1>{category.name}</h1>
-      <CatalogPage key={category.id} categoryId={category.id} />
-    </section>
-  );
+  return <CatalogPage key={category.id} categoryId={category.id} />;
 }
