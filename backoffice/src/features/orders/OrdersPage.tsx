@@ -3,16 +3,12 @@ import { useEffect, useState } from "react";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
 import { Pagination } from "@furniro/ui";
 import table from "../../components/Table/Table.module.css";
+import { formatDate, formatTime } from "../../lib/dates";
 import { formatEuro } from "../../lib/money";
+import { plural } from "../../lib/text";
+import { ORDER_STATUSES, ORDER_STATUS_BADGES, ORDER_STATUS_LABELS } from "./orderStatus";
 import { type OrderStatus, useGetAdminOrderCountsQuery, useGetAdminOrdersQuery } from "./ordersApi";
 import styles from "./OrdersPage.module.css";
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: "Pendiente",
-  SHIPPED: "Enviado",
-  DELIVERED: "Entregado",
-  CANCELLED: "Cancelado",
-};
 
 const STATUS_TAB_CLASSES: Record<OrderStatus, string> = {
   PENDING: styles.tabPending,
@@ -21,25 +17,8 @@ const STATUS_TAB_CLASSES: Record<OrderStatus, string> = {
   CANCELLED: styles.tabCancelled,
 };
 
-// The badge colors are shared by every list page (components/Table)
-const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  PENDING: table.badgeWarning,
-  SHIPPED: table.badgeInfo,
-  DELIVERED: table.badgeSuccess,
-  CANCELLED: table.badgeDanger,
-};
-
-const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
 const COLUMNS = ["Pedido", "Cliente", "Fecha", "Productos", "Total", "Estado", "Acciones"];
 const MAX_THUMBS = 2;
-
-function formatDate(isoDate: string) {
-  return new Date(isoDate).toLocaleDateString("es-ES");
-}
-
-function formatTime(isoDate: string) {
-  return new Date(isoDate).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-}
 
 export function OrdersPage() {
   const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
@@ -169,7 +148,7 @@ export function OrdersPage() {
           {allCount !== undefined && <span className={styles.tabCount}>{allCount}</span>}
         </button>
 
-        {STATUSES.map((option) => (
+        {ORDER_STATUSES.map((option) => (
           <button
             key={option}
             type="button"
@@ -179,7 +158,7 @@ export function OrdersPage() {
             aria-pressed={status === option}
             onClick={() => handleStatusChange(option)}
           >
-            {STATUS_LABELS[option]}
+            {ORDER_STATUS_LABELS[option]}
             {counts && <span className={styles.tabCount}>{counts[option]}</span>}
           </button>
         ))}
@@ -257,8 +236,7 @@ export function OrdersPage() {
                           )}
                         </div>
                         <span className={styles.productsCount}>
-                          {order.products.length}{" "}
-                          {order.products.length === 1 ? "producto" : "productos"}
+                          {plural(order.products.length, "producto", "productos")}
                         </span>
                       </div>
                     </td>
@@ -268,8 +246,8 @@ export function OrdersPage() {
                     </td>
 
                     <td className={`${table.cell} ${styles.cellStatus}`}>
-                      <span className={`${table.badge} ${STATUS_BADGE_CLASSES[order.status]}`}>
-                        {STATUS_LABELS[order.status]}
+                      <span className={`${table.badge} ${ORDER_STATUS_BADGES[order.status]}`}>
+                        {ORDER_STATUS_LABELS[order.status]}
                       </span>
                     </td>
                     <td className={`${table.cell} ${styles.cellActions}`}>
@@ -285,8 +263,8 @@ export function OrdersPage() {
 
           <div className={styles.footer}>
             <span>
-              Mostrando {firstShown}–{firstShown + orders.length - 1} de {total}{" "}
-              {total === 1 ? "pedido" : "pedidos"}
+              Mostrando {firstShown}–{firstShown + orders.length - 1} de{" "}
+              {plural(total, "pedido", "pedidos")}
             </span>
 
             <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
