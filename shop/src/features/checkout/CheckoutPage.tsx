@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useAppSelector } from "../../app/hooks";
+import { useNavigate } from "react-router";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
 import { formatEuro } from "../../lib/money";
 import { useGetShippingCostQuery } from "../cart/cartApi";
-import { selectCartTotals } from "../cart/cartSlice";
+import { cartCleared, selectCartTotals } from "../cart/cartSlice";
 import { AddressForm } from "./AddressForm";
 import type { Address } from "./addressSchema";
 import { useCreateOrderMutation, useGetUsualAddressQuery } from "./checkoutApi";
@@ -25,6 +26,8 @@ function getOrderErrorMessage(error: unknown): string {
 }
 
 export function CheckoutPage() {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const [address, setAddress] = useState<Address | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [createOrder, { isLoading: isOrdering, isSuccess: orderCreated }] =
@@ -48,10 +51,12 @@ export function CheckoutPage() {
     if (!canConfirm || !address) return;
     setOrderError(null);
     try {
-      await createOrder({
+      const order = await createOrder({
         items: items.map(({ productId, quantity }) => ({ productId, quantity })),
         address,
       }).unwrap();
+      dispatch(cartCleared());
+      await navigate(`/payment/${order.id}`);
     } catch (error) {
       setOrderError(getOrderErrorMessage(error));
     }
@@ -163,7 +168,6 @@ export function CheckoutPage() {
             </p>
 
             {orderError && <p role="alert">{orderError}</p>}
-            {orderCreated && <p role="status">Pedido confirmado.</p>}
             <button type="button" disabled={!canConfirm} onClick={() => void confirmOrder()}>
               {isOrdering ? "Confirmando…" : "Confirmar pedido"}
             </button>
