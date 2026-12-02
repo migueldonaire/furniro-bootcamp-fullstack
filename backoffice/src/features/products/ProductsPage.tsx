@@ -7,7 +7,7 @@ import {
 import { formatEuro } from "../../lib/money";
 import { useEffect, useState } from "react";
 import styles from "./ProductsPage.module.css";
-import { Pagination } from "../../components/Pagination/Pagination";
+import { Pagination } from "@furniro/ui";
 
 export function ProductsPage() {
   const [status, setStatus] = useState<ProductStatus | "">("");

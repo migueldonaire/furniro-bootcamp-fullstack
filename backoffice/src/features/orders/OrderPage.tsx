@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { formatEuro, priceWithTax } from "../../lib/money";
-import { type OrderStatus, useGetAdminOrderQuery } from "./ordersApi";
+import { type OrderStatus, useGetAdminOrderQuery, useUpdateOrderStatusMutation } from "./ordersApi";
 import styles from "./OrderPage.module.css";
 
 // Same texts and colors as the list (OrdersPage)
@@ -18,7 +19,96 @@ const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
   CANCELLED: styles.badgeCancelled,
 };
 
+const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
+
+// Only for the green/red hint. The real rule lives in the API (admin-orders.service.ts)
+const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ["SHIPPED", "CANCELLED"],
+  SHIPPED: ["DELIVERED"],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
 const COUNTRY_NAMES: Record<string, string> = { ES: "España" };
+
+function getErrorMessage(error: unknown) {
+  if (error && typeof error === "object" && "data" in error) {
+    const { message } = error.data as { message?: string };
+    if (message) {
+      return message;
+    }
+  }
+  return "No se ha podido cambiar el estado";
+}
+
+type OrderStatusCardProps = { orderId: string; status: OrderStatus };
+
+// The API decides which changes are allowed; the card only shows its answer
+function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
+  const [selected, setSelected] = useState(status);
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [updateOrderStatus, { isLoading }] = useUpdateOrderStatusMutation();
+
+  const isChanged = selected !== status;
+  const isAllowed = ALLOWED_TRANSITIONS[status].includes(selected);
+  const hintClass = isAllowed ? styles.statusAllowed : styles.statusDenied;
+
+  async function save() {
+    setErrorMessage(undefined);
+    try {
+      await updateOrderStatus({ id: orderId, status: selected }).unwrap();
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    }
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="order-status">
+      <h2 id="order-status" className={styles.cardTitle}>
+        Estado del pedido
+      </h2>
+
+      <div className={styles.statusForm}>
+        <label htmlFor="order-status-select" className={styles.statusLabel}>
+          Cambiar estado
+        </label>
+        <select
+          id="order-status-select"
+          className={isChanged ? `${styles.statusSelect} ${hintClass}` : styles.statusSelect}
+          value={selected}
+          aria-invalid={isChanged && !isAllowed}
+          aria-describedby={isChanged ? "order-status-hint" : undefined}
+          onChange={(event) => setSelected(event.target.value as OrderStatus)}
+        >
+          {STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {STATUS_LABELS[option]}
+            </option>
+          ))}
+        </select>
+        {isChanged && (
+          <p id="order-status-hint" className={`${styles.statusHint} ${hintClass}`}>
+            {isAllowed ? "✓ Cambio permitido" : "✗ Cambio no permitido"}
+          </p>
+        )}
+        <button
+          type="button"
+          className={styles.statusButton}
+          disabled={isLoading || selected === status}
+          onClick={() => void save()}
+        >
+          Guardar estado
+        </button>
+      </div>
+
+      {errorMessage && (
+        <p className={styles.statusError} role="alert">
+          {errorMessage}
+        </p>
+      )}
+    </section>
+  );
+}
 
 // "2026-11-02T17:30:00Z" -> "02/11/2026 18:30"
 function formatDateTime(isoDate: string) {
@@ -200,6 +290,9 @@ export function OrderPage() {
               <dd>{COUNTRY_NAMES[order.address.country] ?? order.address.country}</dd>
             </dl>
           </section>
+
+          {/* key: when the status changes, the card starts again with the new options */}
+          <OrderStatusCard key={order.status} orderId={order.id} status={order.status} />
         </div>
       </div>
     </section>

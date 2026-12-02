@@ -27,4 +27,9 @@ export class OrdersController {
 
     return this.ordersService.createOrder(request.user.id, order);
   }
+
+  @Get("shipping-cost")
+  getShippingCost() {
+    return { shippingCost: Number(process.env.SHIPPING_COST) };
+  }
 }

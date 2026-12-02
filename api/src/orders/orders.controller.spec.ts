@@ -79,3 +79,14 @@ describe("OrdersController.create", () => {
     expect(guards).toContain(AuthGuard);
   });
 });
+
+describe("OrdersController.getShippingCost", () => {
+  it("returns the shipping cost from the environment", () => {
+    process.env.SHIPPING_COST = "8";
+    const controller = new OrdersController({} as OrdersService);
+
+    const result = controller.getShippingCost();
+
+    expect(result).toEqual({ shippingCost: 8 });
+  });
+});
