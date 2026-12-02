@@ -145,7 +145,7 @@ export function ProductsPage() {
         <>
           <table className={table.table}>
             <thead className={table.tableHead}>
-              <tr>
+              <tr className={table.row}>
                 <th className={table.headerCell}>Imagen</th>
                 <th className={table.headerCell}>Nombre</th>
                 <th className={table.headerCell}>Categoría</th>
