@@ -8,7 +8,17 @@ export type User = {
   role: "CUSTOMER" | "ADMIN";
 };
 
+export type RegisterRequest = {
+  name: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  password: string;
+  recaptchaToken: string;
+};
+
 export type LoginResponse = { accessToken: string };
+export type RegisterResponse = { message: string };
 
 const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -20,7 +30,10 @@ const authApi = api.injectEndpoints({
         body: credentials,
       }),
     }),
+    register: builder.mutation<RegisterResponse, RegisterRequest>({
+      query: (body) => ({ url: "/auth/register", method: "POST", body }),
+    }),
   }),
 });
 
-export const { useGetMeQuery, useLoginMutation } = authApi;
+export const { useGetMeQuery, useLoginMutation, useRegisterMutation } = authApi;

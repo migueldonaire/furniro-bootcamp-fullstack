@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { Provider } from "react-redux";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { makeStore } from "../../app/store";
@@ -10,10 +10,54 @@ import { itemAdded } from "../cart/cartSlice";
 import { CheckoutPage } from "./CheckoutPage";
 
 const useGetUsualAddressQueryMock = vi.hoisted(() => vi.fn());
+const createOrderMock = vi.hoisted(() => vi.fn());
 
-vi.mock("./checkoutApi", () => ({
+beforeEach(() => {
+  createOrderMock.mockReset();
+});
+
+vi.mock("./checkoutApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./checkoutApi")>()),
   useGetUsualAddressQuery: useGetUsualAddressQueryMock,
+  useCreateOrderMutation: () => [createOrderMock, { isLoading: false, isSuccess: false }],
 }));
+
+vi.mock("../cart/cartApi", () => ({
+  useGetShippingCostQuery: () => ({ data: { shippingCost: 8 } }),
+}));
+
+it("shows the cart products, VAT, shipping and total", async () => {
+  // Given: an order address query and two chairs at 100 euros each, plus VAT.
+  useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
+  const { store } = renderWithProviders(<CheckoutPage />, "/checkout");
+
+  // When: the cart supplies the items shown in checkout.
+  act(() => {
+    store.dispatch(
+      itemAdded({
+        productId: "nora",
+        productName: "Silla Nora",
+        unitPrice: 100,
+        taxRate: 21,
+        imgURL: "/silla-nora.jpg",
+        stock: 5,
+        quantity: 2,
+      }),
+    );
+  });
+
+  // Then: the two chairs, VAT and shipping add up to 250 euros.
+  expect(await screen.findByRole("row", { name: /Silla Nora × 2/ })).toHaveTextContent("200,00 €");
+  expect(within(screen.getByRole("row", { name: /^IVA/ })).getByRole("cell")).toHaveTextContent(
+    "42,00 €",
+  );
+  expect(within(screen.getByRole("row", { name: /^Envío/ })).getByRole("cell")).toHaveTextContent(
+    "8,00 €",
+  );
+  expect(within(screen.getByRole("row", { name: /^Total/ })).getByRole("cell")).toHaveTextContent(
+    "250,00 €",
+  );
+});
 
 it("shows the saved delivery address after submitting the form", async () => {
   useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
@@ -106,4 +150,86 @@ it("redirects a visitor to login and keeps the products in the cart", async () =
   expect(router.state.location.pathname).toBe("/login");
   expect(router.state.location.state).toEqual({ from: "/checkout" });
   expect(store.getState().cart.items).toMatchObject([{ productId: "nora", quantity: 2 }]);
+});
+
+const deliveryAddress = {
+  fullName: "Ana López",
+  phone: "611223344",
+  street: "Calle Colón 10",
+  city: "Valencia",
+  postalCode: "46004",
+  province: "Valencia",
+  country: "ES",
+};
+
+function renderOrderConfirmation() {
+  useGetUsualAddressQueryMock.mockReturnValue({
+    data: deliveryAddress,
+    isLoading: false,
+    isError: false,
+  });
+  const store = makeStore();
+  store.dispatch(
+    itemAdded({
+      productId: "nora",
+      productName: "Silla Nora",
+      unitPrice: 100,
+      taxRate: 21,
+      imgURL: null,
+      stock: 5,
+      quantity: 2,
+    }),
+  );
+  const router = createMemoryRouter(
+    [
+      { path: "/checkout", element: <CheckoutPage /> },
+      { path: "/payment/:orderId", element: <h1>Pago</h1> },
+    ],
+    { initialEntries: ["/checkout"] },
+  );
+  render(
+    <Provider store={store}>
+      <RouterProvider router={router} />
+    </Provider>,
+  );
+  return { router, store };
+}
+
+it("clears the cart and opens payment after the order is created", async () => {
+  createOrderMock.mockReturnValue({
+    unwrap: () => Promise.resolve({ id: "order-1", status: "PENDING", total: "250.00" }),
+  });
+  const { router, store } = renderOrderConfirmation();
+  const user = userEvent.setup();
+
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+  expect(createOrderMock).toHaveBeenCalledExactlyOnceWith({
+    items: [{ productId: "nora", quantity: 2 }],
+    address: deliveryAddress,
+  });
+  expect(await screen.findByRole("heading", { name: "Pago" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/payment/order-1");
+  expect(store.getState().cart.items).toEqual([]);
+});
+
+it("shows a stock error and keeps the cart and edited address", async () => {
+  const message = "Solo quedan 0 unidades de Silla Nora";
+  createOrderMock.mockReturnValue({
+    unwrap: () => Promise.reject({ status: 409, data: { message } }),
+  });
+  const { router, store } = renderOrderConfirmation();
+  const user = userEvent.setup();
+  const street = screen.getByLabelText("Calle y número");
+
+  await user.clear(street);
+  await user.type(street, "Calle Colón 20");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  expect(router.state.location.pathname).toBe("/checkout");
+  expect(store.getState().cart.items).toMatchObject([{ productId: "nora", quantity: 2 }]);
+  expect(street).toHaveValue("Calle Colón 20");
 });
