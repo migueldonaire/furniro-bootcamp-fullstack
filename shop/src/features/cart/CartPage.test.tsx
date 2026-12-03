@@ -1,10 +1,16 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { formatEuro } from "../../lib/money";
 import { CartPage } from "./CartPage";
 import { itemAdded } from "./cartSlice";
+import { useGetShippingCostQuery } from "./cartApi";
 
+vi.mock("./cartApi", () => ({ useGetShippingCostQuery: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(useGetShippingCostQuery).mockReturnValue({ data: { shippingCost: 8 } } as never);
+});
 // The page prints a regular space before €, but formatEuro uses a non-breaking one,
 // and Testing Library normalizes the DOM text only. Compare with the same space.
 const euro = (amount: number) => formatEuro(amount).replace(/\u00a0/g, " ");
@@ -18,7 +24,15 @@ const nora = {
   stock: 5,
   quantity: 2,
 };
-
+const asgaard = {
+  productId: "asgaard",
+  productName: "Mesa Asgaard",
+  unitPrice: 250,
+  taxRate: 21,
+  imgURL: "/mesa-asgaard.jpg",
+  stock: 3,
+  quantity: 1,
+};
 function renderCartWithNora() {
   const result = renderWithProviders(<CartPage />);
   act(() => {
@@ -41,7 +55,7 @@ describe("CartPage", () => {
     expect(screen.getByText("Silla Nora")).toBeInTheDocument();
     expect(screen.getByText(euro(100))).toBeInTheDocument();
     expect(screen.getAllByText(euro(200))).toHaveLength(2);
-    expect(screen.getByText(euro(242))).toBeInTheDocument();
+    expect(screen.getByText(euro(250))).toBeInTheDocument();
   });
 
   it("shows the VAT without a fixed rate, because each product has its own", () => {
@@ -99,5 +113,120 @@ describe("CartPage quantity input (FUR-37)", () => {
     const { store, input } = renderCartWithNora();
     fireEvent.change(input, { target: { value: "0" } });
     expect(store.getState().cart.items[0].quantity).toBe(2);
+  });
+});
+describe("CartPage remove button (FUR-38)", () => {
+  it("removes a product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" y 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Cuando: el visitante quita la "Silla Nora"
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Silla Nora" }));
+    // Entonces: el carrito solo tiene 1 "Mesa Asgaard"
+    expect(store.getState().cart.items).toEqual([asgaard]);
+    expect(screen.queryByText("Silla Nora")).not.toBeInTheDocument();
+  });
+
+  it("removes the last product", () => {
+    // Dado: el carrito tiene 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Cuando: el visitante la quita
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Mesa Asgaard" }));
+    // Entonces: ve el mensaje «Tu carrito está vacío»
+    expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
+  });
+
+  it("names each remove button with its product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" y 1 "Mesa Asgaard"
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Entonces: cada papelera dice qué producto quita
+    expect(screen.getByRole("button", { name: "Quitar Silla Nora" })).toHaveAttribute(
+      "type",
+      "button",
+    );
+    expect(screen.getByRole("button", { name: "Quitar Mesa Asgaard" })).toBeInTheDocument();
+    // Y al pasar el ratón también se ve el nombre
+    expect(screen.getByTitle("Quitar Silla Nora")).toBeInTheDocument();
+  });
+});
+describe("CartPage empty cart (FUR-39)", () => {
+  it("empty cart", () => {
+    // Dado: el carrito está vacío
+    // Cuando: el visitante abre el carrito
+    renderWithProviders(<CartPage />);
+    // Entonces: ve el mensaje «Tu carrito está vacío»
+    expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
+    // Y no puede ir a confirmar la compra
+    expect(screen.getByRole("button", { name: "Finalizar compra" })).toBeDisabled();
+  });
+});
+describe("CartPage summary (FUR-39)", () => {
+  it("summary with one product", () => {
+    // Dado: el carrito tiene 2 "Silla Nora" a 100 € sin IVA con IVA 21 %
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: el visitante abre el carrito (ya está abierto)
+    // Entonces: ve subtotal 200 €, IVA 42 €, envío 8 € y total 250 €
+    expect(screen.getAllByText(euro(200))).toHaveLength(2); // la línea y el subtotal
+    expect(screen.getByText(euro(42))).toBeInTheDocument();
+    expect(screen.getByText(euro(8))).toBeInTheDocument();
+    expect(screen.getByText(euro(250))).toBeInTheDocument();
+  });
+
+  it("summary with two products", () => {
+    // Dado: 1 "Silla Nora" y 1 "Mesa Asgaard" (250 € sin IVA, IVA 21 %)
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded({ ...nora, quantity: 1 }));
+      store.dispatch(itemAdded(asgaard));
+    });
+    // Cuando: el visitante abre el carrito
+    // Entonces: ve subtotal 350 €, IVA 73,50 €, envío 8 € y total 431,50 €
+    expect(screen.getByText(euro(350))).toBeInTheDocument();
+    expect(screen.getByText(euro(73.5))).toBeInTheDocument();
+    expect(screen.getByText(euro(8))).toBeInTheDocument();
+    expect(screen.getByText(euro(431.5))).toBeInTheDocument();
+  });
+
+  it("shows 'Calculando…' while the shipping cost loads", () => {
+    // Dado: la API todavía no ha contestado el envío
+    vi.mocked(useGetShippingCostQuery).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    } as never);
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: el visitante abre el carrito
+    // Entonces: el envío y el total dicen «Calculando…» (no un 0 € falso)
+    expect(screen.getAllByText("Calculando…")).toHaveLength(2);
+  });
+
+  it("shows 'No disponible' if the shipping cost fails", () => {
+    // Dado: la API del envío ha fallado
+    vi.mocked(useGetShippingCostQuery).mockReturnValue({
+      data: undefined,
+      isError: true,
+    } as never);
+    const { store } = renderWithProviders(<CartPage />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Cuando: el visitante abre el carrito
+    // Entonces: el envío y el total dicen «No disponible»
+    expect(screen.getAllByText("No disponible")).toHaveLength(2);
   });
 });

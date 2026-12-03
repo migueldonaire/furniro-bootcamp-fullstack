@@ -37,8 +37,10 @@ type CartState = { items: CartItem[] };
 //
 // const IMAGES =
 //   "https://raw.githubusercontent.com/migueldonaire/furniro-bootcamp-fullstack/main/database/images";
+//
 // const item = (id: string, productName: string, unitPrice: number, quantity: number, stock: number, image: string): CartItem =>
 //   ({ productId: `d0000000-0000-4000-8000-0000000000${id}`, productName, unitPrice, taxRate: 21, imgURL: `${IMAGES}/${image}`, stock, quantity });
+//
 // const testingItems: CartItem[] = [
 //   item("01", "Silla Nora", 100, 2, 5, "silla-nora-1.jpg"),
 //   item("06", "Mesa Asgaard", 250, 1, 3, "mesa-asgaard-1.jpg"),
@@ -109,10 +111,16 @@ export const cartSlice = createSlice({
         ),
       };
     },
+    itemRemoved: (state, action: PayloadAction<string>) => {
+      return {
+        ...state,
+        items: state.items.filter((cartLine) => cartLine.productId !== action.payload),
+      };
+    },
   },
 });
 
-export const { itemAdded, quantityChanged } = cartSlice.actions;
+export const { itemAdded, quantityChanged, itemRemoved } = cartSlice.actions;
 
 export default cartSlice.reducer;
 
