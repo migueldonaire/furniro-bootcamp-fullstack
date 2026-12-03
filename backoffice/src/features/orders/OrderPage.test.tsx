@@ -28,11 +28,12 @@ function apiRejects(message: string) {
   });
 }
 
-function answer(order: AdminOrderDetail | undefined, isError = false) {
+function answer(order: AdminOrderDetail | undefined, error?: { status: number | string }) {
   mockedQuery.mockReturnValue({
     data: order,
     isLoading: false,
-    isError,
+    isError: error !== undefined,
+    error,
   } as unknown as ReturnType<typeof useGetAdminOrderQuery>);
 }
 
@@ -108,13 +109,30 @@ describe("OrderPage", () => {
 
   it("shows a message when the order does not exist", () => {
     // Dado: la API responde con error (404)
-    answer(undefined, true);
+    answer(undefined, { status: 404 });
 
     // Cuando: se pinta la página
     renderWithProviders(<OrderPage />);
 
     // Entonces: ve el mensaje
     expect(screen.getByText("Pedido no encontrado")).toBeInTheDocument();
+  });
+
+  it("shows a generic message when the API fails for another reason", () => {
+    answer(undefined, { status: 500 });
+
+    renderWithProviders(<OrderPage />);
+
+    expect(screen.getByText("No se ha podido cargar el pedido")).toBeInTheDocument();
+    expect(screen.queryByText("Pedido no encontrado")).not.toBeInTheDocument();
+  });
+
+  it("does not ask the API when the URL has no order id", () => {
+    answer(undefined);
+
+    renderWithProviders(<OrderPage />);
+
+    expect(mockedQuery).toHaveBeenLastCalledWith("", { skip: true });
   });
 
   it("shows the four statuses with the current one selected", () => {
