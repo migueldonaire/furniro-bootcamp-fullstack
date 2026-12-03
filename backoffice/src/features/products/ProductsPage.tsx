@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import table from "../../components/Table/Table.module.css";
 import styles from "./ProductsPage.module.css";
 import { Pagination } from "@furniro/ui";
+import { Link } from "react-router";
 
 // Color of the status label of each product
 const STATUS_BADGE_CLASSES: Record<ProductStatus, string> = {
@@ -60,9 +61,9 @@ export function ProductsPage() {
             </p>
           </div>
 
-          <button type="button" className={styles.addButton}>
+          <Link className={styles.addButton} to="/products/new">
             + Agregar producto
-          </button>
+          </Link>
         </div>
       </div>
       <div className={styles.filtersSearch}>
