@@ -40,61 +40,51 @@ async function createPendingOrder(request: APIRequestContext): Promise<string> {
 }
 
 // FUR-52 Cambiar el estado de un pedido
-test.describe("FUR-52 Cambiar el estado de un pedido", () => {
-  // Luis (administrador) ha iniciado sesión
+test.describe("FUR-52 Change the status of an order", () => {
   test.beforeEach(async ({ page }) => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Marcar como enviado", async ({ page, request }) => {
-    // Dado un pedido «Pendiente» (Ana acaba de comprar 1 "Cojín Coral")
+  test("Mark as shipped", async ({ page, request }) => {
     const orderId = await createPendingOrder(request);
     await page.goto(`/orders/${orderId}`);
     const statusSelect = page.getByLabel("Cambiar estado");
     await expect(statusSelect).toHaveValue("PENDING");
 
-    // Cuando Luis lo cambia a «Enviado» y guarda
     await statusSelect.selectOption({ label: "Enviado" });
     await page.getByRole("button", { name: "Guardar estado" }).click();
 
-    // Entonces el pedido pasa a «Enviado»
     const titleRow = page.getByRole("heading", { name: "Detalle del pedido" }).locator("..");
     await expect(titleRow).toContainText("Enviado");
 
-    // Y sigue «Enviado» al recargar la página: se ha guardado en la base de datos
+    // After reloading it is still «Enviado»: it was saved in the database
     await page.reload();
     await expect(statusSelect).toHaveValue("SHIPPED");
   });
 
-  test("Un pedido enviado no se puede cancelar", async ({ page }) => {
-    // Dado que el pedido de Lucía está «Enviado» (seed)
+  test("A shipped order cannot be cancelled", async ({ page }) => {
     await page.goto(SHIPPED_ORDER_URL);
     const statusSelect = page.getByLabel("Cambiar estado");
     await expect(statusSelect).toHaveValue("SHIPPED");
 
-    // Cuando Luis intenta cambiarlo a «Cancelado»
     await statusSelect.selectOption({ label: "Cancelado" });
     await expect(page.getByText("✗ Cambio no permitido")).toBeVisible();
     await page.getByRole("button", { name: "Guardar estado" }).click();
 
-    // Entonces ve el mensaje de la API y el pedido sigue «Enviado»
     await expect(page.getByRole("alert")).toHaveText("Solo se pueden cancelar pedidos pendientes");
     await page.reload();
     await expect(statusSelect).toHaveValue("SHIPPED");
   });
 
-  test("No se puede volver atrás", async ({ page }) => {
-    // Dado que el pedido de Ana está «Entregado» (seed)
+  test("Cannot go back to a previous status", async ({ page }) => {
     await page.goto(DELIVERED_ORDER_URL);
     const statusSelect = page.getByLabel("Cambiar estado");
     await expect(statusSelect).toHaveValue("DELIVERED");
 
-    // Cuando Luis intenta cambiarlo a «Pendiente»
     await statusSelect.selectOption({ label: "Pendiente" });
     await expect(page.getByText("✗ Cambio no permitido")).toBeVisible();
     await page.getByRole("button", { name: "Guardar estado" }).click();
 
-    // Entonces ve el mensaje de la API y el pedido sigue «Entregado»
     await expect(page.getByRole("alert")).toHaveText("No se puede pasar de Entregado a Pendiente");
     await page.reload();
     await expect(statusSelect).toHaveValue("DELIVERED");
