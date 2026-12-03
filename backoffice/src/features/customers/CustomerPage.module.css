@@ -1,0 +1,246 @@
+@import "../../styles/breakpoints.css";
+
+/* Mobile first: one column; on desktop, personal data on the left and orders on the right.
+   The orders table and the badges come from components/Table */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+  color: var(--color-text-strong);
+}
+
+.feedback {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--color-text-soft);
+}
+
+.backLink {
+  align-self: flex-start;
+  font-size: 14px;
+  color: var(--color-text-soft);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-primary-dark);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-text-strong);
+}
+
+.muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-soft);
+}
+
+/* Header: who the customer is + how many orders and how much spent */
+
+.summary {
+  gap: 20px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  background-color: var(--color-gray-bg);
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  color: var(--color-text-strong);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stat {
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background-color: var(--color-table-head);
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.statValue {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+/* Personal data and address: label on the left, data on the right */
+
+.layout {
+  display: grid;
+  gap: 20px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 10px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.details dt {
+  color: var(--color-text-soft);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Orders history: on mobile each order is a card */
+
+.orderRow {
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "id status"
+    "date total"
+    "products view";
+}
+
+.cellId {
+  grid-area: id;
+}
+
+.cellDate {
+  grid-area: date;
+}
+
+.cellProducts {
+  grid-area: products;
+}
+
+.cellTotal {
+  grid-area: total;
+  justify-self: end;
+}
+
+.cellStatus {
+  grid-area: status;
+  justify-self: end;
+}
+
+.cellView {
+  grid-area: view;
+  justify-self: end;
+}
+
+.cellId,
+.cellTotal {
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.cellDate,
+.cellProducts {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.viewButton {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--color-text-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.viewButton:hover {
+  background-color: var(--color-table-head);
+}
+
+@media (--tablet) {
+  .page {
+    padding: 24px 32px;
+  }
+
+  .summary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stats {
+    min-width: 320px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+
+  .cellDate,
+  .cellTotal {
+    white-space: nowrap;
+  }
+}
+
+@media (--desktop) {
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  .layout {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}

@@ -2,11 +2,7 @@
 
 /* Only what is special about Orders. Title, search, table and badges: components/Table */
 /* Mobile first: on phones every order is a card; from --tablet it is a table */
-
-.orders {
-  padding: 16px;
-  color: var(--color-text-strong);
-}
+/* No container of its own: the margins and the width come from <main>, like Products */
 
 .filters {
   display: flex;
@@ -120,7 +116,11 @@
 }
 .cellDate {
   grid-area: date;
-  display: flex; /* date and time on one line in the card */
+}
+/* The flex goes inside the cell: on the td it would break the table from --tablet */
+.dateTime {
+  display: flex;
+  align-items: baseline;
   gap: 6px;
 }
 .cellProducts {
@@ -220,9 +220,6 @@
 }
 
 @media (--tablet) {
-  .orders {
-    padding: 24px;
-  }
   .filters {
     flex-direction: row;
   }
@@ -246,10 +243,6 @@
 
 /* Title on the left, search and dates on the right (like the design) */
 @media (--desktop) {
-  .orders {
-    max-width: 1120px;
-    margin: 0 auto;
-  }
   .products {
     flex-direction: row;
     align-items: center;
