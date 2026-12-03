@@ -3,6 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { productCategories, useCreateAdminProductMutation } from "./productsApi";
+import table from "../../components/Table/Table.module.css";
+import styles from "./NewProductPage.module.css";
 
 const productSchema = z.object({
   name: z.string().min(1, "El nombre no puede estar vacío"),
@@ -66,13 +68,20 @@ export function NewProductPage() {
     <section>
       <div>
         <Link to="/products">← Volver a productos</Link>
-        <h1>Crear Producto</h1>
-        <p>Completa los datos para crear un nuevo producto.</p>
-
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <div className={table.pageHeader}>
           <div>
-            <label htmlFor="name">Nombre</label>
+            <h1 className={table.title}>Crear Producto</h1>
+            <p className={table.subtitle}>Completa los datos para crear un nuevo producto.</p>
+          </div>
+        </div>
+
+        <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="name">
+              Nombre
+            </label>
             <input
+              className={styles.input}
               id="name"
               type="text"
               autoComplete="off"
@@ -81,12 +90,15 @@ export function NewProductPage() {
               aria-invalid={errors.name ? "true" : "false"}
               {...register("name")}
             />
-            {errors.name && <p>{errors.name.message}</p>}
+            {errors.name && <p className={styles.error}>{errors.name.message}</p>}
           </div>
 
-          <div>
-            <label htmlFor="sku">SKU</label>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="sku">
+              SKU
+            </label>
             <input
+              className={styles.input}
               id="sku"
               type="text"
               autoComplete="off"
@@ -95,12 +107,15 @@ export function NewProductPage() {
               aria-invalid={errors.sku ? "true" : "false"}
               {...register("sku")}
             />
-            {errors.sku && <p>{errors.sku.message}</p>}
+            {errors.sku && <p className={styles.error}>{errors.sku.message}</p>}
           </div>
 
-          <div>
-            <label htmlFor="basePrice">Precio sin IVA</label>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="basePrice">
+              Precio sin IVA
+            </label>
             <input
+              className={styles.input}
               id="basePrice"
               type="number"
               step="0.01"
@@ -110,12 +125,15 @@ export function NewProductPage() {
               aria-invalid={errors.basePrice ? "true" : "false"}
               {...register("basePrice", { valueAsNumber: true })}
             />
-            {errors.basePrice && <p>{errors.basePrice.message}</p>}
+            {errors.basePrice && <p className={styles.error}>{errors.basePrice.message}</p>}
           </div>
 
-          <div>
-            <label htmlFor="stock">Stock</label>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="stock">
+              Stock
+            </label>
             <input
+              className={styles.input}
               id="stock"
               type="number"
               step="1"
@@ -124,12 +142,15 @@ export function NewProductPage() {
               aria-invalid={errors.stock ? "true" : "false"}
               {...register("stock", { valueAsNumber: true })}
             />
-            {errors.stock && <p>{errors.stock.message}</p>}
+            {errors.stock && <p className={styles.error}>{errors.stock.message}</p>}
           </div>
 
-          <div>
-            <label htmlFor="categoryId">Categoría</label>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="categoryId">
+              Categoría
+            </label>
             <select
+              className={styles.input}
               id="categoryId"
               aria-invalid={errors.categoryId ? "true" : "false"}
               {...register("categoryId")}
@@ -141,12 +162,15 @@ export function NewProductPage() {
                 </option>
               ))}
             </select>
-            {errors.categoryId && <p>{errors.categoryId.message}</p>}
+            {errors.categoryId && <p className={styles.error}>{errors.categoryId.message}</p>}
           </div>
 
-          <div>
-            <label htmlFor="taxRate">IVA (opcional)</label>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="taxRate">
+              IVA (opcional)
+            </label>
             <input
+              className={styles.input}
               id="taxRate"
               type="number"
               step="0.01"
@@ -156,10 +180,14 @@ export function NewProductPage() {
               aria-invalid={errors.taxRate ? "true" : "false"}
               {...register("taxRate", { valueAsNumber: true })}
             />
-            {errors.taxRate && <p>{errors.taxRate.message}</p>}
+            {errors.taxRate && <p className={styles.error}>{errors.taxRate.message}</p>}
           </div>
-          {errors.root && <p role="alert">{errors.root.message}</p>}
-          <button type="submit" disabled={isSubmitting}>
+          {errors.root && (
+            <p role="alert" className={styles.error}>
+              {errors.root.message}
+            </p>
+          )}
+          <button className={styles.submit} type="submit" disabled={isSubmitting}>
             Crear Producto
           </button>
         </form>
