@@ -1,17 +1,14 @@
+import { Pagination } from "@furniro/ui";
 import { useEffect, useState } from "react";
-import {
-  type AdminUser,
-  type UserRole,
-  type UserStatus,
-  useGetAdminUsersQuery,
-} from "./customersApi";
+import { Link } from "react-router";
+import { CUSTOMERS_PAGE_LIMIT } from "../../app/app";
+import table from "../../components/Table/Table.module.css";
+import { formatDate } from "../../lib/dates";
+import { formatEuro } from "../../lib/money";
+import { plural } from "../../lib/text";
+import { ROLE_LABELS, USER_STATUS_BADGES, USER_STATUS_LABELS, initials } from "./customerFormat";
+import { type UserStatus, useGetAdminUsersQuery } from "./customersApi";
 import styles from "./CustomersPage.module.css";
-
-const STATUS_LABELS: Record<UserStatus, string> = {
-  ACTIVE: "Activo",
-  PENDING: "Pendiente",
-  INACTIVE: "Inactivo",
-};
 
 const STATUS_FILTER_LABELS: Record<UserStatus, string> = {
   ACTIVE: "Activos",
@@ -19,68 +16,60 @@ const STATUS_FILTER_LABELS: Record<UserStatus, string> = {
   INACTIVE: "Inactivos",
 };
 
-const STATUS_BADGE_CLASSES: Record<UserStatus, string> = {
-  ACTIVE: styles.badgeActive,
-  PENDING: styles.badgePending,
-  INACTIVE: styles.badgeInactive,
-};
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  CUSTOMER: "Cliente",
-  ADMIN: "Administrador",
-};
-
-const COLUMNS = ["Nombre", "Email", "Teléfono", "Rol", "Estado"];
+const COLUMNS = ["Nombre", "Email", "Teléfono", "Rol", "Pedidos", "Total gastado", "Estado"];
 const SEARCH_DELAY_MS = 400;
-
-function formatDate(isoDate: string) {
-  return new Date(isoDate).toLocaleDateString("es-ES", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function initials(user: AdminUser) {
-  return `${user.name.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
-}
 
 export function CustomersPage() {
   const [status, setStatus] = useState<UserStatus | "">("");
   const [searchText, setSearchText] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   // Ask the API only when the admin stops typing, not on every key
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [searchText]);
+    const trimmed = searchText.trim();
+    if (trimmed === search) return;
 
-  const {
-    data: users,
-    isLoading,
-    isError,
-  } = useGetAdminUsersQuery({
+    const timer = setTimeout(() => {
+      setSearch(trimmed);
+      setPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchText, search]);
+
+  function handleStatusChange(newStatus: UserStatus | "") {
+    setStatus(newStatus);
+    setPage(1);
+  }
+
+  const { data, isLoading, isError } = useGetAdminUsersQuery({
     status: status || undefined,
     search: search || undefined,
+    page,
+    limit: CUSTOMERS_PAGE_LIMIT,
   });
 
+  const users = data?.items;
+  const firstShown = (page - 1) * CUSTOMERS_PAGE_LIMIT + 1;
+
   return (
-    <section className={styles.customers}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Clientes</h1>
-        <p className={styles.subtitle}>Consulta las cuentas de la tienda, su rol y su estado.</p>
+    <section>
+      <header className={table.pageHeader}>
+        <div>
+          <h1 className={table.title}>Clientes</h1>
+          <p className={table.subtitle}>Consulta las cuentas de la tienda, su rol y su estado.</p>
+        </div>
       </header>
 
       <div className={styles.filters}>
-        <div className={styles.search}>
-          <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+        <div className={`${table.search} ${styles.search}`}>
+          <svg className={table.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
           <input
             type="search"
-            className={styles.searchInput}
+            className={table.searchInput}
             aria-label="Buscar por nombre o email"
             placeholder="Buscar por nombre o email…"
             value={searchText}
@@ -88,14 +77,14 @@ export function CustomersPage() {
           />
         </div>
 
-        <label htmlFor="customers-status" className={styles.visuallyHidden}>
+        <label htmlFor="customers-status" className="visuallyHidden">
           Estado
         </label>
         <select
           id="customers-status"
           className={styles.statusFilter}
           value={status}
-          onChange={(event) => setStatus(event.target.value as UserStatus | "")}
+          onChange={(event) => handleStatusChange(event.target.value as UserStatus | "")}
         >
           <option value="">Todos los estados</option>
           {(Object.keys(STATUS_FILTER_LABELS) as UserStatus[]).map((option) => (
@@ -116,47 +105,64 @@ export function CustomersPage() {
 
       {users?.length === 0 && <p className={styles.feedback}>No hay clientes con esos filtros</p>}
 
-      {users && users.length > 0 && (
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
-            <thead className={styles.tableHead}>
-              <tr className={styles.tableRow}>
-                {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className={styles.tableHeader}>
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className={styles.tableBody}>
-              {users.map((user) => (
-                <tr key={user.id} className={styles.tableRow}>
-                  <td className={`${styles.tableCell} ${styles.cellCustomer}`}>
-                    <span className={styles.avatar} aria-hidden="true">
-                      {initials(user)}
-                    </span>
-                    <div className={styles.customerText}>
-                      <div className={styles.customerName}>
-                        {user.name} {user.lastName}
-                      </div>
-                      <div className={styles.joined}>Alta {formatDate(user.createdAt)}</div>
-                    </div>
-                  </td>
-                  <td className={`${styles.tableCell} ${styles.cellEmail}`}>{user.email}</td>
-                  <td className={`${styles.tableCell} ${styles.cellPhone}`}>{user.phone}</td>
-                  <td className={`${styles.tableCell} ${styles.cellRole}`}>
-                    {ROLE_LABELS[user.role]}
-                  </td>
-                  <td className={`${styles.tableCell} ${styles.cellStatus}`}>
-                    <span className={`${styles.badge} ${STATUS_BADGE_CLASSES[user.status]}`}>
-                      {STATUS_LABELS[user.status]}
-                    </span>
-                  </td>
+      {data && users && users.length > 0 && (
+        <>
+          <div className={table.tableWrapper}>
+            <table className={table.table}>
+              <thead className={table.tableHead}>
+                <tr className={table.row}>
+                  {COLUMNS.map((column) => (
+                    <th key={column} scope="col" className={table.headerCell}>
+                      {column}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className={table.tableBody}>
+                {users.map((user) => (
+                  <tr key={user.id} className={`${table.row} ${styles.customerRow}`}>
+                    <td className={`${table.cell} ${styles.cellCustomer}`}>
+                      <span className={styles.avatar} aria-hidden="true">
+                        {initials(user)}
+                      </span>
+                      <div className={styles.customerText}>
+                        <Link to={`/customers/${user.id}`} className={styles.customerName}>
+                          {user.name} {user.lastName}
+                        </Link>
+                        <div className={styles.joined}>Alta {formatDate(user.createdAt)}</div>
+                      </div>
+                    </td>
+                    <td className={`${table.cell} ${styles.cellEmail}`}>{user.email}</td>
+                    <td className={`${table.cell} ${styles.cellPhone}`}>{user.phone}</td>
+                    <td className={`${table.cell} ${styles.cellRole}`}>{ROLE_LABELS[user.role]}</td>
+                    <td className={`${table.cell} ${styles.cellOrders}`}>
+                      <span className={styles.mobileLabel}>Pedidos: </span>
+                      {user.ordersCount}
+                    </td>
+                    <td className={`${table.cell} ${styles.cellSpent}`}>
+                      <span className={styles.mobileLabel}>Gastado: </span>
+                      {formatEuro(user.totalSpent)}
+                    </td>
+                    <td className={`${table.cell} ${styles.cellStatus}`}>
+                      <span className={`${table.badge} ${USER_STATUS_BADGES[user.status]}`}>
+                        {USER_STATUS_LABELS[user.status]}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={styles.footer}>
+            <span>
+              Mostrando {firstShown}–{firstShown + users.length - 1} de{" "}
+              {plural(data.total, "cliente", "clientes")}
+            </span>
+
+            <Pagination currentPage={page} totalPages={data.totalPages} onPageChange={setPage} />
+          </div>
+        </>
       )}
     </section>
   );

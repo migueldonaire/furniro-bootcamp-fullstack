@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Pool } from "pg";
+import { ORDER_TOTAL_SQL } from "./order-total";
 import {
   AdminOrder,
   AdminOrderDetail,
@@ -127,7 +128,7 @@ export class AdminOrdersService {
               o.status,
               u.name || ' ' || u.last_name AS customer_name,
               u.email AS customer_email,
-              ROUND(COALESCE(SUM(ol.unit_price * ol.quantity * (1 + ol.tax_rate / 100)), 0) + o.shipping_cost, 2) AS total,
+              ${ORDER_TOTAL_SQL} AS total,
               json_agg(
                 json_build_object(
                   'id', ol.id,
@@ -202,7 +203,12 @@ export class AdminOrdersService {
               a.city,
               a.province,
               a.postal_code,
-              a.country
+              a.country,
+              (SELECT ${ORDER_TOTAL_SQL}
+                 FROM orders o
+                 LEFT JOIN order_lines ol ON ol.order_id = o.id
+                WHERE o.id = $1
+                GROUP BY o.id) AS total
          FROM orders o
          JOIN users u ON u.id = o.user_id
          JOIN order_addresses a ON a.order_id = o.id

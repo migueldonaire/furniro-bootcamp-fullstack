@@ -29,8 +29,8 @@ test.describe("FUR-50 Orders list in the backoffice", () => {
     await expect(rows.first()).toBeVisible();
     const dates: string[] = [];
     for (const row of await rows.all()) {
-      // The 3rd cell has two lines: the date and the time
-      const [date, time] = await row.getByRole("cell").nth(2).locator("div").allInnerTexts();
+      // The 3rd cell has the date and the time, each one in its own <span>
+      const [date, time] = await row.getByRole("cell").nth(2).locator("span").allInnerTexts();
       dates.push(toSortableDate(date, time));
     }
     const newestFirst = [...dates].sort().reverse();
