@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { formatTime } from "../../lib/dates";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CustomerPage } from "./CustomerPage";
 import { type AdminUserDetail, useGetAdminUserQuery } from "./customersApi";
@@ -89,6 +90,14 @@ describe("CustomerPage", () => {
     expect(screen.getByText("395,20 €")).toBeInTheDocument();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.getByText("Entregado")).toBeInTheDocument();
+
+    // Y la fecha de alta en su propia caja, como en el diseño
+    expect(screen.getByText("Miembro desde")).toBeInTheDocument();
+    expect(screen.getByText("03/10/2026")).toBeInTheDocument();
+
+    // Y la hora de cada pedido (formatTime: the expected text does not depend on the time zone)
+    expect(screen.getByText(formatTime(ana.orders[0].orderDate))).toBeInTheDocument();
+    expect(screen.getByText(formatTime(ana.orders[1].orderDate))).toBeInTheDocument();
 
     // Y "Ver pedido" lleva al detalle de cada pedido
     const links = screen.getAllByRole("link", { name: "Ver pedido" });

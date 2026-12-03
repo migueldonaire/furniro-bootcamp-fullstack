@@ -96,6 +96,11 @@
   margin: 0;
 }
 
+/* On mobile: 2 boxes + this one below, full width */
+.memberSince {
+  grid-column: 1 / -1;
+}
+
 .stat {
   padding: 12px 16px;
   border-radius: var(--radius);
@@ -190,7 +195,22 @@
 .cellDate,
 .cellProducts {
   font-size: 13px;
+}
+
+.cellProducts,
+.time {
   color: var(--color-text-soft);
+}
+
+/* Date and time on one line in the mobile card; the time goes below from --tablet */
+.dateTime {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.time {
+  font-size: 12px;
 }
 
 .viewButton {
@@ -213,14 +233,12 @@
     padding: 24px 32px;
   }
 
-  .summary {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .stats {
-    min-width: 320px;
+  .memberSince {
+    grid-column: auto;
   }
 
   .title {
@@ -231,12 +249,29 @@
   .cellTotal {
     white-space: nowrap;
   }
+
+  .dateTime {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
 }
 
 @media (--desktop) {
   .page {
     max-width: 1120px;
     margin: 0 auto;
+  }
+
+  /* With 3 boxes, the header only fits in one row on desktop */
+  .summary {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stats {
+    min-width: 480px;
   }
 
   .layout {
