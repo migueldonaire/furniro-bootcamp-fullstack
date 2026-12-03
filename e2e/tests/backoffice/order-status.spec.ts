@@ -1,8 +1,47 @@
-import { LUIS, expect, logInToBackoffice, test } from "../fixtures";
+import type { APIRequestContext } from "@playwright/test";
+import { LUIS, SEED_USERS_KEY, expect, logInToBackoffice, test } from "../fixtures";
+
+const API_URL = "http://localhost:3000/api/v1";
+
+// A customer of the seed that no other e2e test counts orders for
+// (Ana, Pedro and Javier are counted in customer-detail.spec.ts)
+const SARA = { name: "Sara Navarro", email: "sara@mail.com", phone: "655667788" };
+
+// "Cojín Coral" in the seed: 40 units in stock and no other e2e test uses it
+const CUSHION_CORAL_ID = "d0000000-0000-4000-8000-000000000025";
+
+// Sara buys 1 "Cojín Coral" through the API (POST /orders, FUR-41).
+// So the test has its own pending order and does not change the orders of the seed.
+async function createPendingOrder(request: APIRequestContext): Promise<string> {
+  const login = await request.post(`${API_URL}/auth/login`, {
+    data: { email: SARA.email, password: SEED_USERS_KEY },
+  });
+  expect(login.ok()).toBe(true);
+  const { accessToken } = (await login.json()) as { accessToken: string };
+
+  const order = await request.post(`${API_URL}/orders`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: {
+      items: [{ productId: CUSHION_CORAL_ID, quantity: 1 }],
+      address: {
+        fullName: SARA.name,
+        phone: SARA.phone,
+        street: "Calle Russafa 9",
+        city: "Sevilla",
+        province: "Sevilla",
+        postalCode: "41001",
+        country: "ES",
+      },
+    },
+  });
+  expect(order.ok()).toBe(true);
+  const { id } = (await order.json()) as { id: string };
+  return id;
+}
 
 // FUR-52 Cambiar el estado de un pedido.
-// Only the scenarios that the API rejects: they change nothing in the database,
-// so the seed stays the same for the other tests.
+// The scenarios that the API rejects change nothing in the database, and
+// "Mark as shipped" uses its own new order, so the seed stays the same for the other tests.
 test.describe("FUR-52 Cambiar el estado de un pedido", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
@@ -37,5 +76,22 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     await expect(statusCard.getByRole("alert")).toHaveText(
       "No se puede pasar de Entregado a Pendiente",
     );
+  });
+
+  test("Mark as shipped", async ({ page, request }) => {
+    const orderId = await createPendingOrder(request);
+    await page.goto(`/orders/${orderId}`);
+    const statusSelect = page.getByLabel("Cambiar estado");
+    await expect(statusSelect).toHaveValue("PENDING");
+
+    await statusSelect.selectOption({ label: "Enviado" });
+    await page.getByRole("button", { name: "Guardar estado" }).click();
+
+    const titleRow = page.getByRole("heading", { name: "Detalle del pedido" }).locator("..");
+    await expect(titleRow).toContainText("Enviado");
+
+    // After reloading it is still «Enviado»: it was saved in the database
+    await page.reload();
+    await expect(statusSelect).toHaveValue("SHIPPED");
   });
 });
