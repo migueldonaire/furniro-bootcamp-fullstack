@@ -19,6 +19,15 @@ describe("AdminGuard", () => {
     expect(() => guard.canActivate(fakeContext({ role: "CUSTOMER" }))).toThrow(ForbiddenException);
   });
 
+  it("Scenario: Customer who is not ADMIN sees the message in Spanish", () => {
+    // Given: a logged-in customer (role CUSTOMER)
+    const context = fakeContext({ role: "CUSTOMER" });
+
+    // When: they try to use an admin route
+    // Then: the API answers «No tienes permiso para acceder»
+    expect(() => guard.canActivate(context)).toThrow("No tienes permiso para acceder");
+  });
+
   it("ADMIN → deja pasar", () => {
     expect(guard.canActivate(fakeContext({ role: "ADMIN" }))).toBe(true);
   });

@@ -18,7 +18,7 @@ export class AdminGuard implements CanActivate {
     }
 
     if (user.role !== "ADMIN") {
-      throw new ForbiddenException("Admin access only");
+      throw new ForbiddenException("No tienes permiso para acceder");
     }
     return true;
   }
