@@ -43,7 +43,7 @@ describe("Listado de clientes (e2e)", () => {
 
     // Entonces: recibe las cuentas y ninguna trae la contraseña
     expect(response.status).toBe(200);
-    expect((response.body as unknown[]).length).toBeGreaterThan(0);
+    expect((response.body as { items: unknown[] }).items.length).toBeGreaterThan(0);
     expect(response.text).not.toContain("passwordHash");
     expect(response.text).not.toContain("password_hash");
     expect(response.text).not.toContain("$argon2");
@@ -59,5 +59,43 @@ describe("Listado de clientes (e2e)", () => {
 
     // Entonces: recibe un error 403
     expect(response.status).toBe(403);
+  });
+
+  it("Escenario: Una clienta no puede ver la ficha de otro usuario", async () => {
+    // Dado: Ana, clienta del seed, tiene un token válido
+
+    // Cuando: pide directamente a la API la ficha de Luis
+    const response = await request(server)
+      .get(`/api/v1/admin/users/${LUIS_ID}`)
+      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`);
+
+    // Entonces: recibe un error 403
+    expect(response.status).toBe(403);
+  });
+
+  it("Escenario: Ver la ficha (API real)", async () => {
+    // Dado: en el seed Ana tiene 7 pedidos
+
+    // Cuando: Luis pide la ficha de Ana
+    const response = await request(server)
+      .get(`/api/v1/admin/users/${ANA_ID}`)
+      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+
+    // Entonces: recibe sus datos y sus pedidos, sin la contraseña
+    const user = response.body as { email: string; ordersCount: number; orders: unknown[] };
+    expect(response.status).toBe(200);
+    expect(user.email).toBe("ana@mail.com");
+    expect(user.ordersCount).toBe(7);
+    expect(user.orders).toHaveLength(7);
+    expect(response.text).not.toContain("password");
+    expect(response.text).not.toContain("$argon2");
+  });
+
+  it("answers 400 when the id is not a UUID", async () => {
+    const response = await request(server)
+      .get("/api/v1/admin/users/abc")
+      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+
+    expect(response.status).toBe(400);
   });
 });

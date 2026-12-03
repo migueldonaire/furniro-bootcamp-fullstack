@@ -1,15 +1,17 @@
+@import "../../styles/breakpoints.css";
+
 .page {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 16px;
-  color: #1f2937;
+  color: var(--color-text-strong);
 }
 
 .feedback {
   padding: 24px 16px;
   text-align: center;
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
 /* Header: title, status, date, order number and back button */
@@ -31,7 +33,7 @@
 .title {
   margin: 0;
   font-size: 28px;
-  color: #111827;
+  color: var(--color-text-strong);
 }
 
 .meta {
@@ -40,12 +42,12 @@
   align-items: center; /* date and order number on the same line, even with the copy button */
   gap: 8px 24px;
   font-size: 14px;
-  color: #4b5563;
+  color: var(--color-text-soft);
 }
 
 .meta strong {
   font-weight: 500;
-  color: #111827;
+  color: var(--color-text-strong);
 }
 
 .orderNumber {
@@ -56,7 +58,7 @@
 
 .orderNumber code {
   font-size: 13px;
-  color: #111827;
+  color: var(--color-text-strong);
   word-break: break-all;
 }
 
@@ -68,10 +70,10 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  background-color: #ffffff;
-  color: #4b5563;
+  background-color: var(--color-bg);
+  color: var(--color-text-soft);
   cursor: pointer;
 }
 
@@ -88,47 +90,16 @@
 .backButton {
   align-self: flex-start;
   padding: 10px 16px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 14px;
-  color: #1f2937;
+  color: var(--color-text-strong);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .backButton:hover {
-  background-color: #f9f3eb;
-}
-
-/* Status badge: same colors as the list */
-
-.badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.badgePending {
-  background-color: #fdf6e7;
-  color: #8a6a1f;
-}
-
-.badgeShipped {
-  background-color: #e0efff;
-  color: #1d4ed8;
-}
-
-.badgeDelivered {
-  background-color: #e6f6ec;
-  color: #166534;
-}
-
-.badgeCancelled {
-  background-color: #fde8e8;
-  color: #b91c1c;
+  background-color: var(--color-table-head);
 }
 
 /* Cards */
@@ -149,14 +120,14 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
 }
 
 .cardTitle {
   margin: 0;
   font-size: 19px;
-  color: #111827;
+  color: var(--color-text-strong);
 }
 
 /* Products table: one card per line on mobile, a normal table from 768px (like the list) */
@@ -182,7 +153,7 @@
   padding: 12px;
   font-weight: 600;
   white-space: nowrap;
-  background-color: #f9f3eb;
+  background-color: var(--color-table-head);
 }
 
 .tableBody {
@@ -198,7 +169,7 @@
   gap: 10px 12px;
   padding: 12px;
   margin-bottom: 12px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 
@@ -226,7 +197,7 @@
   content: attr(data-label);
   display: block;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
 .alignRight {
@@ -253,20 +224,20 @@
   height: 56px;
   object-fit: cover;
   border-radius: 8px;
-  background-color: #eceae6;
+  background-color: var(--color-gray-bg);
 }
 
 .sku {
   padding: 3px 8px;
   border-radius: 4px;
-  background-color: #f3f4f6;
+  background-color: var(--color-gray-bg);
   font-size: 13px;
   white-space: nowrap; /* the SKU never breaks into two lines */
 }
 
 .lineTotal {
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text-strong);
 }
 
 /* Subtotal, VAT, shipping and total */
@@ -282,7 +253,7 @@
 }
 
 .summary dt {
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
 .summary dd {
@@ -292,24 +263,24 @@
 
 .summary .total {
   padding-top: 12px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-border);
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text-strong);
 }
 
 .summary .totalAmount {
   font-size: 24px;
   font-weight: 700;
-  color: #8a6a1f;
+  color: var(--color-primary-dark);
 }
 
 .notice {
   margin: 0;
   padding: 12px 16px;
   border-radius: 8px;
-  background-color: #f9f3eb;
-  color: #5c4714;
+  background-color: var(--color-table-head);
+  color: var(--color-primary-dark);
   font-size: 13px;
 }
 
@@ -324,7 +295,7 @@
 }
 
 .details dt {
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
 .details dd {
@@ -342,16 +313,16 @@
 
 .statusLabel {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--color-text-soft);
 }
 
 .statusSelect {
   padding: 10px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font: inherit;
   font-size: 14px;
-  background-color: #ffffff;
+  background-color: var(--color-bg);
 }
 
 .statusHint {
@@ -361,11 +332,11 @@
 }
 
 .statusAllowed {
-  color: #15803d;
+  color: var(--color-success);
 }
 
 .statusDenied {
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .statusSelect.statusAllowed,
@@ -375,11 +346,11 @@
 }
 
 .statusSelect.statusAllowed {
-  border-color: #15803d;
+  border-color: var(--color-success);
 }
 
 .statusSelect.statusDenied {
-  border-color: #b91c1c;
+  border-color: var(--color-danger);
 }
 
 .statusButton {
@@ -389,8 +360,8 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: #ffffff;
-  background-color: #8a6a1f;
+  color: var(--color-bg);
+  background-color: var(--color-primary-dark);
   cursor: pointer;
 }
 
@@ -402,10 +373,10 @@
 .statusError {
   margin: 0;
   font-size: 13px;
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
-@media (min-width: 768px) {
+@media (--tablet) {
   .page {
     padding: 24px 32px;
   }
@@ -442,7 +413,7 @@
   .tableRow td {
     display: table-cell;
     padding: 14px 12px;
-    border-bottom: 1px solid #eeeeee;
+    border-bottom: 1px solid var(--color-border);
   }
   .cellQuantity::before,
   .cellPrice::before,
@@ -455,7 +426,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (--desktop) {
   .page {
     max-width: 1120px;
     margin: 0 auto;
