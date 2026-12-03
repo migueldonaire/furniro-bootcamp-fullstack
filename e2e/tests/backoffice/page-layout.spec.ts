@@ -21,6 +21,20 @@ test.describe("Listados con el mismo diseño", () => {
     expect(ordersTitle?.y).toBe(productsTitle?.y);
   });
 
+  test("Clientes empieza en el mismo sitio que Productos", async ({ page }) => {
+    // Dado el título de Productos
+    await page.goto("/products");
+    const productsTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
+
+    // Cuando Luis abre Clientes
+    await page.goto("/customers");
+    const customersTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
+
+    // Entonces el título está en la misma posición, sin márgenes de más
+    expect(customersTitle?.x).toBe(productsTitle?.x);
+    expect(customersTitle?.y).toBe(productsTitle?.y);
+  });
+
   test("La fecha de un pedido está alineada con el resto de la fila", async ({ page }) => {
     // Cuando Luis abre Pedidos
     await page.goto("/orders");

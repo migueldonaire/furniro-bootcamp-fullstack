@@ -2,11 +2,7 @@
 
 /* Only what is special about Customers. Title, search, table and badges: components/Table */
 /* Mobile first: on phones every account is a card; from --tablet it is a table */
-
-.customers {
-  padding: 16px;
-  color: var(--color-text-strong);
-}
+/* No container of its own: the margins and the width come from <main>, like Products */
 
 .filters {
   display: flex;
@@ -40,7 +36,8 @@
   grid-template-areas:
     "customer status"
     "email email"
-    "phone role";
+    "phone role"
+    "orders spent";
 }
 
 .cellCustomer {
@@ -70,6 +67,22 @@
   justify-self: end;
 }
 
+.cellOrders {
+  grid-area: orders;
+}
+
+.cellSpent {
+  grid-area: spent;
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobileLabel {
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
 .avatar {
   display: flex;
   flex-shrink: 0;
@@ -91,21 +104,34 @@
 .customerName {
   font-weight: 600;
   color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.customerName:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 .joined,
 .cellEmail,
 .cellPhone,
-.cellRole {
+.cellRole,
+.cellOrders {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
   font-size: 13px;
   color: var(--color-text-soft);
 }
 
 @media (--tablet) {
-  .customers {
-    padding: 24px;
-  }
-
   .filters {
     flex-direction: row;
   }
@@ -129,11 +155,13 @@
     display: inline-block;
     vertical-align: middle;
   }
-}
 
-@media (--desktop) {
-  .customers {
-    max-width: 1120px;
-    margin: 0 auto;
+  .mobileLabel {
+    display: none;
+  }
+
+  .footer {
+    flex-direction: row;
+    justify-content: space-between;
   }
 }
