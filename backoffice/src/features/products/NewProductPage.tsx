@@ -178,7 +178,9 @@ export function NewProductPage() {
               placeholder="Tasa de impuesto"
 
               aria-invalid={errors.taxRate ? "true" : "false"}
-              {...register("taxRate", { valueAsNumber: true })}
+              {...register("taxRate", {
+                setValueAs: (value: string) => (value === "" ? undefined : Number(value)),
+              })}
             />
             {errors.taxRate && <p className={styles.error}>{errors.taxRate.message}</p>}
           </div>

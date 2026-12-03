@@ -64,6 +64,19 @@ describe("NewProductPage", () => {
     expect(navigate).toHaveBeenCalledWith("/products");
   });
 
+  it("Scenario: sends no taxRate when the VAT field is empty", async () => {
+    // Dado: la página de nuevo producto, con el 21 del IVA borrado
+    renderWithProviders(<NewProductPage />);
+    await userEvent.clear(screen.getByLabelText("IVA (opcional)"));
+
+    // Cuando: Luis crea el producto
+    await fillForm();
+
+    // Entonces: se envía sin taxRate (la API pondrá el 21 %) y vuelve al listado
+    expect(createProduct).toHaveBeenCalledWith(expect.objectContaining({ taxRate: undefined }));
+    expect(navigate).toHaveBeenCalledWith("/products");
+  });
+
   it("Scenario: shows «Ya existe un producto con ese SKU» when the SKU is repeated", async () => {
     // Dado: la API responde 409 (en inglés) porque el SKU ya existe
     createProduct.mockReturnValue({
