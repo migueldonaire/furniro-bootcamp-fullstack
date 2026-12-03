@@ -1,9 +1,10 @@
-import { Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Query, UseGuards, Body } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { AdminProductsService } from "./admin-products.service";
 import { AuthGuard } from "../auth/auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
 import { ListAdminProductsQueryDto } from "./dto/list-admin-products-query.dto";
+import { CreateAdminProductDto } from "./dto/create-admin-product.dto";
 
 @ApiTags("Admin Products")
 @Controller("admin/products")
@@ -21,5 +22,11 @@ export class AdminProductsController {
       query.category,
       query.sort,
     );
+  }
+
+  @Post()
+  @UseGuards(AuthGuard, AdminGuard)
+  async create(@Body() product: CreateAdminProductDto) {
+    return this.adminProductsService.create(product);
   }
 }
