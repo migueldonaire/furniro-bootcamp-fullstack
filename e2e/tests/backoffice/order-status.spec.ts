@@ -42,13 +42,13 @@ async function createPendingOrder(request: APIRequestContext): Promise<string> {
 // FUR-52 Cambiar el estado de un pedido.
 // The scenarios that the API rejects change nothing in the database, and
 // "Mark as shipped" uses its own new order, so the seed stays the same for the other tests.
-test.describe("FUR-52 Cambiar el estado de un pedido", () => {
+test.describe("FUR-52 Change the status of an order", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Un pedido enviado no se puede cancelar", async ({ page }) => {
+  test("A shipped order cannot be cancelled", async ({ page }) => {
     // Dado que el pedido de Lucía está "Enviado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000004");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -63,7 +63,7 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     );
   });
 
-  test("No se puede volver atrás", async ({ page }) => {
+  test("Cannot go back to a previous status", async ({ page }) => {
     // Dado que el pedido de Ana está "Entregado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000001");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });

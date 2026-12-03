@@ -69,7 +69,7 @@ describe("CustomerPage", () => {
     mockedQuery.mockReset();
   });
 
-  it("Ver la ficha", () => {
+  it("See the customer detail", () => {
     // Dado: Ana tiene dirección habitual y 2 pedidos
     answer(ana);
 
@@ -96,7 +96,7 @@ describe("CustomerPage", () => {
     expect(links[0]).toHaveAttribute("href", `/orders/${ana.orders[0].id}`);
   });
 
-  it("Un pedido cancelado no cuenta como gastado", () => {
+  it("A cancelled order does not count as spent", () => {
     // Dado: el único pedido de Javier está cancelado
     answer({
       ...ana,
@@ -116,7 +116,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Cancelado")).toBeInTheDocument();
   });
 
-  it("Cliente sin pedidos", () => {
+  it("Customer without orders", () => {
     // Dado: Pedro no tiene pedidos ni dirección habitual
     answer(pedro);
 
@@ -128,7 +128,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Sin dirección habitual")).toBeInTheDocument();
   });
 
-  it("Usuario que no existe", () => {
+  it("User that does not exist", () => {
     // Dado: la API responde con error (404)
     answer(undefined, { status: 404 });
 
