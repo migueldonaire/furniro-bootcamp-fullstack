@@ -1,9 +1,22 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import type { Request } from "express";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuthGuard } from "../auth/auth.guard";
 import { AdminUsersService } from "./admin-users.service";
 import { ListAdminUsersQueryDto } from "./dto/list-admin-users-query.dto";
+import { UpdateUserStatusDto } from "./dto/update-user-status.dto";
 
 @UseGuards(AuthGuard, AdminGuard)
 @ApiBearerAuth()
@@ -20,5 +33,18 @@ export class AdminUsersController {
   @Get(":id")
   findOne(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminUsersService.findOne(id);
+  }
+
+  @Patch(":id/status")
+  updateStatus(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: UpdateUserStatusDto,
+    @Req() request: Request,
+  ) {
+    if (!request.user) {
+      throw new UnauthorizedException("No has iniciado sesión");
+    }
+    // The id of the logged-in admin: so the service can stop them deactivating themselves
+    return this.adminUsersService.updateStatus(id, body.status, request.user.id);
   }
 }
