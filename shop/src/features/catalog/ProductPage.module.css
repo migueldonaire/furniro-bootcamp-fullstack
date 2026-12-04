@@ -1,0 +1,269 @@
+@import "../../styles/breakpoints.css";
+
+.page {
+  padding: 24px 16px 48px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--color-soft);
+  color: var(--color-muted);
+}
+
+.breadcrumb a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.breadcrumb span:last-child {
+  color: var(--color-text);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mainImage,
+.imageEmpty {
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
+  aspect-ratio: 5 / 6;
+  border-radius: var(--radius);
+  background: var(--color-soft);
+}
+
+.mainImage {
+  object-fit: cover;
+}
+
+.imageEmpty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--color-muted);
+}
+
+.thumbnails {
+  display: flex;
+  gap: 12px;
+}
+
+.thumbnail,
+.thumbnailActive {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--color-soft);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.thumbnailActive {
+  border-color: var(--color-primary);
+}
+
+.thumbnail img,
+.thumbnailActive img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 400;
+}
+
+.price {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.description {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.stock {
+  margin: 0;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.soldOut {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.addToCart form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.addToCart form > div {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 8px;
+  border: 1px solid var(--color-muted);
+  border-radius: 10px;
+}
+
+.addToCart form > div button {
+  width: 32px;
+  height: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.addToCart input {
+  width: 40px;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+}
+
+.addToCart input::-webkit-outer-spin-button,
+.addToCart input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.addToCart form > button,
+.disabledButton {
+  height: 56px;
+  padding: 0 40px;
+  border: 1px solid var(--color-text);
+  border-radius: 15px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.addToCart form > button:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.addToCart form > button[aria-disabled="true"] {
+  border-color: var(--color-muted);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.addToCart form > button[aria-disabled="true"]:hover {
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
+.addToCart p[role="alert"] {
+  width: 100%;
+  margin: 0;
+  color: var(--color-error);
+}
+
+.disabledButton {
+  align-self: flex-start;
+  margin-top: 8px;
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 24px;
+  margin: 24px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.share a {
+  display: flex;
+}
+
+.share img {
+  width: 20px;
+  height: 20px;
+}
+
+.share a:hover {
+  opacity: 0.7;
+}
+
+@media (--desktop) {
+  .page {
+    padding: 32px 0 64px;
+  }
+
+  .content {
+    flex-direction: row;
+    gap: 64px;
+  }
+
+  .gallery {
+    flex: 1;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+
+  .mainImage,
+  .imageEmpty {
+    max-width: 420px;
+    align-self: flex-start;
+  }
+
+  .thumbnails {
+    flex-direction: column;
+  }
+
+  .info {
+    flex: 1;
+  }
+}
