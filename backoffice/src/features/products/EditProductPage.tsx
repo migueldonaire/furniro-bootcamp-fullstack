@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { useGetAdminProductQuery, useUpdateAdminProductMutation } from "./productsApi";
-import { ProductForm, type ProductFormData } from "./ProductForm";
+import { ProductForm, type DirtyFields, type ProductFormData } from "./ProductForm";
 import table from "../../components/Table/Table.module.css";
 
 // RTK Query gives the error as { status: 404, ... } when the API answers 404
@@ -14,8 +14,13 @@ export function EditProductPage() {
   const { data: product, isLoading, isError, error } = useGetAdminProductQuery(productId);
   const [updateProduct] = useUpdateAdminProductMutation();
 
+  // Only the fields Luis has changed: sending the others would overwrite them
+  // (e.g. the stock, if a customer buys while the form is open).
   // If the API fails, ProductForm catches the error and shows it
-  const onSubmit = async (changes: ProductFormData) => {
+  const onSubmit = async (product: ProductFormData, dirtyFields: DirtyFields) => {
+    const changes = Object.fromEntries(
+      Object.entries(product).filter(([field]) => dirtyFields[field as keyof ProductFormData]),
+    );
     await updateProduct({ id: productId, ...changes }).unwrap();
     void navigate("/products");
   };

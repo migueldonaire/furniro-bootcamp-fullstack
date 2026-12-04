@@ -29,8 +29,11 @@ type ProductFormProps = {
   defaultValues: ProductFormData; // empty to create, the product's data to edit
   submitLabel: string; // text of the button: "Crear Producto", "Guardar cambios"
   errorMessage: string; // what to show if the API fails for another reason
-  onSubmit: (product: ProductFormData) => Promise<void>;
+  // dirtyFields: the fields the user has changed, e.g. { basePrice: true }
+  onSubmit: (product: ProductFormData, dirtyFields: DirtyFields) => Promise<void>;
 };
+
+export type DirtyFields = Partial<Record<keyof ProductFormData, boolean>>;
 
 // The API answers in English: the form shows its own Spanish text by status code
 function getProductErrorMessage(err: unknown, errorMessage: string): string {
@@ -50,7 +53,7 @@ export function ProductForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
     defaultValues,
@@ -58,7 +61,7 @@ export function ProductForm({
 
   const submit = async (product: ProductFormData) => {
     try {
-      await onSubmit(product);
+      await onSubmit(product, dirtyFields);
     } catch (err: unknown) {
       setError("root", { message: getProductErrorMessage(err, errorMessage) });
     }
