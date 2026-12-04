@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { LoginPage } from "./LoginPage";
 import { useGetMeQuery, useLazyGetMeQuery, useLoginMutation } from "./authApi";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -123,5 +123,96 @@ describe("Iniciar sesión en el backoffice", () => {
     // Then: he goes back to the orders page, not to the products page
     expect(await screen.findByText("Listado de pedidos")).toBeInTheDocument();
     expect(screen.queryByText("Listado de productos")).not.toBeInTheDocument();
+  });
+});
+
+// Fake Google: it never loads the real script and always gives the same token
+function fakeGoogleApproves() {
+  let sendToken: (token: string) => void = () => {};
+  window.grecaptcha = {
+    ready: (callback) => callback(),
+    render: (_box, params) => {
+      sendToken = params.callback ?? (() => {});
+      return 0;
+    },
+    execute: () => sendToken("fake-captcha-token"),
+    reset: vi.fn(),
+  };
+}
+
+describe("FUR-151 CAPTCHA in the backoffice login", () => {
+  beforeEach(() => {
+    mockLogin.mockReset();
+    mockGetMe.mockReset();
+    vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as ReturnType<
+      typeof useLoginMutation
+    >);
+    vi.mocked(useLazyGetMeQuery).mockReturnValue([mockGetMe, {}, {}] as unknown as ReturnType<
+      typeof useLazyGetMeQuery
+    >);
+  });
+
+  afterEach(() => {
+    delete window.grecaptcha; // the next test starts without Google
+  });
+
+  it("Scenario: Admin logs in with the CAPTCHA", async () => {
+    // Given: Google approves the CAPTCHA and Luis is an admin
+    fakeGoogleApproves();
+    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/products" element={<p>Listado de productos</p>} />
+      </Routes>,
+      "/login",
+    );
+
+    // When: Luis logs in with his email and password
+    fillAndSubmit();
+
+    // Then: the API gets the CAPTCHA token and Luis enters the backoffice
+    expect(await screen.findByText("Listado de productos")).toBeInTheDocument();
+    expect(mockLogin).toHaveBeenCalledWith({
+      email: "luis@mail.com",
+      password: "Secret123",
+      captchaToken: "fake-captcha-token",
+    });
+  });
+
+  it("Scenario: Fake CAPTCHA token", async () => {
+    // Given: the API says the CAPTCHA token is not valid
+    fakeGoogleApproves();
+    mockLogin.mockReturnValue(
+      rejected({ status: 400, data: { message: "Confirma que no eres un robot" } }),
+    );
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: someone logs in
+    fillAndSubmit();
+
+    // Then: the backoffice shows the message of the API and the token is reset
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(window.grecaptcha?.reset).toHaveBeenCalled();
+  });
+
+  it("Scenario: Tests do not depend on Google", async () => {
+    // Given: the Google script is not loaded (there is no window.grecaptcha)
+    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: Luis logs in
+    fillAndSubmit();
+
+    // Then: the login still works, with an empty token
+    await waitFor(() =>
+      expect(mockLogin).toHaveBeenCalledWith({
+        email: "luis@mail.com",
+        password: "Secret123",
+        captchaToken: "",
+      }),
+    );
   });
 });
