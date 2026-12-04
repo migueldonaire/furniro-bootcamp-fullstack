@@ -30,21 +30,21 @@ describe("Header", () => {
   it("shows the logo, the menu and the icons", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
     renderWithProviders(<Header />);
-    // El logo lleva al inicio
+    // The logo goes to the home page
     expect(screen.getByRole("link", { name: "Furniro" })).toHaveAttribute("href", "/");
     for (const name of ["Inicio", "Tienda", "Sobre nosotros", "Contacto"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    // Sin sesión, la cuenta lleva a «Iniciar sesión»
+    // Not signed in, the account link goes to "Iniciar sesión"
     expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
     expect(screen.getByRole("link", { name: "Mis pedidos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Favoritos" })).toBeInTheDocument();
-    // Icono de cuenta sin sesión lleva a /login
+    // Account icon without session goes to /login
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
   });
 
-  it("Escenario: Icono de cuenta lleva a Mis pedidos con sesión", () => {
+  it("Scenario: Account icon goes to My orders when signed in", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
     renderWithProviders(<Header />);
     const accountLinks = screen.getAllByRole("link", { name: "Mis pedidos" });
@@ -53,17 +53,17 @@ describe("Header", () => {
 
   it("shows the number of products and goes to the cart", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
-    // Dado: 2 productos en el carrito
+    // Given: 2 products in the cart
     const { store } = renderWithProviders(<Header />);
     act(() => {
       store.dispatch(itemAdded(nora));
     });
-    // Entonces: ve el 2 y el icono lleva a /cart
+    // Then: sees the 2 and the icon goes to /cart
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
   });
 
-  it("Escenario: Cerrar sesión en la tienda", () => {
+  it("Scenario: Sign out in the shop", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
     const { store } = renderWithProviders(<Header />);
     act(() => {
@@ -78,7 +78,7 @@ describe("Header", () => {
     expect(store.getState().auth.token).toBeNull();
   });
 
-  it("Escenario: Después de cerrar sesión no ve sus pedidos", () => {
+  it("Scenario: After signing out they don't see their orders", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
     const { store } = renderWithProviders(
       <>
