@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -52,9 +52,37 @@ export function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  // Keeps the function that receives the token when Google answers
+  const resolveTokenRef = useRef<(token: string) => void>(() => {});
+
+  // Prepares the invisible CAPTCHA (Google only shows its badge)
+  useEffect(() => {
+    window.grecaptcha?.ready(() => {
+      const box = document.getElementById("recaptcha");
+      // StrictMode runs this twice in development: render only once
+      if (box && box.childElementCount === 0) {
+        window.grecaptcha?.render(box, {
+          sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
+          size: "invisible",
+          callback: (token) => resolveTokenRef.current(token),
+        });
+      }
+    });
+  }, []);
+
+  // Asks Google for a token and waits until it arrives
+  function getRecaptchaToken(): Promise<string> {
+    if (!window.grecaptcha) return Promise.resolve(""); // in the tests
+    return new Promise((resolve) => {
+      resolveTokenRef.current = resolve;
+      window.grecaptcha?.execute();
+    });
+  }
+
   const onSubmit = async ({ email, password }: LoginFormData) => {
+    const captchaToken = await getRecaptchaToken();
     try {
-      const { accessToken } = await login({ email, password }).unwrap();
+      const { accessToken } = await login({ email, password, captchaToken }).unwrap();
 
       dispatch(loggedIn(accessToken));
 
@@ -72,6 +100,8 @@ export function LoginPage() {
       navigate(from ?? "/products");
     } catch (err: unknown) {
       setError("root", { message: getLoginErrorMessage(err) });
+    } finally {
+      window.grecaptcha?.reset(); // a token works only once
     }
   };
 
@@ -86,7 +116,12 @@ export function LoginPage() {
         <h1 className={styles.title}>Iniciar sesión</h1>
         <p className={styles.subtitle}>Introduce tus datos para acceder al panel.</p>
 
-        <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+        {/* Arrow function: handleSubmit runs on submit, not while React draws */}
+        <form
+          className={styles.form}
+          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+          noValidate
+        >
           <div className={styles.field}>
             <label htmlFor="email" className={styles.label}>
               Email
@@ -129,6 +164,9 @@ export function LoginPage() {
             </div>
             {errors.password && <p className={styles.error}>{errors.password.message}</p>}
           </div>
+
+          {/* Invisible: Google puts its badge at the bottom right */}
+          <div id="recaptcha" />
 
           {errors.root && (
             <p className={styles.error} role="alert">
