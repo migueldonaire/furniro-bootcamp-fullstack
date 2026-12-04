@@ -58,6 +58,7 @@ export interface AdminOrderDetailRow {
   province: string | null;
   postal_code: string;
   country: string;
+  total: string; // calculated with ORDER_TOTAL_SQL; NUMERIC comes as text from pg
 }
 
 export interface AdminOrderLineRow {
@@ -114,18 +115,11 @@ export function toAdminOrderDetail(
     imageUrl: line.image_url,
   }));
 
-  const shippingCost = Number(row.shipping_cost);
-  const linesTotal = lines.reduce(
-    (sum, line) => sum + line.unitPrice * line.quantity * (1 + line.taxRate / 100),
-    0,
-  );
-  const total = Math.round((linesTotal + shippingCost) * 100) / 100;
-
   return {
     id: row.id,
     orderDate: row.order_date,
     status: row.status,
-    shippingCost,
+    shippingCost: Number(row.shipping_cost),
     currency: row.currency,
     customer: {
       name: row.customer_name,
@@ -142,6 +136,6 @@ export function toAdminOrderDetail(
       country: row.country,
     },
     lines,
-    total,
+    total: Number(row.total),
   };
 }

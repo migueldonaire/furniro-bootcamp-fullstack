@@ -6,10 +6,11 @@ import styles from "./AddressForm.module.css";
 
 type AddressFormProps = {
   initialAddress?: Address | null;
+  onChange?: () => void;
   onSubmit: (address: Address) => void;
 };
 
-export function AddressForm({ initialAddress, onSubmit }: AddressFormProps) {
+export function AddressForm({ initialAddress, onChange, onSubmit }: AddressFormProps) {
   const {
     register,
     handleSubmit,
@@ -27,7 +28,7 @@ export function AddressForm({ initialAddress, onSubmit }: AddressFormProps) {
   }, [initialAddress, reset]);
 
   return (
-    <form className={styles.form} noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className={styles.form} noValidate onChange={onChange} onSubmit={handleSubmit(onSubmit)}>
       <div className={styles.field}>
         <label htmlFor="fullName">Nombre completo</label>
         <input
