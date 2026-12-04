@@ -67,6 +67,12 @@ describe("ProductsPage", () => {
 
     expect(screen.getByText("Activo")).toBeInTheDocument();
     expect(screen.getByText("Desactivado")).toBeInTheDocument();
+
+    // ...y el botón del lápiz de cada producto lleva a su página de editar
+    expect(screen.getByRole("link", { name: "Editar Producto 1" })).toHaveAttribute(
+      "href",
+      "/products/1/edit",
+    );
   });
   it("muestra mensaje de carga", () => {
     vi.mocked(useGetAdminProductsQuery).mockReturnValue({
