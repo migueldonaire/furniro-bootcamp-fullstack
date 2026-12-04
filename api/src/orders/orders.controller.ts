@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import type { Request } from "express";
 import { AuthGuard } from "../auth/auth.guard";
 import { CreateOrderDto } from "./create-order.dto";
@@ -41,5 +51,15 @@ export class OrdersController {
     }
 
     return this.ordersService.findMine(request.user.id);
+  }
+
+  @Get("mine/:id")
+  @UseGuards(AuthGuard)
+  getMyOrder(@Req() request: Request, @Param("id", ParseUUIDPipe) orderId: string) {
+    if (!request.user) {
+      throw new UnauthorizedException("No has iniciado sesión");
+    }
+
+    return this.ordersService.findMyOrder(orderId, request.user.id);
   }
 }
