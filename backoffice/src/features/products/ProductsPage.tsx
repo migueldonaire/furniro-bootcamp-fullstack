@@ -2,6 +2,8 @@ import {
   productCategories,
   type SortOption,
   useGetAdminProductsQuery,
+  useDeactivateAdminProductMutation,
+  useUpdateAdminProductMutation,
   type ProductStatus,
 } from "./productsApi";
 import { formatEuro } from "../../lib/money";
@@ -24,6 +26,9 @@ export function ProductsPage() {
   const [searchText, setSearchText] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [page, setPage] = useState<number>(1);
+  // Both reload the list when they finish (invalidatesTags: ["Product"])
+  const [deactivateProduct] = useDeactivateAdminProductMutation();
+  const [updateProduct] = useUpdateAdminProductMutation();
 
   useEffect(() => {
     const trimmed = searchText.trim();
@@ -183,26 +188,48 @@ export function ProductsPage() {
                     </span>
                   </td>
                   <td className={`${table.cell} ${styles.cellActions}`}>
-                    <Link
-                      aria-label={`Editar ${product.name}`}
-                      to={`/products/${product.id}/edit`}
-                      className={styles.editButton}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="18"
-                        height="18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
+                    <div className={styles.actions}>
+                      <Link
+                        aria-label={`Editar ${product.name}`}
+                        to={`/products/${product.id}/edit`}
+                        className={styles.editButton}
                       >
-                        <path d="M17 3l4 4L8 20H4v-4L17 3z" />
-                        <path d="m14 6 4 4" />
-                      </svg>
-                    </Link>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M17 3l4 4L8 20H4v-4L17 3z" />
+                          <path d="m14 6 4 4" />
+                        </svg>
+                      </Link>
+                      {/* An active product can be deactivated, and an inactive one activated */}
+                      {product.status === "ACTIVE" ? (
+                        <button
+                          type="button"
+                          aria-label={`Desactivar ${product.name}`}
+                          className={styles.statusButton}
+                          onClick={() => void deactivateProduct(product.id)}
+                        >
+                          Desactivar
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Activar ${product.name}`}
+                          className={styles.statusButton}
+                          onClick={() => void updateProduct({ id: product.id, status: "ACTIVE" })}
+                        >
+                          Activar
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

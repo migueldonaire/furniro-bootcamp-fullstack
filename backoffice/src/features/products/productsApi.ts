@@ -33,7 +33,8 @@ export type AdminProductDetail = {
 };
 
 // PATCH /admin/products/:id: the id goes in the URL and only the fields that change in the body
-export type ProductChanges = { id: string } & Partial<NewProduct>;
+// The status is only sent to reactivate a product: { id, status: "ACTIVE" }
+export type ProductChanges = { id: string } & Partial<NewProduct> & { status?: ProductStatus };
 
 export type Pagination = {
   page: number;
@@ -95,6 +96,11 @@ const productsApi = api.injectEndpoints({
       }),
       invalidatesTags: ["Product"],
     }),
+    // DELETE does not delete the product: the API sets it INACTIVE
+    deactivateAdminProduct: builder.mutation<void, string>({
+      query: (id) => ({ url: `/admin/products/${id}`, method: "DELETE" }),
+      invalidatesTags: ["Product"],
+    }),
   }),
 });
 
@@ -103,4 +109,5 @@ export const {
   useCreateAdminProductMutation,
   useGetAdminProductQuery,
   useUpdateAdminProductMutation,
+  useDeactivateAdminProductMutation,
 } = productsApi;
