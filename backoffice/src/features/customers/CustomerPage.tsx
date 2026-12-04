@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import table from "../../components/Table/Table.module.css";
 import { isNotFoundError } from "../../lib/apiErrors";
 import { countryName } from "../../lib/countries";
-import { formatDate } from "../../lib/dates";
+import { formatDate, formatTime } from "../../lib/dates";
 import { formatEuro } from "../../lib/money";
 import { plural } from "../../lib/text";
 import { ORDER_STATUS_BADGES, ORDER_STATUS_LABELS } from "../orders/orderStatus";
@@ -205,7 +205,10 @@ export function CustomerPage() {
                         #{order.id.slice(-6)}
                       </td>
                       <td className={`${table.cell} ${styles.cellDate}`}>
-                        {formatDate(order.orderDate)}
+                        <div className={styles.dateTime}>
+                          <span>{formatDate(order.orderDate)}</span>
+                          <span className={styles.time}>{formatTime(order.orderDate)}</span>
+                        </div>
                       </td>
                       <td className={`${table.cell} ${styles.cellProducts}`}>
                         {plural(order.productsCount, "producto", "productos")}

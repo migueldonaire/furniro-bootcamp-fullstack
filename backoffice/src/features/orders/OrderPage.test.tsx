@@ -191,7 +191,7 @@ describe("OrderPage", () => {
     expect(screen.getByRole("button", { name: "Guardar estado" })).toBeEnabled();
   });
 
-  it("Un pedido enviado no se puede cancelar", async () => {
+  it("A shipped order cannot be cancelled", async () => {
     // Dado: el pedido de Ana está "Enviado" y la API no deja cancelarlo
     const user = userEvent.setup();
     answer({ ...anaOrder, status: "SHIPPED" });
@@ -209,7 +209,7 @@ describe("OrderPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("No se puede volver atrás", async () => {
+  it("Cannot go back to a previous status", async () => {
     // Dado: el pedido de Ana está "Entregado" y la API no deja volver a "Pendiente"
     const user = userEvent.setup();
     answer({ ...anaOrder, status: "DELIVERED" });

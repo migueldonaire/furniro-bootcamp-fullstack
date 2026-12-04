@@ -39,6 +39,7 @@ describe("cart line", () => {
       basePrice: 100,
       taxRate: 21,
       imgURL: "/silla-nora.jpg",
+      stock: 5,
     };
     expect(toCartItem(product, 2, 5)).toEqual(nora);
   });

@@ -52,4 +52,27 @@ describe("Catalog (e2e)", () => {
       expect(response.status).toBe(400);
     },
   );
+
+  it("Scenario: Inactive product", async () => {
+    // Dado
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const lampId = "d0000000-0000-4000-8000-000000000015";
+
+    // Cuando
+    const response = await request(server).get(`/api/v1/products/${lampId}`);
+
+    // Entonces
+    expect(response.status).toBe(404);
+  });
+
+  it("Scenario: Id that is not a UUID", async () => {
+    // Dado
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    // Cuando
+    const response = await request(server).get("/api/v1/products/abc");
+
+    // Entonces
+    expect(response.status).toBe(400);
+  });
 });

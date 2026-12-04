@@ -232,6 +232,17 @@
   color: var(--color-text-soft);
 }
 
+/* Date and time on one line in the mobile card; the time goes below from --tablet */
+.dateTime {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.time {
+  font-size: 12px;
+}
+
 .viewButton {
   display: inline-block;
   padding: 6px 14px;
@@ -269,6 +280,12 @@
   .cellDate,
   .cellTotal {
     white-space: nowrap;
+  }
+
+  .dateTime {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 }
 

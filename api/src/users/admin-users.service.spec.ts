@@ -46,7 +46,7 @@ describe("AdminUsersService", () => {
     fakePool.query.mockReset();
   });
 
-  it("Ver los clientes", async () => {
+  it("See the customers", async () => {
     // Dado: la base de datos tiene a Ana y a Diego
     mockPage([anaRow, diegoRow]);
 
@@ -97,7 +97,7 @@ describe("AdminUsersService", () => {
     expect(sql).toContain(ORDER_TOTAL_SQL);
   });
 
-  it("Filtrar por estado", async () => {
+  it("Filter by status", async () => {
     // Dado: Diego es la única cuenta pendiente
     mockPage([diegoRow]);
 
@@ -111,7 +111,7 @@ describe("AdminUsersService", () => {
     expect(rowsQuery()[1]).toEqual(["PENDING", 20, 0]);
   });
 
-  it("Buscar por nombre o email", async () => {
+  it("Search by name or email", async () => {
     // Dado: Ana es la única que encaja con "ana@"
     mockPage([anaRow]);
 
@@ -150,7 +150,7 @@ describe("AdminUsersService", () => {
     expect(result).toMatchObject({ total: 45, page: 3, limit: 20, totalPages: 3 });
   });
 
-  it("No sale la contraseña", async () => {
+  it("The password is not shown", async () => {
     // Dado: aunque la fila trajera el hash, no debe salir
     mockPage([{ ...anaRow, password_hash: "$argon2id$fake" }]);
 
@@ -220,7 +220,7 @@ describe("AdminUsersService", () => {
         .mockResolvedValueOnce({ rows: orderRows });
     }
 
-    it("Ver la ficha", async () => {
+    it("See the customer detail", async () => {
       // Dado: Ana tiene dirección habitual y 2 pedidos (395,20 € y 269,36 €)
       answers([anaDetailRow], [pendingOrderRow, deliveredOrderRow]);
 
@@ -268,7 +268,7 @@ describe("AdminUsersService", () => {
       ]);
     });
 
-    it("Cliente sin pedidos", async () => {
+    it("Customer without orders", async () => {
       // Dado: Pedro no tiene pedidos ni dirección habitual
       answers([pedroDetailRow]);
 
@@ -282,7 +282,7 @@ describe("AdminUsersService", () => {
       expect(user.totalSpent).toBe(0);
     });
 
-    it("Un pedido cancelado no cuenta como gastado", async () => {
+    it("A cancelled order does not count as spent", async () => {
       // Dado: el único pedido de Javier está cancelado
       const javierDetailRow = { ...anaDetailRow, id: javierId, name: "Javier", last_name: "Ruiz" };
       answers([javierDetailRow], [{ ...deliveredOrderRow, status: "CANCELLED", total: "1084.90" }]);
@@ -296,7 +296,7 @@ describe("AdminUsersService", () => {
       expect(user.orders[0].status).toBe("CANCELLED");
     });
 
-    it("Usuario que no existe", async () => {
+    it("User that does not exist", async () => {
       // Dado: no hay ninguna cuenta con ese id
       fakePool.query.mockResolvedValueOnce({ rows: [] });
 
