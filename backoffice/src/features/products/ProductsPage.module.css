@@ -83,8 +83,9 @@
   justify-self: end;
 }
 
-/* Square button with the pencil, like in the mockup */
-.editButton {
+/* Square buttons with an icon (pencil, trash, restore), like in the mockup */
+.editButton,
+.statusButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,31 +96,22 @@
   color: var(--color-text-strong);
 }
 
-.editButton:hover {
+.editButton:hover,
+.statusButton:hover {
   background-color: var(--color-table-head);
 }
 
-/* Pencil and «Desactivar» / «Activar» side by side */
+/* A <button> has a border by default; a link does not */
+.statusButton {
+  border: none;
+  cursor: pointer;
+}
+
+/* Pencil and trash / restore side by side */
 .actions {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.statusButton {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background-color: var(--color-bg);
-  color: var(--color-text-strong);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.statusButton:hover {
-  background-color: var(--color-table-head);
 }
 
 @media (--tablet) {
