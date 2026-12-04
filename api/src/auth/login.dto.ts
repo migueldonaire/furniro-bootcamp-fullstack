@@ -10,4 +10,8 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty({ message: "La contraseña es obligatoria" })
   password!: string;
+
+  @IsString({ message: "Confirma que no eres un robot" })
+  @IsNotEmpty({ message: "Confirma que no eres un robot" })
+  captchaToken!: string;
 }

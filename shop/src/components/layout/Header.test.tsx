@@ -57,11 +57,11 @@ describe("Header", () => {
     act(() => {
       store.dispatch(loggedIn("fake-token"));
     });
-    expect(screen.getByText("Ana")).toBeInTheDocument();
+    expect(screen.getByText("Hola, Ana")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
-    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hola, Ana")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
     expect(store.getState().auth.token).toBeNull();
   });

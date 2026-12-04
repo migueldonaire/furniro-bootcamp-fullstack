@@ -1,11 +1,200 @@
+@import "../../styles/breakpoints.css";
+
+.page {
+  width: 100%;
+}
+
+.side {
+  display: none;
+}
+
+.panel {
+  padding: 32px 16px;
+}
+
+.panel h1 {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 4px 0 24px;
+  color: var(--color-muted);
+}
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-width: 360px;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.field input::placeholder {
+  color: var(--color-muted);
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(184, 142, 47, 0.15);
+}
+
+.submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  font: inherit;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .error {
-  color: #e97171;
   margin: 0;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+.register {
+  margin-top: 24px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.register a {
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+@media (--tablet) {
+  .panel {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  .field input {
+    font-size: 14px;
+  }
+}
+
+@media (--desktop) {
+  .page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+  }
+
+  .side {
+    display: block;
+    padding: 64px 56px;
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 85%),
+      url("../../assets/images/hero.jpg") center / cover no-repeat;
+  }
+
+  .line {
+    display: block;
+    width: 56px;
+    height: 3px;
+    margin-bottom: 24px;
+    background: var(--color-primary);
+  }
+
+  .sideTitle {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .sideIntro {
+    max-width: 340px;
+    margin: 12px 0 32px;
+    font-size: 18px;
+    color: var(--color-text);
+  }
+
+  .benefits {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 340px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .benefits li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .benefits strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .benefits span {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+
+  .benefits .icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    background: var(--color-soft);
+    border-radius: 50%;
+  }
+
+  .icon img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .panel {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 72px;
+  }
+
+  .panel h1 {
+    font-size: 28px;
+  }
 }

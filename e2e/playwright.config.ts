@@ -54,6 +54,8 @@ export default defineConfig({
         BREVO_API_KEY: "",
         MAIL_FROM: "furnirobootcampfullstack@gmail.com",
         SHOP_URL,
+        // Google test key (always says yes), the same as api/.env.example (FUR-107)
+        RECAPTCHA_SECRET: "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe", // gitleaks:allow
       },
     },
     {
@@ -62,7 +64,11 @@ export default defineConfig({
       cwd: "../shop",
       url: SHOP_URL,
       reuseExistingServer: !isCI,
-      env: { VITE_API_URL: API_URL },
+      env: {
+        VITE_API_URL: API_URL,
+        // Google test key (always says yes), the same as shop/.env.example (FUR-107)
+        VITE_RECAPTCHA_SITE_KEY: "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI", // gitleaks:allow
+      },
     },
     {
       name: "backoffice",

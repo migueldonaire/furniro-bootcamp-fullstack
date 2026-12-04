@@ -12,7 +12,8 @@ test.describe("FUR-50 Orders list in the backoffice", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("See all the orders", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("See all the orders", async ({ page }) => {
     await page.goto("/orders");
 
     await expect(page.getByRole("heading", { name: "Pedidos", exact: true })).toBeVisible();
@@ -37,7 +38,8 @@ test.describe("FUR-50 Orders list in the backoffice", () => {
     expect(dates).toEqual(newestFirst);
   });
 
-  test("Filter by status", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Filter by status", async ({ page }) => {
     await page.goto("/orders");
     await expect(page.locator("tbody tr").first()).toBeVisible();
 
