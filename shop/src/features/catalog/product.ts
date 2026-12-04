@@ -5,6 +5,7 @@ export type Product = {
   description: string;
   basePrice: number;
   taxRate: number;
+  stock: number;
 };
 
 export type ProductSort = "price_asc" | "price_desc";

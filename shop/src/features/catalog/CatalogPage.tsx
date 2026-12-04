@@ -109,6 +109,7 @@ export function CatalogPage() {
                 title={product.title}
                 description={product.description}
                 price={formatEuro(priceWithTax(Number(product.basePrice), Number(product.taxRate)))}
+                isSoldOut={product.stock === 0}
               ></ProductCard>
             ))}
           </section>

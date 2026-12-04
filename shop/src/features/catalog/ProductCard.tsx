@@ -7,12 +7,21 @@ type ProductCardProps = {
   title: string;
   description: string;
   price: string;
+  isSoldOut: boolean;
 };
 
-export function ProductCard({ id, imgURL, title, description, price }: ProductCardProps) {
+export function ProductCard({
+  id,
+  imgURL,
+  title,
+  description,
+  price,
+  isSoldOut,
+}: ProductCardProps) {
   return (
     <article className={styles.card}>
       <Link to={`/products/${id}`} className={styles.link}>
+        {isSoldOut && <span className={styles.soldOut}>Agotado</span>}
         {imgURL ? (
           <img className={styles.image} src={imgURL} alt={title} />
         ) : (

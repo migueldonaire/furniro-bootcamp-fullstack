@@ -4,6 +4,9 @@ import { AddToCartButton } from "../cart/AddToCartButton";
 import { formatEuro, priceWithTax } from "../../lib/money";
 import { useGetProductQuery } from "./catalogApi";
 import styles from "./ProductPage.module.css";
+import facebookIcon from "../../assets/icons/facebook.svg";
+import linkedinIcon from "../../assets/icons/linkedin.svg";
+import xIcon from "../../assets/icons/x.svg";
 
 export function ProductPage() {
   const { productId } = useParams();
@@ -21,6 +24,20 @@ export function ProductPage() {
 
   const mainImage = selectedImage ?? product.images[0];
   const isSoldOut = product.stock === 0;
+  const pageUrl = encodeURIComponent(window.location.href);
+  const shareLinks = [
+    {
+      name: "Facebook",
+      icon: facebookIcon,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}`,
+    },
+    {
+      name: "LinkedIn",
+      icon: linkedinIcon,
+      href: `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`,
+    },
+    { name: "X", icon: xIcon, href: `https://x.com/intent/post?url=${pageUrl}` },
+  ];
 
   return (
     <section className={styles.page}>
@@ -91,6 +108,20 @@ export function ProductPage() {
             <dd>{product.sku}</dd>
             <dt>Categoría</dt>
             <dd>{product.categoryName}</dd>
+            <dt>Compartir</dt>
+            <dd className={styles.share}>
+              {shareLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Compartir en ${link.name}`}
+                >
+                  <img src={link.icon} alt="" />
+                </a>
+              ))}
+            </dd>
           </dl>
         </div>
       </div>
