@@ -66,10 +66,9 @@ describe("EditProductPage", () => {
     // Cuando: Luis cambia el precio a 120 € sin IVA y guarda
     await changeField("Precio sin IVA", "120");
 
-    // Entonces: se envía el PATCH de la «Silla Nora» con el precio 120 y vuelve al listado
-    expect(updateProduct).toHaveBeenCalledWith(
-      expect.objectContaining({ id: NORA_ID, basePrice: 120 }),
-    );
+    // Entonces: el PATCH de la «Silla Nora» lleva SOLO el precio (no pisa el stock
+    // ni los demás campos que Luis no ha tocado) y vuelve al listado
+    expect(updateProduct).toHaveBeenCalledWith({ id: NORA_ID, basePrice: 120 });
     expect(navigate).toHaveBeenCalledWith("/products");
   });
 
