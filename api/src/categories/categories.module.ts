@@ -1,10 +1,10 @@
 import { Module } from "@nestjs/common";
+import { CategoriesController } from "./categories.controller";
+import { CategoriesService } from "./categories.service";
 
-// Categories module: add here the controllers and services of your cards.
-// Example: controllers: [CategoriesController], providers: [CategoriesService]
 @Module({
-  controllers: [],
-  providers: [],
+  controllers: [CategoriesController],
+  providers: [CategoriesService],
   exports: [],
 })
 export class CategoriesModule {}

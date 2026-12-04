@@ -1,17 +1,60 @@
 .toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 24px;
   padding: 16px 24px;
   margin-bottom: 32px;
   background: #f9f1e7;
+}
+
+.toolbar p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.filterButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.filterButton img {
+  width: 22px;
+  height: 22px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.75rem;
+}
+
+.divider {
+  width: 1px;
+  height: 32px;
+  background: var(--color-muted);
 }
 
 .sort {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
+}
+
+.sort label {
+  white-space: nowrap;
 }
 
 .sort select {
@@ -21,15 +64,88 @@
   font: inherit;
 }
 
-/* mobile: sentence above the select */
-@media (max-width: 600px) {
-  .toolbar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  color: var(--color-primary);
+}
+
+.chip button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.clearAll {
+  border: none;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Space above the pagination (the component comes from @furniro/ui) */
 .pagination {
   margin-top: 48px;
+}
+
+/* mobile and tablet: «Filtros» and the select in one row, the sentence below */
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .filterButton {
+    flex-shrink: 0;
+  }
+
+  .divider {
+    display: none;
+  }
+
+  .sort {
+    flex: 1;
+  }
+
+  .sort label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sort select {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .toolbar p {
+    order: 1;
+    width: 100%;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .chips {
+    margin-bottom: 24px;
+  }
 }

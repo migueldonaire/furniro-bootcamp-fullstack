@@ -27,6 +27,13 @@ export type UsualAddress = {
   country: string;
 };
 
+type MyOrder = {
+  id: string;
+  orderDate: Date;
+  status: "PENDING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+  total: number;
+};
+
 export type CreatedOrder = {
   id: string;
   status: "PENDING";
@@ -124,6 +131,24 @@ export class OrdersService {
       shippingCost: Number(order.shippingCost),
       total: Number(order.total),
     };
+  }
+
+  async findMine(userId: string): Promise<MyOrder[]> {
+    const result = await this.pool.query<Omit<MyOrder, "total"> & { total: string }>(
+      `SELECT o.id,
+              o.order_date AS "orderDate",
+              o.status,
+              ROUND(COALESCE(SUM(ol.unit_price * ol.quantity * (1 + ol.tax_rate / 100)), 0)
+                    + o.shipping_cost, 2) AS total
+         FROM orders o
+         LEFT JOIN order_lines ol ON ol.order_id = o.id
+        WHERE o.user_id = $1
+        GROUP BY o.id
+        ORDER BY o.order_date DESC, o.id DESC`,
+      [userId],
+    );
+
+    return result.rows.map((order) => ({ ...order, total: Number(order.total) }));
   }
 
   async createOrder(userId: string, order: CreateOrderDto): Promise<CreatedOrder> {

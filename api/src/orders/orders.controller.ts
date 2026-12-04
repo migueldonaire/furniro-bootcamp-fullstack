@@ -43,6 +43,16 @@ export class OrdersController {
     return { shippingCost: Number(process.env.SHIPPING_COST) };
   }
 
+  @Get("mine")
+  @UseGuards(AuthGuard)
+  getMine(@Req() request: Request) {
+    if (!request.user) {
+      throw new UnauthorizedException("No has iniciado sesión");
+    }
+
+    return this.ordersService.findMine(request.user.id);
+  }
+
   @Get("mine/:id")
   @UseGuards(AuthGuard)
   getMyOrder(@Req() request: Request, @Param("id", ParseUUIDPipe) orderId: string) {
