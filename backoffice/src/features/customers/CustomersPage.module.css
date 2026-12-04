@@ -1,25 +1,8 @@
-/* Mobile first: on phones every account is a card; from 768px it is a table */
+@import "../../styles/breakpoints.css";
 
-.customers {
-  padding: 16px;
-  color: #1f2937;
-}
-
-.header {
-  margin-bottom: 16px;
-}
-
-.title {
-  margin: 0 0 4px;
-  font-size: 24px;
-  color: #111827;
-}
-
-.subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: #6b7280;
-}
+/* Only what is special about Customers. Title, search, table and badges: components/Table */
+/* Mobile first: on phones every account is a card; from --tablet it is a table */
+/* No container of its own: the margins and the width come from <main>, like Products */
 
 .filters {
   display: flex;
@@ -28,107 +11,33 @@
   margin-bottom: 16px;
 }
 
-.search,
 .statusFilter {
   padding: 10px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   font: inherit;
   font-size: 14px;
-  background-color: #ffffff;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: #4b5563;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.searchInput {
-  width: 100%;
-  min-width: 0;
-  border: none;
-  outline: none;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  background-color: var(--color-bg);
 }
 
 .feedback {
   padding: 24px 16px;
   text-align: center;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
 .feedbackError {
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
-.tableWrapper {
-  overflow-x: auto;
-}
-
-.table {
-  display: block;
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 14px;
-}
-
-/* Hidden on mobile but still read by screen readers */
-.tableHead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.tableHeader {
-  padding: 14px 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  background-color: #f9f3eb;
-}
-
-.tableBody {
-  display: block;
-}
-
-.tableRow {
-  display: grid;
+.customerRow {
   grid-template-columns: 1fr auto;
   grid-template-areas:
     "customer status"
     "email email"
-    "phone role";
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
+    "phone role"
+    "orders spent";
 }
 
 .cellCustomer {
@@ -158,6 +67,22 @@
   justify-self: end;
 }
 
+.cellOrders {
+  grid-area: orders;
+}
+
+.cellSpent {
+  grid-area: spent;
+  justify-self: end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobileLabel {
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
 .avatar {
   display: flex;
   flex-shrink: 0;
@@ -168,8 +93,8 @@
   border-radius: 50%;
   font-size: 13px;
   font-weight: 600;
-  color: #4b5563;
-  background-color: #f3f4f6;
+  color: var(--color-text-soft);
+  background-color: var(--color-gray-bg);
 }
 
 .customerText {
@@ -178,50 +103,35 @@
 
 .customerName {
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.customerName:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 .joined,
 .cellEmail,
 .cellPhone,
-.cellRole {
+.cellRole,
+.cellOrders {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
-.badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--color-text-soft);
 }
 
-.badgeActive {
-  background-color: #e6f6ec;
-  color: #166534;
-}
-
-.badgePending {
-  background-color: #fdf6e7;
-  color: #8a6a1f;
-}
-
-.badgeInactive {
-  background-color: #fde8e8;
-  color: #b91c1c;
-}
-
-@media (min-width: 768px) {
-  .customers {
-    padding: 24px;
-  }
-
-  .title {
-    font-size: 28px;
-  }
-
+@media (--tablet) {
   .filters {
     flex-direction: row;
   }
@@ -230,57 +140,28 @@
     flex: 1;
   }
 
-  /* From here on it behaves like a normal table */
-  .table {
-    display: table;
-  }
-
-  .tableHead {
-    display: table-header-group;
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-
-  .tableBody {
-    display: table-row-group;
-  }
-
-  .tableRow {
-    display: table-row;
-    border: none;
-  }
-
-  .tableCell {
-    display: table-cell;
-    padding: 14px 12px;
-    vertical-align: middle;
-    border-bottom: 1px solid #f0f0f0;
-  }
-
   .cellCustomer {
     display: table-cell;
-  }
-
-  .cellCustomer > * {
     vertical-align: middle;
   }
 
   .avatar {
     display: inline-flex;
     margin-right: 12px;
+    vertical-align: middle;
   }
 
   .customerText {
     display: inline-block;
+    vertical-align: middle;
   }
-}
 
-@media (min-width: 1024px) {
-  .customers {
-    max-width: 1120px;
-    margin: 0 auto;
+  .mobileLabel {
+    display: none;
+  }
+
+  .footer {
+    flex-direction: row;
+    justify-content: space-between;
   }
 }

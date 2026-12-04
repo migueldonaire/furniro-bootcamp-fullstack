@@ -12,7 +12,8 @@ import boxIcon from "../../assets/icons/box.svg";
 import styles from "./LoginPage.module.css";
 
 const loginSchema = z.object({
-  email: z.email("El email no tiene un formato válido"),
+  // First removes the spaces around the email, then checks it
+  email: z.string().trim().pipe(z.email("El email no tiene un formato válido")),
   password: z.string().min(1, "La contraseña es obligatoria"),
 });
 

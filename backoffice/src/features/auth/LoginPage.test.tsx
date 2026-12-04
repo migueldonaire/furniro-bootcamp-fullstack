@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { LoginPage } from "./LoginPage";
-import { useLazyGetMeQuery, useLoginMutation } from "./authApi";
+import { useGetMeQuery, useLazyGetMeQuery, useLoginMutation } from "./authApi";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { Route, Routes } from "react-router";
+import { ProtectedRoute } from "./ProtectedRoute";
 
 vi.mock("./authApi", () => ({
   useLoginMutation: vi.fn(),
   useLazyGetMeQuery: vi.fn(),
+  useGetMeQuery: vi.fn(),
 }));
 
 const mockLogin = vi.fn();
@@ -88,5 +90,38 @@ describe("Iniciar sesión en el backoffice", () => {
     fillAndSubmit();
     expect(await screen.findByText("Demasiados intentos. Espera un minuto")).toBeInTheDocument();
     expect(mockGetMe).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: After login goes back to the page it came from", async () => {
+    // Given: nobody has logged in, and Luis (ADMIN) will log in correctly
+    const luis = { id: "a1", name: "Luis", role: "ADMIN" };
+    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockGetMe.mockReturnValue(resolved(luis));
+    // ProtectedRoute asks /auth/me only when there is a token
+    vi.mocked(useGetMeQuery).mockImplementation(
+      (_arg, options) =>
+        (options?.skip
+          ? { isLoading: false, isError: false }
+          : { data: luis, isLoading: false, isError: false }) as unknown as ReturnType<
+          typeof useGetMeQuery
+        >,
+    );
+
+    // When: he opens the orders page, is sent to the login and logs in
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/products" element={<p>Listado de productos</p>} />
+        <Route element={<ProtectedRoute role="ADMIN" />}>
+          <Route path="/orders" element={<p>Listado de pedidos</p>} />
+        </Route>
+      </Routes>,
+      "/orders",
+    );
+    fillAndSubmit();
+
+    // Then: he goes back to the orders page, not to the products page
+    expect(await screen.findByText("Listado de pedidos")).toBeInTheDocument();
+    expect(screen.queryByText("Listado de productos")).not.toBeInTheDocument();
   });
 });

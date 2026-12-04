@@ -1,71 +1,33 @@
-/* Mobile first: on phones every order is a card; from 768px it is a table */
+@import "../../styles/breakpoints.css";
 
-.orders {
-  padding: 16px;
-  color: #1f2937;
-}
+/* Only what is special about Orders. Title, search, table and badges: components/Table */
+/* Mobile first: on phones every order is a card; from --tablet it is a table */
+/* No container of its own: the margins and the width come from <main>, like Products */
 
-.header,
 .filters {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.header {
-  margin-bottom: 16px;
-}
-
-.title {
-  margin: 0 0 4px;
-  font-size: 24px;
-  color: #111827;
-}
-
-.subtitle {
-  margin: 0;
-}
-
-.subtitle,
 .customerEmail,
 .time,
 .productsCount,
 .feedback,
 .footer {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--color-text-soft);
 }
 
-.search,
+/* Date box: looks like the search box */
 .dates {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   font-size: 14px;
-}
-
-.icon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: #4b5563;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.searchInput,
-.dateInput {
-  width: 100%;
-  min-width: 0;
-  border: none;
-  outline: none;
-  font: inherit;
-  color: inherit;
-  background: transparent;
 }
 
 .dateInput {
@@ -90,12 +52,12 @@
   gap: 8px;
   padding: 8px 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #1f2937;
-  background-color: #f3f4f6;
+  color: var(--color-text-strong);
+  background-color: var(--color-gray-bg);
   cursor: pointer;
 }
 
@@ -103,84 +65,46 @@
   opacity: 0.85;
 }
 
+/* Each tab has the same background as its badge */
 .tabPending {
-  background-color: #fdf6e7;
+  background-color: var(--color-warning-bg);
 }
 .tabShipped {
-  background-color: #f3effe;
+  background-color: var(--color-info-bg);
 }
 .tabDelivered {
-  background-color: #eaf8ef;
+  background-color: var(--color-success-bg);
 }
 .tabCancelled {
-  background-color: #fdeeee;
+  background-color: var(--color-danger-bg);
 }
 
 .tabActive {
-  background-color: #8a6a1f;
-  color: #ffffff;
+  background-color: var(--color-primary-dark);
+  color: var(--color-bg);
 }
 
 .tabCount {
   min-width: 22px;
   padding: 2px 6px;
   border-radius: 6px;
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: var(--color-bg);
   font-size: 12px;
   text-align: center;
 }
 
 .tabActive .tabCount {
-  background-color: #ffffff;
-  color: #1f2937;
+  color: var(--color-text-strong);
 }
 
-.tableWrapper {
-  overflow-x: auto;
-}
-
-.table {
-  display: block;
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 14px;
-}
-
-/* Hidden on mobile but still read by screen readers */
-.tableHead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.tableHeader {
-  padding: 14px 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  background-color: #f9f3eb;
-}
-
-.tableBody {
-  display: block;
-}
-
-.tableRow {
-  display: grid;
+/* The order card on mobile (display: grid and the border come from table.row) */
+.orderRow {
   grid-template-columns: 1fr auto;
   grid-template-areas:
     "id status"
     "customer total"
     "products products"
     "date actions";
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
 }
 
 .cellId {
@@ -192,7 +116,11 @@
 }
 .cellDate {
   grid-area: date;
-  display: flex; /* date and time on one line in the card */
+}
+/* The flex goes inside the cell: on the td it would break the table from --tablet */
+.dateTime {
+  display: flex;
+  align-items: baseline;
   gap: 6px;
 }
 .cellProducts {
@@ -206,12 +134,16 @@
   grid-area: status;
   justify-self: end;
 }
+.cellActions {
+  grid-area: actions;
+  justify-self: end; /* the button on the right of the date */
+}
 
 .cellId,
 .cellTotal,
 .customerName {
   font-weight: 600;
-  color: #111827;
+  color: var(--color-text-strong);
   white-space: nowrap;
 }
 
@@ -241,7 +173,7 @@
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
 }
 
@@ -249,36 +181,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f3f4f6;
+  background-color: var(--color-gray-bg);
   font-size: 14px;
   font-weight: 600;
-  color: #4b5563;
+  color: var(--color-text-soft);
 }
 
-.badge {
+.detailsButton {
   display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--color-text-strong);
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.badgePending {
-  background-color: #fdf6e7;
-  color: #8a6a1f;
-}
-.badgeShipped {
-  background-color: #e0efff;
-  color: #1d4ed8;
-}
-.badgeDelivered {
-  background-color: #e6f6ec;
-  color: #166534;
-}
-.badgeCancelled {
-  background-color: #fde8e8;
-  color: #b91c1c;
+.detailsButton:hover {
+  background-color: var(--color-table-head);
 }
 
 .feedback {
@@ -287,7 +208,7 @@
 }
 
 .feedbackError {
-  color: #b91c1c;
+  color: var(--color-danger);
 }
 
 .footer {
@@ -298,45 +219,13 @@
   margin-top: 16px;
 }
 
-@media (min-width: 768px) {
-  .orders {
-    padding: 24px;
-  }
-  .title {
-    font-size: 28px;
-  }
+@media (--tablet) {
   .filters {
     flex-direction: row;
   }
   .search {
     flex: 1;
   }
-
-  /* From here on it behaves like a normal table */
-  .table {
-    display: table;
-  }
-  .tableHead {
-    display: table-header-group;
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-  .tableBody {
-    display: table-row-group;
-  }
-  .tableRow {
-    display: table-row;
-    border: none;
-  }
-  .tableCell {
-    display: table-cell;
-    padding: 16px 12px;
-    border-bottom: 1px solid #f0f0f0;
-  }
-
   .footer {
     flex-direction: row;
     justify-content: space-between;
@@ -353,43 +242,10 @@
 }
 
 /* Title on the left, search and dates on the right (like the design) */
-@media (min-width: 1024px) {
-  .orders {
-    max-width: 1120px;
-    margin: 0 auto;
-  }
-  .header {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 24px;
-  }
-  .search {
-    width: 300px;
-  }
+@media (--desktop) {
   .products {
     flex-direction: row;
     align-items: center;
     gap: 12px;
   }
-}
-
-.cellActions {
-  grid-area: actions;
-  justify-self: end; /* the button on the right of the date */
-}
-
-.detailsButton {
-  display: inline-block;
-  padding: 8px 16px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #1f2937;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.detailsButton:hover {
-  background-color: #f9f3eb;
 }

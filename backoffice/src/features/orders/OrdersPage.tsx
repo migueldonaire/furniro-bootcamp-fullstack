@@ -2,16 +2,13 @@ import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { ORDERS_PAGE_LIMIT } from "../../app/app";
 import { Pagination } from "@furniro/ui";
+import table from "../../components/Table/Table.module.css";
+import { formatDate, formatTime } from "../../lib/dates";
 import { formatEuro } from "../../lib/money";
+import { plural } from "../../lib/text";
+import { ORDER_STATUSES, ORDER_STATUS_BADGES, ORDER_STATUS_LABELS } from "./orderStatus";
 import { type OrderStatus, useGetAdminOrderCountsQuery, useGetAdminOrdersQuery } from "./ordersApi";
 import styles from "./OrdersPage.module.css";
-
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: "Pendiente",
-  SHIPPED: "Enviado",
-  DELIVERED: "Entregado",
-  CANCELLED: "Cancelado",
-};
 
 const STATUS_TAB_CLASSES: Record<OrderStatus, string> = {
   PENDING: styles.tabPending,
@@ -20,24 +17,8 @@ const STATUS_TAB_CLASSES: Record<OrderStatus, string> = {
   CANCELLED: styles.tabCancelled,
 };
 
-const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  PENDING: styles.badgePending,
-  SHIPPED: styles.badgeShipped,
-  DELIVERED: styles.badgeDelivered,
-  CANCELLED: styles.badgeCancelled,
-};
-
-const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
 const COLUMNS = ["Pedido", "Cliente", "Fecha", "Productos", "Total", "Estado", "Acciones"];
 const MAX_THUMBS = 2;
-
-function formatDate(isoDate: string) {
-  return new Date(isoDate).toLocaleDateString("es-ES");
-}
-
-function formatTime(isoDate: string) {
-  return new Date(isoDate).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-}
 
 export function OrdersPage() {
   const [status, setStatus] = useState<OrderStatus | undefined>(undefined);
@@ -103,24 +84,24 @@ export function OrdersPage() {
   const firstShown = (page - 1) * ORDERS_PAGE_LIMIT + 1;
 
   return (
-    <section className={styles.orders}>
-      <div className={styles.header}>
+    <section>
+      <div className={table.pageHeader}>
         <div>
-          <h1 className={styles.title}>Pedidos</h1>
-          <p className={styles.subtitle}>
+          <h1 className={table.title}>Pedidos</h1>
+          <p className={table.subtitle}>
             Gestiona los pedidos de los clientes, revisa los productos y consulta su estado.
           </p>
         </div>
 
         <div className={styles.filters}>
-          <div className={styles.search}>
-            <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+          <div className={`${table.search} ${styles.search}`}>
+            <svg className={table.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-4-4" />
             </svg>
             <input
               type="search"
-              className={styles.searchInput}
+              className={table.searchInput}
               aria-label="Buscar por pedido, cliente o producto"
               placeholder="Buscar pedido, cliente o producto..."
               value={searchTerm}
@@ -129,13 +110,13 @@ export function OrdersPage() {
           </div>
 
           <div className={styles.dates}>
-            <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+            <svg className={table.searchIcon} viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
             <input
               type="date"
-              className={styles.dateInput}
+              className={`${table.searchInput} ${styles.dateInput}`}
               aria-label="Desde"
               value={from}
               max={to || undefined}
@@ -145,7 +126,7 @@ export function OrdersPage() {
             <span aria-hidden="true">-</span>
             <input
               type="date"
-              className={styles.dateInput}
+              className={`${table.searchInput} ${styles.dateInput}`}
               aria-label="Hasta"
               value={to}
               min={from || undefined}
@@ -167,7 +148,7 @@ export function OrdersPage() {
           {allCount !== undefined && <span className={styles.tabCount}>{allCount}</span>}
         </button>
 
-        {STATUSES.map((option) => (
+        {ORDER_STATUSES.map((option) => (
           <button
             key={option}
             type="button"
@@ -177,7 +158,7 @@ export function OrdersPage() {
             aria-pressed={status === option}
             onClick={() => handleStatusChange(option)}
           >
-            {STATUS_LABELS[option]}
+            {ORDER_STATUS_LABELS[option]}
             {counts && <span className={styles.tabCount}>{counts[option]}</span>}
           </button>
         ))}
@@ -204,35 +185,37 @@ export function OrdersPage() {
 
       {orders && orders.length > 0 && (
         <>
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead className={styles.tableHead}>
-                <tr className={styles.tableRow}>
+          <div className={table.tableWrapper}>
+            <table className={table.table}>
+              <thead className={table.tableHead}>
+                <tr className={table.row}>
                   {COLUMNS.map((column) => (
-                    <th key={column} scope="col" className={styles.tableHeader}>
+                    <th key={column} scope="col" className={table.headerCell}>
                       {column}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className={styles.tableBody}>
+              <tbody className={table.tableBody}>
                 {orders.map((order) => (
-                  <tr key={order.id} className={styles.tableRow}>
-                    <td className={`${styles.tableCell} ${styles.cellId}`} title={order.id}>
+                  <tr key={order.id} className={`${table.row} ${styles.orderRow}`}>
+                    <td className={`${table.cell} ${styles.cellId}`} title={order.id}>
                       #{order.id.slice(-6)}
                     </td>
 
-                    <td className={`${styles.tableCell} ${styles.cellCustomer}`}>
+                    <td className={`${table.cell} ${styles.cellCustomer}`}>
                       <div className={styles.customerName}>{order.customerName}</div>
                       <div className={styles.customerEmail}>{order.customerEmail}</div>
                     </td>
 
-                    <td className={`${styles.tableCell} ${styles.cellDate}`}>
-                      <div className={styles.date}>{formatDate(order.orderDate)}</div>
-                      <div className={styles.time}>{formatTime(order.orderDate)}</div>
+                    <td className={`${table.cell} ${styles.cellDate}`}>
+                      <div className={styles.dateTime}>
+                        <span>{formatDate(order.orderDate)}</span>
+                        <span className={styles.time}>{formatTime(order.orderDate)}</span>
+                      </div>
                     </td>
 
-                    <td className={`${styles.tableCell} ${styles.cellProducts}`}>
+                    <td className={`${table.cell} ${styles.cellProducts}`}>
                       <div className={styles.products}>
                         <div className={styles.thumbs}>
                           {order.products
@@ -255,22 +238,21 @@ export function OrdersPage() {
                           )}
                         </div>
                         <span className={styles.productsCount}>
-                          {order.products.length}{" "}
-                          {order.products.length === 1 ? "producto" : "productos"}
+                          {plural(order.products.length, "producto", "productos")}
                         </span>
                       </div>
                     </td>
 
-                    <td className={`${styles.tableCell} ${styles.cellTotal}`}>
+                    <td className={`${table.cell} ${styles.cellTotal}`}>
                       {formatEuro(order.total)}
                     </td>
 
-                    <td className={`${styles.tableCell} ${styles.cellStatus}`}>
-                      <span className={`${styles.badge} ${STATUS_BADGE_CLASSES[order.status]}`}>
-                        {STATUS_LABELS[order.status]}
+                    <td className={`${table.cell} ${styles.cellStatus}`}>
+                      <span className={`${table.badge} ${ORDER_STATUS_BADGES[order.status]}`}>
+                        {ORDER_STATUS_LABELS[order.status]}
                       </span>
                     </td>
-                    <td className={`${styles.tableCell} ${styles.cellActions}`}>
+                    <td className={`${table.cell} ${styles.cellActions}`}>
                       <Link to={`/orders/${order.id}`} className={styles.detailsButton}>
                         Ver detalles
                       </Link>
@@ -283,8 +265,8 @@ export function OrdersPage() {
 
           <div className={styles.footer}>
             <span>
-              Mostrando {firstShown}–{firstShown + orders.length - 1} de {total}{" "}
-              {total === 1 ? "pedido" : "pedidos"}
+              Mostrando {firstShown}–{firstShown + orders.length - 1} de{" "}
+              {plural(total, "pedido", "pedidos")}
             </span>
 
             <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
