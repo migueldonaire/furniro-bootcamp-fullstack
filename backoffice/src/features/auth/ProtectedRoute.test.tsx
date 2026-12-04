@@ -32,7 +32,7 @@ describe("Iniciar sesión en el backoffice", () => {
     } as unknown as GetMeResult);
   });
 
-  it("Escenario: Sin sesión", () => {
+  it("Scenario: Without session", () => {
     renderWithProviders(protectedProducts(), "/products");
     expect(screen.getByText("Página de login")).toBeInTheDocument();
     expect(screen.queryByText("Listado de productos")).not.toBeInTheDocument();
