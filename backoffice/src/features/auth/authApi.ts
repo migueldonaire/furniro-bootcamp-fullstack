@@ -8,12 +8,13 @@ export type User = {
   role: "CUSTOMER" | "ADMIN";
 };
 
+export type LoginRequest = { email: string; password: string; captchaToken: string };
 export type LoginResponse = { accessToken: string };
 
 const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getMe: builder.query<User, void>({ query: () => "/auth/me" }),
-    login: builder.mutation<LoginResponse, { email: string; password: string }>({
+    login: builder.mutation<LoginResponse, LoginRequest>({
       query: (credentials) => ({
         url: "/auth/login",
         method: "POST",
