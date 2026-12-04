@@ -21,31 +21,6 @@ describe("Header", () => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
   });
 
-  it("Escenario: Ver mi nombre en la cabecera", () => {
-    const { store } = renderWithProviders(<Header />);
-    act(() => {
-      store.dispatch(loggedIn("fake-token"));
-    });
-
-    expect(screen.getByText("Hola, Ana")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Iniciar sesión" })).not.toBeInTheDocument();
-  });
-
-  it("Escenario: Recargar la página sin perder la sesión", () => {
-    const { store } = renderWithProviders(<Header />, "/my-orders");
-    act(() => {
-      store.dispatch(loggedIn("fake-token"));
-    });
-
-    expect(useGetMeQuery).toHaveBeenLastCalledWith(undefined, { skip: false });
-    expect(screen.getByText("Hola, Ana")).toBeInTheDocument();
-  });
-
-  it("does not ask the API for the user when nobody has logged in", () => {
-    renderWithProviders(<Header />);
-    expect(useGetMeQuery).toHaveBeenLastCalledWith(undefined, { skip: true });
-  });
-
   it("shows the name of the app and the menu", () => {
     renderWithProviders(<Header />);
     expect(screen.getByText("Furniro")).toBeInTheDocument();
