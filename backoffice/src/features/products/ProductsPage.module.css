@@ -42,7 +42,8 @@
   grid-template-columns: auto 1fr auto;
   grid-template-areas:
     "img name name"
-    "price stock status";
+    "price stock status"
+    ". . actions";
 }
 
 .productRow img {
@@ -75,6 +76,27 @@
 /* The category does not fit in the mobile card */
 .cellCategory {
   display: none;
+}
+
+.cellActions {
+  grid-area: actions;
+  justify-self: end;
+}
+
+/* Square button with the pencil, like in the mockup */
+.editButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background-color: var(--color-gray-bg);
+  color: var(--color-text-strong);
+}
+
+.editButton:hover {
+  background-color: var(--color-table-head);
 }
 
 @media (--tablet) {
