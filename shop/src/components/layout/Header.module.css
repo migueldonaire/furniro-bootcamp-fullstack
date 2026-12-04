@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px;
+  padding: 12px;
   background: var(--color-bg);
 }
 
@@ -67,19 +67,19 @@
 /* Escritorio: aparece el menú en el centro */
 @media (--desktop) {
   .header {
-    height: 100px;
+    height: 80px;
     padding: 0 100px 0 54px;
   }
 
   .logo {
-    font-size: 34px;
+    font-size: 30px;
   }
 
   .logo img {
-    width: 50px;
+    width: 44px;
   }
   .icons img {
-    width: 28px;
+    width: 24px;
   }
   .menu {
     display: flex;
