@@ -166,7 +166,11 @@ export function ProductsPage() {
                     )}
                   </td>
                   <td className={`${table.cell} ${styles.cellName}`}>
-                    <strong>{product.name}</strong>{" "}
+                    <strong>
+                      <Link to={`/products/${product.id}/edit`} className={styles.nameLink}>
+                        {product.name}
+                      </Link>
+                    </strong>{" "}
                     <p>
                       <small>SKU: {product.sku}</small>
                     </p>

@@ -20,6 +20,21 @@ export type NewProduct = {
   taxRate?: number;
 };
 
+// A product as GET /admin/products/:id returns it, to fill the edit form
+export type AdminProductDetail = {
+  id: string;
+  name: string;
+  sku: string;
+  basePrice: string; // pg returns NUMERIC as text
+  stock: number;
+  status: ProductStatus;
+  categoryId: string;
+  taxRate: string;
+};
+
+// PATCH /admin/products/:id: the id goes in the URL and only the fields that change in the body
+export type ProductChanges = { id: string } & Partial<NewProduct>;
+
 export type Pagination = {
   page: number;
   limit: number;
@@ -68,7 +83,24 @@ const productsApi = api.injectEndpoints({
       query: (newProduct) => ({ url: "/admin/products", method: "POST", body: newProduct }),
       invalidatesTags: ["Product"],
     }),
+    getAdminProduct: builder.query<AdminProductDetail, string>({
+      query: (id) => `/admin/products/${id}`,
+      providesTags: ["Product"],
+    }),
+    updateAdminProduct: builder.mutation<void, ProductChanges>({
+      query: ({ id, ...changes }) => ({
+        url: `/admin/products/${id}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      invalidatesTags: ["Product"],
+    }),
   }),
 });
 
-export const { useGetAdminProductsQuery, useCreateAdminProductMutation } = productsApi;
+export const {
+  useGetAdminProductsQuery,
+  useCreateAdminProductMutation,
+  useGetAdminProductQuery,
+  useUpdateAdminProductMutation,
+} = productsApi;

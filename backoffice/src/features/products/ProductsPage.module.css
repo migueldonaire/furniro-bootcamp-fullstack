@@ -60,6 +60,16 @@
   grid-area: name;
 }
 
+/* The name is a link to edit the product: same color as the text, underlined on hover */
+.nameLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+}
+
 .cellPrice {
   grid-area: price;
 }
