@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
+import { ORDER_TOTAL_SQL } from "./order-total";
 
 const lauraRow = {
   id: "f0000000-0000-4000-8000-000000000012",
@@ -66,6 +67,18 @@ describe("AdminOrdersService", () => {
     expect(fakePool.query).toHaveBeenNthCalledWith(
       2,
       expect.not.stringContaining("WHERE o."),
+      [20, 0],
+    );
+  });
+
+  it("calculates each total with the shared order total rule", async () => {
+    mockPaginatedQuery([]);
+
+    await service.findAll();
+
+    expect(fakePool.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(`${ORDER_TOTAL_SQL} AS total`),
       [20, 0],
     );
   });
@@ -266,6 +279,7 @@ describe("AdminOrdersService", () => {
       province: "Madrid",
       postal_code: "28001",
       country: "ES",
+      total: "250.00", // 2 x 121 + 8, calculated by the database with ORDER_TOTAL_SQL
     };
 
     const chairLineRow = {
@@ -314,6 +328,9 @@ describe("AdminOrdersService", () => {
         ],
         total: 250,
       });
+      expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining(ORDER_TOTAL_SQL), [
+        id,
+      ]);
     });
 
     it("uses the price saved in the line, not the current product price", async () => {
