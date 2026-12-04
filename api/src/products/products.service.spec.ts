@@ -17,6 +17,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00", // pg sends NUMERIC values as text
       tax_rate: "21.00",
+      stock: 10,
       url: `https://example.com/product-${i + 1}.jpg`,
     }));
     fakePool.query.mockResolvedValue({ rows });
@@ -33,6 +34,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       basePrice: 100, // a number, not "100.00": the web does the maths with it
       taxRate: 21,
+      stock: 10,
     });
 
     // And the query asks only for active products and only the main image
@@ -49,6 +51,7 @@ describe("Catalog (API)", () => {
       description: "Test product without images",
       base_price: "50.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     };
     fakePool.query.mockResolvedValue({ rows: [row] });
@@ -70,6 +73,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     }));
     fakePool.query.mockResolvedValue({ rows });
@@ -96,8 +100,23 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     }));
+
+  it("Scenario: Out-of-stock product in the catalog", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ ...makeRows(1)[0], name: "Taburete Lolito", stock: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const { products } = await productsService.findAll();
+
+    // Entonces
+    expect(products[0].stock).toBe(0);
+    expect(fakePool.query.mock.calls[0][0]).toContain("p.stock");
+  });
 
   const priceWithVat = "p.base_price * (1 + p.tax_rate / 100)";
 
