@@ -368,9 +368,7 @@ describe("AdminProductsService", () => {
       const product = await service.deactivate(NORA_ID);
 
       // Entonces: se pone su estado a INACTIVE (la tienda solo enseña los ACTIVE)
-      expect(query).toHaveBeenCalledWith(expect.stringContaining("status = 'INACTIVE'"), [
-        NORA_ID,
-      ]);
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("status = 'INACTIVE'"), [NORA_ID]);
       expect(product.status).toBe("INACTIVE");
     });
 
