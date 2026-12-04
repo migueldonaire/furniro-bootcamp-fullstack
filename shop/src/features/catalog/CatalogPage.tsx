@@ -104,6 +104,7 @@ export function CatalogPage() {
             {data?.products.map((product) => (
               <ProductCard
                 key={product.id}
+                id={product.id}
                 imgURL={product.imgURL}
                 title={product.title}
                 description={product.description}

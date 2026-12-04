@@ -24,3 +24,15 @@ export type Category = {
   id: string;
   name: string;
 };
+
+export type ProductDetail = {
+  id: string;
+  title: string;
+  description: string;
+  sku: string;
+  categoryName: string;
+  basePrice: number;
+  taxRate: number;
+  stock: number;
+  images: string[];
+};
