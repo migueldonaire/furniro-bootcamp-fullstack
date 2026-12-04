@@ -43,6 +43,6 @@ test.describe("FUR-43 · Mis pedidos", () => {
     await page.goto("/my-orders");
 
     await expect(page).toHaveURL("/login");
-    await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Inicia sesión en tu cuenta" })).toBeVisible();
   });
 });
