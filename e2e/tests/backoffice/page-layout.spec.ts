@@ -1,13 +1,13 @@
 import { LUIS, expect, logInToBackoffice, test } from "../fixtures";
 
 // The list pages use the common container of the layout (like Products, FUR-122)
-test.describe("Listados con el mismo diseño", () => {
+test.describe("Lists with the same design", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Pedidos empieza en el mismo sitio que Productos", async ({ page }) => {
+  test("Orders starts in the same place as Products", async ({ page }) => {
     // Dado el título de Productos
     await page.goto("/products");
     const productsTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
@@ -21,7 +21,7 @@ test.describe("Listados con el mismo diseño", () => {
     expect(ordersTitle?.y).toBe(productsTitle?.y);
   });
 
-  test("Clientes empieza en el mismo sitio que Productos", async ({ page }) => {
+  test("Customers starts in the same place as Products", async ({ page }) => {
     // Dado el título de Productos
     await page.goto("/products");
     const productsTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
@@ -35,7 +35,7 @@ test.describe("Listados con el mismo diseño", () => {
     expect(customersTitle?.y).toBe(productsTitle?.y);
   });
 
-  test("La fecha de un pedido está alineada con el resto de la fila", async ({ page }) => {
+  test("The date of an order is aligned with the rest of the row", async ({ page }) => {
     // Cuando Luis abre Pedidos
     await page.goto("/orders");
     const cells = page.getByRole("row").nth(1).getByRole("cell");
