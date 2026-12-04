@@ -1,5 +1,12 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { LUIS, SEED_USERS_KEY, expect, logInToBackoffice, test } from "../fixtures";
+import {
+  E2E_CAPTCHA_TOKEN,
+  LUIS,
+  SEED_USERS_KEY,
+  expect,
+  logInToBackoffice,
+  test,
+} from "../fixtures";
 
 const API_URL = "http://localhost:3000/api/v1";
 
@@ -14,7 +21,7 @@ const CUSHION_CORAL_ID = "d0000000-0000-4000-8000-000000000025";
 // So the test has its own pending order and does not change the orders of the seed.
 async function createPendingOrder(request: APIRequestContext): Promise<string> {
   const login = await request.post(`${API_URL}/auth/login`, {
-    data: { email: SARA.email, password: SEED_USERS_KEY },
+    data: { email: SARA.email, password: SEED_USERS_KEY, captchaToken: E2E_CAPTCHA_TOKEN },
   });
   expect(login.ok()).toBe(true);
   const { accessToken } = (await login.json()) as { accessToken: string };

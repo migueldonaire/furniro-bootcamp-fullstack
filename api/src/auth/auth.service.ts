@@ -26,7 +26,13 @@ export class AuthService {
     private readonly recaptchaService: RecaptchaService,
   ) {}
 
-  async login(email: string, password: string) {
+  async login(email: string, password: string, captchaToken: string) {
+    // First the CAPTCHA: a robot must not even get to try the password
+    const human = await this.recaptchaService.verify(captchaToken);
+    if (!human) {
+      throw new BadRequestException("Confirma que no eres un robot");
+    }
+
     const user: UserWithPassword | undefined = await this.usersService.findByEmail(email);
     const passwordOk = user ? await verify(user.passwordHash, password) : false;
     if (!user || !passwordOk) {

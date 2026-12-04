@@ -1,17 +1,33 @@
-import { vi, describe, it, expect, afterEach } from "vitest";
-import { useGetAdminProductsQuery } from "./productsApi";
+import { vi, describe, it, expect, afterEach, beforeEach } from "vitest";
+import {
+  useDeactivateAdminProductMutation,
+  useGetAdminProductsQuery,
+  useUpdateAdminProductMutation,
+} from "./productsApi";
 import { ProductsPage } from "./ProductsPage";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-// Usa el productsApi real (tipos, productCategories...) y solo cambia el hook por uno falso
+// Usa el productsApi real (tipos, productCategories...) y solo cambia los hooks por unos falsos
 vi.mock("./productsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./productsApi")>()),
   useGetAdminProductsQuery: vi.fn(),
+  useDeactivateAdminProductMutation: vi.fn(),
+  useUpdateAdminProductMutation: vi.fn(),
 }));
 
+// Las funciones que envían el DELETE (desactivar) y el PATCH (activar)
+const deactivateProduct = vi.fn();
+const updateProduct = vi.fn();
+
 describe("ProductsPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useDeactivateAdminProductMutation).mockReturnValue([deactivateProduct] as never);
+    vi.mocked(useUpdateAdminProductMutation).mockReturnValue([updateProduct] as never);
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -213,5 +229,69 @@ describe("ProductsPage", () => {
     expect(vi.mocked(useGetAdminProductsQuery)).toHaveBeenLastCalledWith(
       expect.objectContaining({ page: 2 }),
     );
+  });
+
+  describe("activate or deactivate", () => {
+    // La «Silla Nora» (activa) y la «Lámpara Syltherine» (desactivada) del seed
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+    const LAMP_ID = "d0000000-0000-4000-8000-000000000009";
+
+    beforeEach(() => {
+      vi.mocked(useGetAdminProductsQuery).mockReturnValue({
+        currentData: {
+          data: [
+            {
+              id: NORA_ID,
+              name: "Silla Nora",
+              sku: "FUR-SIL-001",
+              basePrice: "100.00",
+              stock: 5,
+              status: "ACTIVE",
+              categoryName: "Sillas",
+              imageUrl: null,
+            },
+            {
+              id: LAMP_ID,
+              name: "Lámpara Syltherine",
+              sku: "FUR-LAM-009",
+              basePrice: "50.00",
+              stock: 3,
+              status: "INACTIVE",
+              categoryName: "Lámparas",
+              imageUrl: null,
+            },
+          ],
+          pagination: { page: 1, limit: 6, total: 2 },
+        },
+        isFetching: false,
+        isError: false,
+      } as never);
+    });
+
+    it("Scenario: deactivate the «Silla Nora»", async () => {
+      // Dado: Luis está en el listado y la «Silla Nora» está activa
+      const user = userEvent.setup();
+      renderWithProviders(<ProductsPage />);
+
+      // Cuando: Luis pulsa «Desactivar» en la «Silla Nora»
+      await user.click(screen.getByRole("button", { name: "Desactivar Silla Nora" }));
+
+      // Entonces: se envía el DELETE de la «Silla Nora» (y no se toca la lámpara)
+      expect(deactivateProduct).toHaveBeenCalledWith(NORA_ID);
+      expect(updateProduct).not.toHaveBeenCalled();
+    });
+
+    it("Scenario: reactivate the «Lámpara Syltherine»", async () => {
+      // Dado: la «Lámpara Syltherine» está desactivada
+      const user = userEvent.setup();
+      renderWithProviders(<ProductsPage />);
+
+      // Cuando: Luis pulsa «Activar» en la lámpara
+      await user.click(screen.getByRole("button", { name: "Activar Lámpara Syltherine" }));
+
+      // Entonces: se envía el PATCH de la lámpara con { status: "ACTIVE" }
+      expect(updateProduct).toHaveBeenCalledWith({ id: LAMP_ID, status: "ACTIVE" });
+      expect(deactivateProduct).not.toHaveBeenCalled();
+    });
   });
 });

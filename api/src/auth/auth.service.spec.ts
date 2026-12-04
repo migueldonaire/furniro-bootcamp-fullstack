@@ -46,30 +46,48 @@ describe("Iniciar sesión en la tienda", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     fakeJwtService.sign.mockReturnValue("fake-token");
+    fakeRecaptchaService.verify.mockResolvedValue(true); // Google says "human" by default
   });
 
-  it("Escenario: Login correcto", async () => {
+  it("Escenario: Login con el CAPTCHA marcado", async () => {
+    // Dado: Ana existe y Google da por bueno el CAPTCHA
     fakeUsersService.findByEmail.mockResolvedValue(fakeUser());
     jest.mocked(verify).mockResolvedValue(true);
 
-    const result = await authService.login("ana@mail.com", "Secreta123");
+    // Cuando: inicia sesión con su token del CAPTCHA
+    const result = await authService.login("ana@mail.com", "Secreta123", "browser-token");
 
+    // Entonces: entra (recibe su token) y se ha preguntado a Google por el CAPTCHA
     expect(result).toEqual({ accessToken: "fake-token" });
     expect(fakeJwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: "u1" }));
+    expect(fakeRecaptchaService.verify).toHaveBeenCalledWith("browser-token");
+  });
+
+  it("Escenario: Saltarse la web y llamar a la API con un captchaToken falso", async () => {
+    // Dado: Google dice que el token del CAPTCHA no es válido
+    fakeRecaptchaService.verify.mockResolvedValue(false);
+
+    // Cuando: alguien llama a POST /auth/login con ese token
+    const promise = authService.login("ana@mail.com", "Secreta123", "fake-token");
+
+    // Entonces: 400 «Confirma que no eres un robot», sin mirar el usuario ni la contraseña
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Confirma que no eres un robot");
+    expect(fakeUsersService.findByEmail).not.toHaveBeenCalled();
   });
 
   it("Escenario: Contraseña incorrecta o email que no existe", async () => {
     fakeUsersService.findByEmail.mockResolvedValue(fakeUser());
     jest.mocked(verify).mockResolvedValue(false);
 
-    await expect(authService.login("ana@mail.com", "otra")).rejects.toThrow(
+    await expect(authService.login("ana@mail.com", "otra", "browser-token")).rejects.toThrow(
       "Credenciales no válidas",
     );
 
     fakeUsersService.findByEmail.mockResolvedValue(undefined);
-    await expect(authService.login("nadie@mail.com", "Secreta123")).rejects.toThrow(
-      "Credenciales no válidas",
-    );
+    await expect(
+      authService.login("nadie@mail.com", "Secreta123", "browser-token"),
+    ).rejects.toThrow("Credenciales no válidas");
   });
 
   it("Escenario: Cuenta sin activar", async () => {
@@ -78,9 +96,9 @@ describe("Iniciar sesión en la tienda", () => {
     );
     jest.mocked(verify).mockResolvedValue(true);
 
-    await expect(authService.login("diego@mail.com", "Secreta123")).rejects.toThrow(
-      "Confirma tu email antes de entrar",
-    );
+    await expect(
+      authService.login("diego@mail.com", "Secreta123", "browser-token"),
+    ).rejects.toThrow("Confirma tu email antes de entrar");
   });
 
   it("Escenario: Cuenta desactivada", async () => {
@@ -89,7 +107,9 @@ describe("Iniciar sesión en la tienda", () => {
     );
     jest.mocked(verify).mockResolvedValue(true);
 
-    await expect(authService.login("pablo@mail.com", "Secreta123")).rejects.toThrow(
+    await expect(
+      authService.login("pablo@mail.com", "Secreta123", "browser-token"),
+    ).rejects.toThrow(
       "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
     );
   });

@@ -160,6 +160,7 @@ export class AdminProductsService {
               stock = COALESCE($5, stock),
               category_id = COALESCE($6, category_id),
               tax_rate = COALESCE($7, tax_rate),
+              status = COALESCE($8, status),
               updated_at = now()
           WHERE id = $1
           RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
@@ -172,6 +173,7 @@ export class AdminProductsService {
           changes.stock ?? null,
           changes.categoryId ?? null,
           changes.taxRate ?? null,
+          changes.status ?? null,
         ],
       );
       if (result.rows.length === 0) {
@@ -189,5 +191,23 @@ export class AdminProductsService {
       }
       throw error;
     }
+  }
+
+  // Logical delete: the product stays in the database (old order lines point to it),
+  // it only stops being ACTIVE, and the shop only shows ACTIVE products
+  async deactivate(id: string): Promise<CreatedProduct> {
+    const result = await this.pool.query<CreatedProduct>(
+      `
+        UPDATE products
+        SET status = 'INACTIVE', updated_at = now()
+        WHERE id = $1
+        RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+      `,
+      [id],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException("Product not found");
+    }
+    return result.rows[0];
   }
 }

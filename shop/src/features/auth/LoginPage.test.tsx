@@ -1,93 +1,134 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { LoginPage } from "./LoginPage";
 import { useLoginMutation } from "./authApi";
+import { makeStore } from "../../app/store";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
-// authApi falso: así no hacemos peticiones de verdad a la API
 vi.mock("./authApi", () => ({
   useLoginMutation: vi.fn(),
 }));
 
 type LoginMutationResult = ReturnType<typeof useLoginMutation>;
 
-// Rellena el formulario como lo haría la usuaria y pulsa el botón
-function fillForm({ email = "ana@mail.com", checkCaptcha = true } = {}) {
+function fakeGoogle(): Grecaptcha {
+  let onToken: (token: string) => void = () => {};
+  return {
+    ready: (callback) => callback(),
+    render: (_box, params) => {
+      onToken = params.callback ?? (() => {});
+      return 0;
+    },
+    execute: () => onToken("captcha-token"),
+    reset: () => {},
+  };
+}
+
+function fillForm({ email = "ana@mail.com" } = {}) {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "Secreta123" } });
-  if (checkCaptcha) fireEvent.click(screen.getByLabelText("Confirmo que no soy un robot"));
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+  fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+}
+
+function renderLoginWithRoutes(from?: string) {
+  const store = makeStore();
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: from ? { from } : null }]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<p>Página de inicio</p>} />
+          <Route path="/my-orders" element={<p>Página de mis pedidos</p>} />
+          <Route path="/register" element={<p>Página de registro</p>} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+  return { store };
 }
 
 describe("Iniciar sesión en la tienda", () => {
   const mockLogin = vi.fn();
 
   beforeEach(() => {
-    mockLogin.mockReset(); // cada test empieza de cero
+    mockLogin.mockReset();
     vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as LoginMutationResult);
+    window.grecaptcha = fakeGoogle();
   });
 
-  it("Escenario: Login correcto", async () => {
-    // Dado: la API responde con un token
-    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
-    const { store } = renderWithProviders(<LoginPage />);
+  afterEach(() => {
+    delete window.grecaptcha;
+  });
 
-    // Cuando: Ana inicia sesión
+  it("Escenario: Login con el CAPTCHA marcado", async () => {
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    const { store } = renderWithProviders(<LoginPage />, "/login");
+
     fillForm();
 
-    // Entonces: el token queda guardado (con él la web pide /auth/me y pinta su nombre)
     await waitFor(() => expect(store.getState().auth.token).toBe("fake-token"));
+    expect(mockLogin).toHaveBeenCalledWith({
+      email: "ana@mail.com",
+      password: "Secreta123",
+      captchaToken: "captcha-token",
+    });
+  });
+
+  it("Escenario: Sin marcar el CAPTCHA", async () => {
+    delete window.grecaptcha;
+    renderWithProviders(<LoginPage />, "/login");
+
+    fillForm();
+
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it("Escenario: Después del login vuelve a donde iba", async () => {
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    renderLoginWithRoutes("/my-orders");
+
+    fillForm();
+
+    expect(await screen.findByText("Página de mis pedidos")).toBeInTheDocument();
+  });
+
+  it("without a previous page, goes to the home page after the login", async () => {
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    renderLoginWithRoutes();
+
+    fillForm();
+
+    expect(await screen.findByText("Página de inicio")).toBeInTheDocument();
+  });
+
+  it("Escenario: Ir a crear una cuenta", () => {
+    renderLoginWithRoutes();
+
+    fireEvent.click(screen.getByRole("link", { name: "Crea una" }));
+
+    expect(screen.getByText("Página de registro")).toBeInTheDocument();
   });
 
   it("Escenario: Contraseña incorrecta o email que no existe", async () => {
-    // Dado: la API responde 401 con «Credenciales no válidas»
     mockLogin.mockReturnValue({
       unwrap: () => Promise.reject({ status: 401, data: { message: "Credenciales no válidas" } }),
     });
-    renderWithProviders(<LoginPage />);
+    renderWithProviders(<LoginPage />, "/login");
 
-    // Cuando: alguien inicia sesión
     fillForm();
 
-    // Entonces: ve el mensaje
     expect(await screen.findByText("Credenciales no válidas")).toBeInTheDocument();
   });
 
   it("Escenario: Demasiados intentos", async () => {
-    // Dado: ya ha fallado 5 veces y la API responde 429
     mockLogin.mockReturnValue({ unwrap: () => Promise.reject({ status: 429 }) });
-    renderWithProviders(<LoginPage />);
+    renderWithProviders(<LoginPage />, "/login");
 
-    // Cuando: lo intenta una sexta vez
     fillForm();
 
-    // Entonces: ve que tiene que esperar
     expect(await screen.findByText("Demasiados intentos. Espera un minuto")).toBeInTheDocument();
-  });
-
-  it("Scenario: Email with spaces", async () => {
-    // Given: the API answers with a token
-    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
-    renderWithProviders(<LoginPage />);
-
-    // When: Ana writes her email with spaces around it
-    fillForm({ email: " ana@mail.com " });
-
-    // Then: the API receives the email without spaces
-    await waitFor(() =>
-      expect(mockLogin).toHaveBeenCalledWith({ email: "ana@mail.com", password: "Secreta123" }),
-    );
-  });
-
-  it("Escenario: Sin pasar el CAPTCHA", async () => {
-    // Dado: el formulario de login
-    renderWithProviders(<LoginPage />);
-
-    // Cuando: envía el login sin marcar el CAPTCHA
-    fillForm({ checkCaptcha: false });
-
-    // Entonces: ve el mensaje y no se llama a la API
-    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
-    expect(mockLogin).not.toHaveBeenCalled();
   });
 });

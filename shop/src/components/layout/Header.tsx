@@ -18,7 +18,7 @@ export function Header() {
         <NavLink to="/my-orders">Mis pedidos</NavLink>
         {isSignedIn ? (
           <>
-            <span>{user?.name}</span>
+            {user && <span>Hola, {user.name}</span>}
             <button type="button" onClick={signOut}>
               Cerrar sesión
             </button>

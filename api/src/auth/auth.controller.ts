@@ -14,7 +14,7 @@ export class AuthController {
   @Post("login")
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   async login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto.email, loginDto.password);
+    return this.authService.login(loginDto.email, loginDto.password, loginDto.captchaToken);
   }
 
   @Get("me")
