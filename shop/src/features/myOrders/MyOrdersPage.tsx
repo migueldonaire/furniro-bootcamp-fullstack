@@ -1,13 +1,7 @@
+import { Link } from "react-router";
 import { formatEuro } from "../../lib/money";
 import { useGetMyOrdersQuery } from "./myOrdersApi";
-
-const dateFormatter = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium" });
-const statusLabels = {
-  PENDING: "Pendiente",
-  SHIPPED: "Enviado",
-  DELIVERED: "Entregado",
-  CANCELLED: "Cancelado",
-};
+import { orderDateFormatter, orderStatusLabels } from "./orderPresentation";
 
 export function MyOrdersPage() {
   const { currentData: orders, isFetching, isError } = useGetMyOrdersQuery();
@@ -26,6 +20,7 @@ export function MyOrdersPage() {
               <th scope="col">Fecha</th>
               <th scope="col">Estado</th>
               <th scope="col">Total</th>
+              <th scope="col">Detalle</th>
             </tr>
           </thead>
           <tbody>
@@ -33,11 +28,14 @@ export function MyOrdersPage() {
               <tr key={order.id}>
                 <td>
                   <time dateTime={order.orderDate}>
-                    {dateFormatter.format(new Date(order.orderDate))}
+                    {orderDateFormatter.format(new Date(order.orderDate))}
                   </time>
                 </td>
-                <td>{statusLabels[order.status]}</td>
+                <td>{orderStatusLabels[order.status]}</td>
                 <td>{formatEuro(order.total)}</td>
+                <td>
+                  <Link to={`/my-orders/${order.id}`}>Ver detalle</Link>
+                </td>
               </tr>
             ))}
           </tbody>
