@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CUSTOMERS_PAGE_LIMIT } from "../../app/app";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CustomersPage } from "./CustomersPage";
 import { type AdminUser, useGetAdminUsersQuery } from "./customersApi";
@@ -8,9 +9,9 @@ import { type AdminUser, useGetAdminUsersQuery } from "./customersApi";
 vi.mock("./customersApi", () => ({ useGetAdminUsersQuery: vi.fn() }));
 const mockedQuery = vi.mocked(useGetAdminUsersQuery);
 
-function answer(users: AdminUser[]) {
+function answer(users: AdminUser[], total = users.length, totalPages = 1) {
   mockedQuery.mockReturnValue({
-    data: users,
+    data: { items: users, total, page: 1, limit: CUSTOMERS_PAGE_LIMIT, totalPages },
     isLoading: false,
     isError: false,
   } as unknown as ReturnType<typeof useGetAdminUsersQuery>);
@@ -25,6 +26,8 @@ const ana: AdminUser = {
   role: "CUSTOMER",
   status: "ACTIVE",
   createdAt: "2026-10-03T09:00:00.000Z",
+  ordersCount: 2,
+  totalSpent: 664.56,
 };
 
 const luis: AdminUser = {
@@ -36,6 +39,8 @@ const luis: AdminUser = {
   role: "ADMIN",
   status: "ACTIVE",
   createdAt: "2026-10-01T09:00:00.000Z",
+  ordersCount: 0,
+  totalSpent: 0,
 };
 
 describe("CustomersPage", () => {
@@ -43,7 +48,7 @@ describe("CustomersPage", () => {
     mockedQuery.mockReset();
   });
 
-  it("Ver los clientes", () => {
+  it("See the customers", () => {
     // Dado: la API devuelve a Ana y a Luis
     answer([ana, luis]);
 
@@ -60,7 +65,7 @@ describe("CustomersPage", () => {
     expect(screen.getByText("Alta 03/10/2026")).toBeInTheDocument();
   });
 
-  it("Filtrar por estado", async () => {
+  it("Filter by status", async () => {
     // Dado: el listado abierto
     const user = userEvent.setup();
     answer([ana, luis]);
@@ -73,7 +78,7 @@ describe("CustomersPage", () => {
     expect(mockedQuery).toHaveBeenLastCalledWith(expect.objectContaining({ status: "PENDING" }));
   });
 
-  it("Buscar por nombre o email", async () => {
+  it("Search by name or email", async () => {
     // Dado: el listado abierto
     const user = userEvent.setup();
     answer([ana, luis]);
@@ -94,5 +99,55 @@ describe("CustomersPage", () => {
     renderWithProviders(<CustomersPage />);
 
     expect(screen.getByText("No hay clientes con esos filtros")).toBeInTheDocument();
+  });
+
+  it("Open the customer detail from the list", () => {
+    // Dado: el listado con Ana
+    answer([ana, luis]);
+
+    // Cuando: se pinta el listado
+    renderWithProviders(<CustomersPage />);
+
+    // Entonces: el nombre de Ana lleva a su ficha
+    expect(screen.getByRole("link", { name: "Ana López" })).toHaveAttribute(
+      "href",
+      `/customers/${ana.id}`,
+    );
+  });
+
+  it("shows how many orders each account has and how much it has spent", () => {
+    answer([ana, luis]);
+
+    renderWithProviders(<CustomersPage />);
+
+    expect(screen.getByRole("columnheader", { name: "Pedidos" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Total gastado" })).toBeInTheDocument();
+    expect(screen.getByText("664,56 €")).toBeInTheDocument();
+    expect(screen.getByText("0,00 €")).toBeInTheDocument();
+  });
+
+  it("asks for the selected page when the admin clicks page 2", async () => {
+    const user = userEvent.setup();
+    answer([ana, luis], 25, 2);
+    renderWithProviders(<CustomersPage />);
+
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    expect(mockedQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, limit: CUSTOMERS_PAGE_LIMIT }),
+    );
+  });
+
+  it("goes back to page 1 when the admin changes the status filter", async () => {
+    const user = userEvent.setup();
+    answer([ana, luis], 25, 2);
+    renderWithProviders(<CustomersPage />);
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    await user.selectOptions(screen.getByLabelText("Estado"), "Pendientes");
+
+    expect(mockedQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "PENDING", page: 1 }),
+    );
   });
 });

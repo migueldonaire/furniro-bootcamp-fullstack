@@ -7,11 +7,25 @@ import { AdminProductsService } from "./admin-products.service";
 describe("AdminProductsController", () => {
   let controller: AdminProductsController;
   let findAll: jest.Mock;
+  let create: jest.Mock;
+  let findOne: jest.Mock;
+  let update: jest.Mock;
+  let deactivate: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
     findAll = jest.fn().mockResolvedValue({ data: [] });
-    controller = new AdminProductsController({ findAll } as unknown as AdminProductsService);
+    create = jest.fn().mockResolvedValue({ id: "p1" });
+    findOne = jest.fn().mockResolvedValue({ id: "p1", name: "Silla Nora" });
+    update = jest.fn().mockResolvedValue({ id: "p1", basePrice: "120.00" });
+    deactivate = jest.fn().mockResolvedValue({ id: "p1", status: "INACTIVE" });
+    controller = new AdminProductsController({
+      findAll,
+      create,
+      findOne,
+      update,
+      deactivate,
+    } as unknown as AdminProductsService);
   });
 
   it("pasa los filtros de la query al servicio", async () => {
@@ -36,6 +50,93 @@ describe("AdminProductsController", () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, findAllMethod) as unknown[];
 
     // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+    expect(guards).toEqual([AuthGuard, AdminGuard]);
+  });
+
+  it("passes the body to the service and returns the created product", async () => {
+    // Dado: un body ya validado por el DTO
+    const product = {
+      name: "Sofá Grifo",
+      sku: "FUR-SOF-099",
+      basePrice: 400,
+      stock: 3,
+      categoryId: "c0000000-0000-4000-8000-000000000003",
+    };
+
+    // Cuando: el controlador recibe el POST
+    const response = await controller.create(product);
+
+    // Entonces: el servicio recibe el producto tal cual y su respuesta llega al cliente
+    expect(create).toHaveBeenCalledWith(product);
+    expect(response).toEqual({ id: "p1" });
+  });
+
+  it("Scenario: a customer cannot create a product", () => {
+    // Dado: el método create del controlador (POST /admin/products)
+    const createMethod = Object.getOwnPropertyDescriptor(
+      AdminProductsController.prototype,
+      "create",
+    )?.value as object;
+
+    // Cuando: leemos qué guards tiene puestos con @UseGuards
+    const guards = Reflect.getMetadata(GUARDS_METADATA, createMethod) as unknown[];
+
+    // Entonces: AuthGuard (sin token → 401) y AdminGuard (Ana, CUSTOMER → 403), en ese orden
+    expect(guards).toEqual([AuthGuard, AdminGuard]);
+  });
+
+  it("passes the id to the service and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe GET /admin/products/p1
+    const response = await controller.findOne("p1");
+
+    // Entonces: el servicio busca ese id y su respuesta llega al cliente
+    expect(findOne).toHaveBeenCalledWith("p1");
+    expect(response).toEqual({ id: "p1", name: "Silla Nora" });
+  });
+
+  it("passes the id and the changes to the service and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe PATCH /admin/products/p1 con el precio nuevo
+    const response = await controller.update("p1", { basePrice: 120 });
+
+    // Entonces: el servicio recibe el id y solo el campo que cambia
+    expect(update).toHaveBeenCalledWith("p1", { basePrice: 120 });
+    expect(response).toEqual({ id: "p1", basePrice: "120.00" });
+  });
+
+  it("only an admin can see and edit a product", () => {
+    // Dado: los métodos findOne (GET /:id) y update (PATCH /:id)
+    for (const name of ["findOne", "update"]) {
+      const method = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, name)
+        ?.value as object;
+
+      // Cuando: leemos qué guards tiene puestos con @UseGuards
+      const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];
+
+      // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+      expect(guards).toEqual([AuthGuard, AdminGuard]);
+    }
+  });
+
+  it("passes the id to deactivate and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe DELETE /admin/products/p1
+    const response = await controller.deactivate("p1");
+
+    // Entonces: el servicio desactiva ese id y su respuesta llega al cliente
+    expect(deactivate).toHaveBeenCalledWith("p1");
+    expect(response).toEqual({ id: "p1", status: "INACTIVE" });
+  });
+
+  it("Scenario: a customer cannot deactivate a product", () => {
+    // Dado: el método deactivate del controlador (DELETE /admin/products/:id)
+    const deactivateMethod = Object.getOwnPropertyDescriptor(
+      AdminProductsController.prototype,
+      "deactivate",
+    )?.value as object;
+
+    // Cuando: leemos qué guards tiene puestos con @UseGuards
+    const guards = Reflect.getMetadata(GUARDS_METADATA, deactivateMethod) as unknown[];
+
+    // Entonces: AuthGuard (sin token → 401) y AdminGuard (Ana, CUSTOMER → 403), en ese orden
     expect(guards).toEqual([AuthGuard, AdminGuard]);
   });
 });

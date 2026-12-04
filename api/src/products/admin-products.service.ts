@@ -1,5 +1,12 @@
-import { Injectable } from "@nestjs/common";
-import { Pool } from "pg";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { DatabaseError, Pool } from "pg";
+import { CreateAdminProductDto } from "./dto/create-admin-product.dto";
+import { UpdateAdminProductDto } from "./dto/update-admin-product.dto";
 export type AdminProduct = {
   id: string;
   name: string;
@@ -9,6 +16,17 @@ export type AdminProduct = {
   status: ProductStatus;
   categoryName: string;
   imageUrl: string | null;
+};
+
+export type CreatedProduct = {
+  id: string;
+  name: string;
+  sku: string;
+  basePrice: string; // pg returns NUMERIC as text
+  stock: number;
+  status: ProductStatus;
+  categoryId: string;
+  taxRate: string; // also NUMERIC
 };
 
 export type Pagination = {
@@ -82,5 +100,114 @@ export class AdminProductsService {
     );
     const total = Number(countResult.rows[0].total);
     return { data: result.rows, pagination: { page, limit, total } };
+  }
+
+  async create(product: CreateAdminProductDto): Promise<CreatedProduct> {
+    try {
+      const result = await this.pool.query<CreatedProduct>(
+        `
+              INSERT INTO products (name, sku, base_price, stock, category_id, tax_rate)
+              VALUES ($1, $2, $3, $4, $5, $6)
+              RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+          `,
+        [
+          product.name,
+          product.sku,
+          product.basePrice,
+          product.stock,
+          product.categoryId,
+          product.taxRate ?? 21,
+        ],
+      );
+      return result.rows[0];
+    } catch (error) {
+      if (error instanceof DatabaseError) {
+        if (error.code === "23505") {
+          throw new ConflictException("A product with this SKU already exists");
+        }
+        if (error.code === "23503") {
+          throw new BadRequestException("Category does not exist");
+        }
+      }
+      throw error;
+    }
+  }
+
+  async findOne(id: string): Promise<CreatedProduct> {
+    const result = await this.pool.query<CreatedProduct>(
+      `
+        SELECT id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+        FROM products
+        WHERE id = $1
+      `,
+      [id],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException("Product not found");
+    }
+    return result.rows[0];
+  }
+
+  async update(id: string, changes: UpdateAdminProductDto): Promise<CreatedProduct> {
+    try {
+      // COALESCE($n, column): if a field is not sent (null), the column keeps its value
+      const result = await this.pool.query<CreatedProduct>(
+        `
+          UPDATE products
+          SET name = COALESCE($2, name),
+              sku = COALESCE($3, sku),
+              base_price = COALESCE($4, base_price),
+              stock = COALESCE($5, stock),
+              category_id = COALESCE($6, category_id),
+              tax_rate = COALESCE($7, tax_rate),
+              status = COALESCE($8, status),
+              updated_at = now()
+          WHERE id = $1
+          RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+        `,
+        [
+          id,
+          changes.name ?? null,
+          changes.sku ?? null,
+          changes.basePrice ?? null,
+          changes.stock ?? null,
+          changes.categoryId ?? null,
+          changes.taxRate ?? null,
+          changes.status ?? null,
+        ],
+      );
+      if (result.rows.length === 0) {
+        throw new NotFoundException("Product not found");
+      }
+      return result.rows[0];
+    } catch (error) {
+      if (error instanceof DatabaseError) {
+        if (error.code === "23505") {
+          throw new ConflictException("A product with this SKU already exists");
+        }
+        if (error.code === "23503") {
+          throw new BadRequestException("Category does not exist");
+        }
+      }
+      throw error;
+    }
+  }
+
+  // Logical delete: the product stays in the database (old order lines point to it),
+  // it only stops being ACTIVE, and the shop only shows ACTIVE products
+  async deactivate(id: string): Promise<CreatedProduct> {
+    const result = await this.pool.query<CreatedProduct>(
+      `
+        UPDATE products
+        SET status = 'INACTIVE', updated_at = now()
+        WHERE id = $1
+        RETURNING id, name, sku, base_price AS "basePrice", stock, status, category_id AS "categoryId", tax_rate AS "taxRate"
+      `,
+      [id],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException("Product not found");
+    }
+    return result.rows[0];
   }
 }

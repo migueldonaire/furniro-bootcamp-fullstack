@@ -1,5 +1,6 @@
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
-import type { ProductRow } from "./product";
+import type { ProductDetailRow, ProductRow } from "./product";
 import { ProductsService } from "./products.service";
 
 describe("Catalog (API)", () => {
@@ -16,6 +17,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00", // pg sends NUMERIC values as text
       tax_rate: "21.00",
+      stock: 10,
       url: `https://example.com/product-${i + 1}.jpg`,
     }));
     fakePool.query.mockResolvedValue({ rows });
@@ -32,6 +34,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       basePrice: 100, // a number, not "100.00": the web does the maths with it
       taxRate: 21,
+      stock: 10,
     });
 
     // And the query asks only for active products and only the main image
@@ -48,6 +51,7 @@ describe("Catalog (API)", () => {
       description: "Test product without images",
       base_price: "50.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     };
     fakePool.query.mockResolvedValue({ rows: [row] });
@@ -69,6 +73,7 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     }));
     fakePool.query.mockResolvedValue({ rows });
@@ -95,8 +100,23 @@ describe("Catalog (API)", () => {
       description: "Test description",
       base_price: "100.00",
       tax_rate: "21.00",
+      stock: 10,
       url: null,
     }));
+
+  it("Scenario: Out-of-stock product in the catalog", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ ...makeRows(1)[0], name: "Taburete Lolito", stock: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const { products } = await productsService.findAll();
+
+    // Entonces
+    expect(products[0].stock).toBe(0);
+    expect(fakePool.query.mock.calls[0][0]).toContain("p.stock");
+  });
 
   const priceWithVat = "p.base_price * (1 + p.tax_rate / 100)";
 
@@ -112,7 +132,7 @@ describe("Catalog (API)", () => {
     // Then: 16 products and a total of 29 (LIMIT 16 OFFSET 0)
     expect(result.products).toHaveLength(16);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0, null]);
   });
 
   it("Scenario: Go to the second page", async () => {
@@ -127,7 +147,7 @@ describe("Catalog (API)", () => {
     // Then: 13 products and a total of 29 (LIMIT 16 OFFSET 16)
     expect(result.products).toHaveLength(13);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16, null]);
   });
 
   it("Scenario: Sort by price from low to high", async () => {
@@ -168,6 +188,156 @@ describe("Catalog (API)", () => {
     // Then: page 2 keeps the same order and skips the first 16
     const [sql, params] = fakePool.query.mock.calls[0];
     expect(sql).toContain(`ORDER BY ${priceWithVat} ASC`);
-    expect(params).toEqual([16, 16]);
+    expect(params).toEqual([16, 16, null]);
+  });
+
+  const chairsId = "c0000000-0000-4000-8000-000000000001";
+  const sofasId = "c0000000-0000-4000-8000-000000000003";
+  const decorationId = "c0000000-0000-4000-8000-000000000006";
+
+  it("Scenario: View a category", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] })
+      .mockResolvedValueOnce({ rows: makeRows(5) })
+      .mockResolvedValueOnce({ rows: [{ total: "5" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, [chairsId]);
+
+    // Entonces
+    expect(result.products).toHaveLength(5);
+    expect(result.total).toBe(5);
+    const [sql, params] = fakePool.query.mock.calls[1];
+    expect(sql).toContain("p.category_id = ANY($3::uuid[])");
+    expect(params).toEqual([16, 0, [chairsId]]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId]]);
+  });
+
+  it("Scenario: Choose several categories", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "2" }] })
+      .mockResolvedValueOnce({ rows: makeRows(8) })
+      .mockResolvedValueOnce({ rows: [{ total: "8" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, [chairsId, sofasId]);
+
+    // Entonces
+    expect(result.total).toBe(8);
+    expect(fakePool.query.mock.calls[1][1]).toEqual([16, 0, [chairsId, sofasId]]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId, sofasId]]);
+  });
+
+  it("Scenario: Categories without active products", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: "0" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, [decorationId]);
+
+    // Entonces
+    expect(result).toEqual({ products: [], total: 0 });
+    expect(fakePool.query.mock.calls[1][0]).toContain("p.status = 'ACTIVE'");
+  });
+
+  it("Scenario: Category that does not exist", async () => {
+    // Dado
+    const unknownId = "c0000000-0000-4000-8000-000000000099";
+    fakePool.query.mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const request = productsService.findAll(1, undefined, [chairsId, unknownId]);
+
+    // Entonces
+    await expect(request).rejects.toThrow(BadRequestException);
+    expect(fakePool.query.mock.calls[0][0]).toContain("FROM categories");
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
+  });
+
+  const chairNoraRow: ProductDetailRow = {
+    id: "d0000000-0000-4000-8000-000000000001",
+    name: "Silla Nora",
+    description: "Silla de diseño con asiento envolvente blanco y patas de madera.",
+    sku: "FUR-SIL-001",
+    category_name: "Sillas",
+    base_price: "100.00",
+    tax_rate: "21.00",
+    stock: 5,
+  };
+
+  it("Scenario: View the product page", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [chairNoraRow] })
+      .mockResolvedValueOnce({ rows: [{ url: "nora-1.jpg" }, { url: "nora-2.jpg" }] });
+
+    // Cuando
+    const product = await productsService.findOne(chairNoraRow.id);
+
+    // Entonces
+    expect(product).toEqual({
+      id: chairNoraRow.id,
+      title: "Silla Nora",
+      description: chairNoraRow.description,
+      sku: "FUR-SIL-001",
+      categoryName: "Sillas",
+      basePrice: 100,
+      taxRate: 21,
+      stock: 5,
+      images: ["nora-1.jpg", "nora-2.jpg"],
+    });
+    const [sql, params] = fakePool.query.mock.calls[0];
+    expect(sql).toContain("p.status = 'ACTIVE'");
+    expect(params).toEqual([chairNoraRow.id]);
+    expect(fakePool.query.mock.calls[1][0]).toContain("ORDER BY is_primary DESC, sort_order");
+  });
+
+  it("Scenario: Product without images", async () => {
+    // Dado
+    const tableId = "d0000000-0000-4000-8000-000000000006";
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ ...chairNoraRow, id: tableId, name: "Mesa Asgaard" }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    // Cuando
+    const product = await productsService.findOne(tableId);
+
+    // Entonces
+    expect(product.title).toBe("Mesa Asgaard");
+    expect(product.images).toEqual([]);
+  });
+
+  it("Scenario: Out-of-stock product", async () => {
+    // Dado
+    const stoolId = "d0000000-0000-4000-8000-000000000003";
+    fakePool.query
+      .mockResolvedValueOnce({
+        rows: [{ ...chairNoraRow, id: stoolId, name: "Taburete Lolito", stock: 0 }],
+      })
+      .mockResolvedValueOnce({ rows: [] });
+
+    // Cuando
+    const product = await productsService.findOne(stoolId);
+
+    // Entonces
+    expect(product.stock).toBe(0);
+  });
+
+  it("Scenario: Inactive or missing product", async () => {
+    // Dado
+    const lampId = "d0000000-0000-4000-8000-000000000015";
+    fakePool.query.mockResolvedValueOnce({ rows: [] });
+
+    // Cuando
+    const request = productsService.findOne(lampId);
+
+    // Entonces
+    await expect(request).rejects.toThrow(NotFoundException);
+    expect(fakePool.query).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router";
 import { useAppSelector } from "../../app/hooks";
 import { selectCartCount } from "../../features/cart/cartSlice";
+import { useAccountSession } from "../../features/auth/useAccountSession";
 import logo from "../../assets/images/logo.png";
 import userIcon from "../../assets/icons/user.svg";
 import searchIcon from "../../assets/icons/search.svg";
@@ -17,7 +18,7 @@ const menu = [
 
 export function Header() {
   const cartCount = useAppSelector(selectCartCount);
-  const loggedIn = useAppSelector((state) => state.auth.token !== null);
+  const { isSignedIn, user, signOut } = useAccountSession();
 
   return (
     <header className={styles.header}>
@@ -32,15 +33,20 @@ export function Header() {
             {item.label}
           </NavLink>
         ))}
+        <NavLink to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ""}</NavLink>
+        {isSignedIn ? (
+          <>
+            {user && <span>Hola, {user.name}</span>}
+            <button type="button" onClick={signOut}>
+              Cerrar sesión
+            </button>
+          </>
+        ) : (
+          <NavLink to="/login">Iniciar sesión</NavLink>
+        )}
       </nav>
 
       <div className={styles.icons}>
-        <Link
-          to={loggedIn ? "/my-orders" : "/login"}
-          aria-label={loggedIn ? "Mis pedidos" : "Entrar"}
-        >
-          <img src={userIcon} alt="" />
-        </Link>
         <button type="button" aria-label="Buscar">
           <img src={searchIcon} alt="" />
         </button>

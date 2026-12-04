@@ -1,25 +1,13 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
+import table from "../../components/Table/Table.module.css";
+import { isNotFoundError } from "../../lib/apiErrors";
+import { countryName } from "../../lib/countries";
+import { formatDate, formatTime } from "../../lib/dates";
 import { formatEuro, priceWithTax } from "../../lib/money";
+import { ORDER_STATUSES, ORDER_STATUS_BADGES, ORDER_STATUS_LABELS } from "./orderStatus";
 import { type OrderStatus, useGetAdminOrderQuery, useUpdateOrderStatusMutation } from "./ordersApi";
 import styles from "./OrderPage.module.css";
-
-// Same texts and colors as the list (OrdersPage)
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: "Pendiente",
-  SHIPPED: "Enviado",
-  DELIVERED: "Entregado",
-  CANCELLED: "Cancelado",
-};
-
-const STATUS_BADGE_CLASSES: Record<OrderStatus, string> = {
-  PENDING: styles.badgePending,
-  SHIPPED: styles.badgeShipped,
-  DELIVERED: styles.badgeDelivered,
-  CANCELLED: styles.badgeCancelled,
-};
-
-const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[];
 
 // Only for the green/red hint. The real rule lives in the API (admin-orders.service.ts)
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
@@ -28,8 +16,6 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   DELIVERED: [],
   CANCELLED: [],
 };
-
-const COUNTRY_NAMES: Record<string, string> = { ES: "España" };
 
 function getErrorMessage(error: unknown) {
   if (error && typeof error === "object" && "data" in error) {
@@ -80,9 +66,9 @@ function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
           aria-describedby={isChanged ? "order-status-hint" : undefined}
           onChange={(event) => setSelected(event.target.value as OrderStatus)}
         >
-          {STATUSES.map((option) => (
+          {ORDER_STATUSES.map((option) => (
             <option key={option} value={option}>
-              {STATUS_LABELS[option]}
+              {ORDER_STATUS_LABELS[option]}
             </option>
           ))}
         </select>
@@ -110,27 +96,32 @@ function OrderStatusCard({ orderId, status }: Readonly<OrderStatusCardProps>) {
   );
 }
 
-// "2026-11-02T17:30:00Z" -> "02/11/2026 18:30"
-function formatDateTime(isoDate: string) {
-  const date = new Date(isoDate);
-  const day = date.toLocaleDateString("es-ES", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-  const time = date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-  return `${day} ${time}`;
-}
-
 export function OrderPage() {
   const { orderId = "" } = useParams();
-  const { data: order, isLoading, isError } = useGetAdminOrderQuery(orderId);
+  const {
+    data: order,
+    isLoading,
+    isError,
+    error,
+  } = useGetAdminOrderQuery(orderId, {
+    skip: !orderId,
+  });
 
   if (isLoading) {
     return <p className={styles.feedback}>Cargando...</p>;
   }
 
-  if (isError || !order) {
+  if (isError && !isNotFoundError(error)) {
+    return (
+      <section className={styles.page}>
+        <p className={styles.feedback} role="alert">
+          No se ha podido cargar el pedido
+        </p>
+      </section>
+    );
+  }
+
+  if (!order) {
     return (
       <section className={styles.page}>
         <h1 className={styles.title}>Pedido no encontrado</h1>
@@ -151,13 +142,16 @@ export function OrderPage() {
         <div>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>Detalle del pedido</h1>
-            <span className={`${styles.badge} ${STATUS_BADGE_CLASSES[order.status]}`}>
-              {STATUS_LABELS[order.status]}
+            <span className={`${table.badge} ${ORDER_STATUS_BADGES[order.status]}`}>
+              {ORDER_STATUS_LABELS[order.status]}
             </span>
           </div>
           <div className={styles.meta}>
             <span>
-              Fecha: <strong>{formatDateTime(order.orderDate)}</strong>
+              Fecha:{" "}
+              <strong>
+                {formatDate(order.orderDate)} {formatTime(order.orderDate)}
+              </strong>
             </span>
             <span className={styles.orderNumber}>
               Nº de pedido: <code>{order.id}</code>
@@ -287,7 +281,7 @@ export function OrderPage() {
                 {order.address.province ? ` (${order.address.province})` : ""}
               </dd>
               <dt>País</dt>
-              <dd>{COUNTRY_NAMES[order.address.country] ?? order.address.country}</dd>
+              <dd>{countryName(order.address.country)}</dd>
             </dl>
           </section>
 

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { AdminOrdersService } from "./admin-orders.service";
+import { ORDER_TOTAL_SQL } from "./order-total";
 
 const lauraRow = {
   id: "f0000000-0000-4000-8000-000000000012",
@@ -66,6 +67,18 @@ describe("AdminOrdersService", () => {
     expect(fakePool.query).toHaveBeenNthCalledWith(
       2,
       expect.not.stringContaining("WHERE o."),
+      [20, 0],
+    );
+  });
+
+  it("calculates each total with the shared order total rule", async () => {
+    mockPaginatedQuery([]);
+
+    await service.findAll();
+
+    expect(fakePool.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(`${ORDER_TOTAL_SQL} AS total`),
       [20, 0],
     );
   });
@@ -266,6 +279,7 @@ describe("AdminOrdersService", () => {
       province: "Madrid",
       postal_code: "28001",
       country: "ES",
+      total: "250.00", // 2 x 121 + 8, calculated by the database with ORDER_TOTAL_SQL
     };
 
     const chairLineRow = {
@@ -314,6 +328,9 @@ describe("AdminOrdersService", () => {
         ],
         total: 250,
       });
+      expect(fakePool.query).toHaveBeenNthCalledWith(1, expect.stringContaining(ORDER_TOTAL_SQL), [
+        id,
+      ]);
     });
 
     it("uses the price saved in the line, not the current product price", async () => {
@@ -362,7 +379,7 @@ describe("AdminOrdersService", () => {
       fakeClient.release.mockReset();
     });
 
-    it("Marcar como enviado", async () => {
+    it("Mark as shipped", async () => {
       // Dado: el pedido de Ana está "Pendiente"
       orderIs("PENDING");
       transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
@@ -378,7 +395,7 @@ describe("AdminOrdersService", () => {
       );
     });
 
-    it("Marcar como entregado", async () => {
+    it("Mark as delivered", async () => {
       // Dado: el pedido de Ana está "Enviado"
       orderIs("SHIPPED");
       transactionalPool.query.mockResolvedValueOnce({ rowCount: 1 });
@@ -394,7 +411,7 @@ describe("AdminOrdersService", () => {
       );
     });
 
-    it("Cancelar devuelve el stock", async () => {
+    it("Cancelling returns the stock", async () => {
       // Dado: el pedido de Ana está "Pendiente" con 2 "Silla Nora"
       orderIs("PENDING");
       fakeClient.query.mockImplementation((sql: string) =>
@@ -421,7 +438,7 @@ describe("AdminOrdersService", () => {
       expect(fakeClient.release).toHaveBeenCalled();
     });
 
-    it("Cancelar no cambia nada si falla la devolución del stock", async () => {
+    it("Cancelling changes nothing if returning the stock fails", async () => {
       // Dado: un pedido "Pendiente" y la base de datos falla al devolver el stock
       orderIs("PENDING");
       fakeClient.query.mockImplementation((sql: string) => {
@@ -443,7 +460,7 @@ describe("AdminOrdersService", () => {
       expect(fakeClient.release).toHaveBeenCalled();
     });
 
-    it("Un pedido enviado no se puede cancelar", async () => {
+    it("A shipped order cannot be cancelled", async () => {
       // Dado: el pedido de Ana está "Enviado"
       orderIs("SHIPPED");
 
@@ -457,7 +474,7 @@ describe("AdminOrdersService", () => {
       expect(transactionalPool.connect).not.toHaveBeenCalled();
     });
 
-    it("No se puede volver atrás", async () => {
+    it("Cannot go back to a previous status", async () => {
       // Dado: el pedido de Ana está "Entregado"
       orderIs("DELIVERED");
 

@@ -2,6 +2,8 @@ import {
   productCategories,
   type SortOption,
   useGetAdminProductsQuery,
+  useDeactivateAdminProductMutation,
+  useUpdateAdminProductMutation,
   type ProductStatus,
 } from "./productsApi";
 import { formatEuro } from "../../lib/money";
@@ -9,6 +11,7 @@ import { useEffect, useState } from "react";
 import table from "../../components/Table/Table.module.css";
 import styles from "./ProductsPage.module.css";
 import { Pagination } from "@furniro/ui";
+import { Link } from "react-router";
 
 // Color of the status label of each product
 const STATUS_BADGE_CLASSES: Record<ProductStatus, string> = {
@@ -23,6 +26,9 @@ export function ProductsPage() {
   const [searchText, setSearchText] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [page, setPage] = useState<number>(1);
+  // Both reload the list when they finish (invalidatesTags: ["Product"])
+  const [deactivateProduct] = useDeactivateAdminProductMutation();
+  const [updateProduct] = useUpdateAdminProductMutation();
 
   useEffect(() => {
     const trimmed = searchText.trim();
@@ -60,9 +66,9 @@ export function ProductsPage() {
             </p>
           </div>
 
-          <button type="button" className={styles.addButton}>
+          <Link className={styles.addButton} to="/products/new">
             + Agregar producto
-          </button>
+          </Link>
         </div>
       </div>
       <div className={styles.filtersSearch}>
@@ -152,6 +158,7 @@ export function ProductsPage() {
                 <th className={table.headerCell}>Precio sin IVA</th>
                 <th className={table.headerCell}>Stock</th>
                 <th className={table.headerCell}>Estado</th>
+                <th className={table.headerCell}>Acciones</th>
               </tr>
             </thead>
             <tbody className={table.tableBody}>
@@ -179,6 +186,82 @@ export function ProductsPage() {
                     <span className={`${table.badge} ${STATUS_BADGE_CLASSES[product.status]}`}>
                       {product.status === "ACTIVE" ? "Activo" : "Desactivado"}
                     </span>
+                  </td>
+                  <td className={`${table.cell} ${styles.cellActions}`}>
+                    <div className={styles.actions}>
+                      <Link
+                        aria-label={`Editar ${product.name}`}
+                        to={`/products/${product.id}/edit`}
+                        className={styles.editButton}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M17 3l4 4L8 20H4v-4L17 3z" />
+                          <path d="m14 6 4 4" />
+                        </svg>
+                      </Link>
+                      {/* An active product can be deactivated, and an inactive one activated */}
+                      {product.status === "ACTIVE" ? (
+                        <button
+                          type="button"
+                          aria-label={`Desactivar ${product.name}`}
+                          title="Desactivar"
+                          className={styles.statusButton}
+                          onClick={() => void deactivateProduct(product.id)}
+                        >
+                          {/* Trash can: the product goes "to the bin" (it is hidden, not deleted) */}
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="M19 6l-1 14H6L5 6" />
+                            <path d="M10 11v6M14 11v6" />
+                          </svg>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Activar ${product.name}`}
+                          title="Activar"
+                          className={styles.statusButton}
+                          onClick={() => void updateProduct({ id: product.id, status: "ACTIVE" })}
+                        >
+                          {/* Restore arrow: the product comes back "from the bin" */}
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                            <path d="M3 3v5h5" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

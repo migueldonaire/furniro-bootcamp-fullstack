@@ -1,13 +1,19 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CatalogPage } from "./CatalogPage";
-import { useGetProductsQuery } from "./catalogApi";
+import { useGetCategoriesQuery, useGetProductsQuery } from "./catalogApi";
 import { type Product, type ProductsQuery } from "./product";
 
-// Sustituimos el hook de RTK Query por uno falso: el test no llama a la API
-vi.mock("./catalogApi", () => ({ useGetProductsQuery: vi.fn() }));
+vi.mock("./catalogApi", () => ({
+  useGetProductsQuery: vi.fn(),
+  useGetCategoriesQuery: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.mocked(useGetCategoriesQuery).mockReturnValue({ data: undefined } as never);
+});
 
 // Fake API: gets ALL the products and does what the real API does:
 // sorts by price if asked and returns only the 16 of the requested page + the total
@@ -30,6 +36,7 @@ function createProducts(count: number): Product[] {
     description: "Descripción de prueba",
     basePrice: 100,
     taxRate: 21,
+    stock: 10,
   }));
 }
 
@@ -80,6 +87,7 @@ describe("Catálogo", () => {
         description: "Silla de diseño",
         basePrice: 100, // sin IVA
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -101,6 +109,7 @@ describe("Catálogo", () => {
         description: "Cojín de prueba",
         basePrice: 19.99, // 19,99 × 1,21 = 24,1879 (más de 2 decimales)
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -121,6 +130,7 @@ describe("Catálogo", () => {
         description: "Producto de prueba sin imágenes",
         basePrice: 50,
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -208,7 +218,11 @@ describe("Catalog pagination and sorting", () => {
     await user.selectOptions(screen.getByLabelText("Ordenar por"), "Precio: de menor a mayor");
 
     // Then: the page asks the API for that order and shows the products in that order
-    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, sort: "price_asc" });
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 1,
+      sort: "price_asc",
+      categoryIds: [],
+    });
     expect(titlesOnScreen()).toEqual(["Lámpara Syltherine", "Silla Nora", "Sofá Lolito"]);
   });
 
@@ -222,7 +236,11 @@ describe("Catalog pagination and sorting", () => {
     await user.selectOptions(screen.getByLabelText("Ordenar por"), "Precio: de mayor a menor");
 
     // Then: the page asks for that order and shows the most expensive first
-    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, sort: "price_desc" });
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 1,
+      sort: "price_desc",
+      categoryIds: [],
+    });
     expect(titlesOnScreen()).toEqual(["Sofá Lolito", "Silla Nora", "Lámpara Syltherine"]);
   });
 
@@ -240,7 +258,11 @@ describe("Catalog pagination and sorting", () => {
     await user.click(screen.getByRole("button", { name: "2" }));
 
     // Then: the page asks for page 2 WITH the order, and the first one costs the same or more
-    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 2, sort: "price_asc" });
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 2,
+      sort: "price_asc",
+      categoryIds: [],
+    });
     const firstOfPage2 = titlesOnScreen()[0];
     expect(priceOf(products, firstOfPage2)).toBeGreaterThanOrEqual(priceOf(products, lastOfPage1));
   });
@@ -257,9 +279,180 @@ describe("Catalog pagination and sorting", () => {
     await user.selectOptions(screen.getByLabelText("Ordenar por"), "Precio: de mayor a menor");
 
     // Then: they are back on page 1, with the most expensive product first
-    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, sort: "price_desc" });
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 1,
+      sort: "price_desc",
+      categoryIds: [],
+    });
     expect(screen.getByText("Mostrando 1–16 de 29 resultados")).toBeInTheDocument();
     const mostExpensive = Math.max(...products.map((product) => product.basePrice));
     expect(priceOf(products, titlesOnScreen()[0])).toBe(mostExpensive);
+  });
+});
+
+describe("Catalog category filter", () => {
+  const categories = [
+    { id: "c0000000-0000-4000-8000-000000000001", name: "Sillas" },
+    { id: "c0000000-0000-4000-8000-000000000002", name: "Mesas" },
+    { id: "c0000000-0000-4000-8000-000000000003", name: "Sofás" },
+    { id: "c0000000-0000-4000-8000-000000000004", name: "Lámparas" },
+    { id: "c0000000-0000-4000-8000-000000000005", name: "Dormitorio" },
+    { id: "c0000000-0000-4000-8000-000000000006", name: "Decoración" },
+  ];
+  const chairsId = categories[0].id;
+  const sofasId = categories[2].id;
+
+  beforeEach(() => {
+    vi.mocked(useGetCategoriesQuery).mockReturnValue({ data: categories } as never);
+  });
+
+  async function applyCategories(user: ReturnType<typeof userEvent.setup>, names: string[]) {
+    await user.click(screen.getByRole("button", { name: /Filtros/ }));
+    for (const name of names) {
+      await user.click(screen.getByRole("checkbox", { name }));
+    }
+    await user.click(screen.getByRole("button", { name: "Ver productos" }));
+  }
+
+  it("Scenario: View the list of categories", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+
+    // Cuando
+    await user.click(screen.getByRole("button", { name: /Filtros/ }));
+
+    // Entonces
+    const modal = screen.getByRole("dialog", { name: "Filtrar productos" });
+    expect(within(modal).getAllByRole("checkbox")).toHaveLength(6);
+    for (const category of categories) {
+      expect(within(modal).getByRole("checkbox", { name: category.name })).toBeInTheDocument();
+    }
+  });
+
+  it("Scenario: View a category", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+
+    // Cuando
+    await applyCategories(user, ["Sillas"]);
+
+    // Entonces
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [chairsId] });
+    expect(screen.getByRole("button", { name: "Quitar Sillas" })).toBeInTheDocument();
+  });
+
+  it("Scenario: Choose several categories", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+
+    // Cuando
+    await applyCategories(user, ["Sillas", "Sofás"]);
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 1,
+      categoryIds: [chairsId, sofasId],
+    });
+    expect(screen.getByRole("button", { name: "Quitar Sillas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quitar Sofás" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Filtros/ })).toHaveTextContent("2");
+  });
+
+  it("Scenario: Remove a category from its chip", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+    await applyCategories(user, ["Sillas", "Sofás"]);
+
+    // Cuando
+    await user.click(screen.getByRole("button", { name: "Quitar Sofás" }));
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [chairsId] });
+    expect(screen.queryByRole("button", { name: "Quitar Sofás" })).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Clear the filters", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+    await applyCategories(user, ["Sillas", "Sofás"]);
+
+    // Cuando
+    await user.click(screen.getByRole("button", { name: "Limpiar todo" }));
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [] });
+    expect(screen.queryByRole("button", { name: /^Quitar/ })).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Close the modal without applying", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />);
+    await user.click(screen.getByRole("button", { name: /Filtros/ }));
+    await user.click(screen.getByRole("checkbox", { name: "Mesas" }));
+
+    // Cuando
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+
+    // Entonces
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [] });
+    expect(screen.queryByRole("button", { name: "Quitar Mesas" })).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Categories without active products", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts([]);
+    renderWithProviders(<CatalogPage />);
+
+    // Cuando
+    await applyCategories(user, ["Decoración"]);
+
+    // Entonces
+    expect(screen.getByText("No hay productos en estas categorías")).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+});
+
+describe("Catalog product cards", () => {
+  it("Scenario: Out-of-stock product in the catalog", () => {
+    // Dado
+    const [stool, chair] = createProducts(2);
+    mockProducts([{ ...stool, title: "Taburete Lolito", stock: 0 }, chair]);
+
+    // Cuando
+    renderWithProviders(<CatalogPage />);
+
+    // Entonces
+    const [stoolCard, chairCard] = screen.getAllByRole("article");
+    expect(within(stoolCard).getByText("Agotado")).toBeInTheDocument();
+    expect(within(chairCard).queryByText("Agotado")).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Open a product from the catalog", () => {
+    // Dado
+    mockProducts(createProducts(1));
+
+    // Cuando
+    renderWithProviders(<CatalogPage />);
+
+    // Entonces
+    expect(screen.getByRole("link", { name: /Producto 1/ })).toHaveAttribute(
+      "href",
+      "/products/id-1",
+    );
   });
 });
