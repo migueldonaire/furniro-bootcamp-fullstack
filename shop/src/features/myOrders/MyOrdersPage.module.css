@@ -1,0 +1,284 @@
+@import "../../styles/breakpoints.css";
+
+main:has(> .page) {
+  max-width: none;
+  padding: 0;
+}
+
+.layout {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+  max-width: var(--max-width-content);
+  margin-inline: auto;
+  padding: 0 1rem 1.5rem;
+}
+
+.layout > aside {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.content {
+  min-width: 0;
+}
+
+.title {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.description,
+.message {
+  color: color-mix(in srgb, var(--color-text) 50%, var(--color-muted));
+}
+
+.description {
+  margin-block: 0.375rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+.message {
+  padding: 2rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.error {
+  color: color-mix(in srgb, var(--color-error) 68%, #660000);
+}
+
+.orders {
+  border-radius: var(--radius) var(--radius) 0 0;
+  overflow: hidden;
+}
+
+.pagination {
+  margin-block-start: 1.25rem;
+}
+
+.cardLabel {
+  display: none;
+}
+
+.table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.table :is(th, td) {
+  padding: 0.875rem 0.75rem;
+  text-align: left;
+}
+
+.table thead th {
+  background: var(--color-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.table tbody :is(th, td) {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-soft) 26%, var(--color-bg));
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.productsHeading {
+  width: 34%;
+}
+
+.productsHeading small,
+.products span {
+  color: color-mix(in srgb, var(--color-text) 50%, var(--color-muted));
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.productsHeading small {
+  display: block;
+  margin-block-start: 0.125rem;
+}
+
+.products {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.products img {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.25rem;
+  background: var(--color-soft);
+  object-fit: cover;
+}
+
+.details {
+  display: inline-flex;
+  min-height: 2.125rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-bg);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.details:hover {
+  border-color: var(--color-primary);
+  background: var(--color-soft);
+}
+
+.details:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--badge-bg, var(--color-soft));
+  color: var(--badge-color, var(--color-text));
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge::before {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.badge[data-status="DELIVERED"] {
+  --badge-bg: #dcf4e5;
+  --badge-color: #166534;
+}
+.badge[data-status="SHIPPED"] {
+  --badge-bg: #e0efff;
+  --badge-color: #1d5e9d;
+}
+.badge[data-status="PENDING"] {
+  --badge-bg: #fff0c7;
+  --badge-color: #865200;
+}
+.badge[data-status="CANCELLED"] {
+  --badge-bg: #fde1e1;
+  --badge-color: #a32121;
+}
+
+@media (--tablet) {
+  .layout {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+    gap: 2rem;
+  }
+
+  .content {
+    padding-block-start: 1.5rem;
+  }
+
+  .table :is(th, td) {
+    padding: 0.75rem 0.65rem;
+  }
+}
+
+@media (--desktop) {
+  .layout {
+    gap: 2.5rem;
+  }
+
+  .table :is(th, td) {
+    padding-inline: 1rem;
+  }
+}
+
+@media not (--desktop) {
+  :global(.header):has(+ main > .page) {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  :global(.header):has(+ main > .page) nav {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .orders {
+    overflow: visible;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .tableHeading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  .table tbody :is(th, td) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cardLabel {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: color-mix(in srgb, var(--color-text) 50%, var(--color-muted));
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .cardWide {
+    grid-column: 1 / -1;
+  }
+
+  .details {
+    min-height: 2.75rem;
+    width: 100%;
+  }
+}
