@@ -91,6 +91,15 @@ describe("Listado de clientes (e2e)", () => {
     expect(response.text).not.toContain("$argon2");
   });
 
+  it("A customer cannot deactivate another user", async () => {
+    const response = await request(server)
+      .patch(`/api/v1/admin/users/${LUIS_ID}/status`)
+      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`)
+      .send({ status: "INACTIVE" });
+
+    expect(response.status).toBe(403);
+  });
+
   it("answers 400 when the id is not a UUID", async () => {
     const response = await request(server)
       .get("/api/v1/admin/users/abc")

@@ -1,11 +1,32 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CustomerPage } from "./CustomerPage";
-import { type AdminUserDetail, useGetAdminUserQuery } from "./customersApi";
+import {
+  type AdminUserDetail,
+  useGetAdminUserQuery,
+  useUpdateUserStatusMutation,
+} from "./customersApi";
 
-vi.mock("./customersApi", () => ({ useGetAdminUserQuery: vi.fn() }));
+vi.mock("./customersApi", () => ({
+  useGetAdminUserQuery: vi.fn(),
+  useUpdateUserStatusMutation: vi.fn(),
+}));
 const mockedQuery = vi.mocked(useGetAdminUserQuery);
+const mockedMutation = vi.mocked(useUpdateUserStatusMutation);
+const updateUserStatus = vi.fn();
+
+// RTK Query mutations return a promise-like object; .unwrap() gives the result or throws the API error
+function apiAccepts() {
+  updateUserStatus.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+}
+
+function apiRejects(message: string) {
+  updateUserStatus.mockReturnValue({
+    unwrap: () => Promise.reject({ status: 400, data: { message } }),
+  });
+}
 
 function answer(user: AdminUserDetail | undefined, error?: { status: number | string }) {
   mockedQuery.mockReturnValue({
@@ -67,6 +88,12 @@ const pedro: AdminUserDetail = {
 describe("CustomerPage", () => {
   beforeEach(() => {
     mockedQuery.mockReset();
+    updateUserStatus.mockReset();
+    apiAccepts();
+    mockedMutation.mockReturnValue([
+      updateUserStatus,
+      { isLoading: false },
+    ] as unknown as ReturnType<typeof useUpdateUserStatusMutation>);
   });
 
   it("Ver la ficha", () => {
@@ -154,5 +181,69 @@ describe("CustomerPage", () => {
     renderWithProviders(<CustomerPage />);
 
     expect(mockedQuery).toHaveBeenLastCalledWith("", { skip: true });
+  });
+
+  it("Deactivate a customer", async () => {
+    const user = userEvent.setup();
+    answer(ana);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Desactivar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: ana.id, status: "INACTIVE" });
+  });
+
+  it("Activate a pending account", async () => {
+    const user = userEvent.setup();
+    const diego = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000011",
+      name: "Diego",
+      lastName: "Torres",
+      status: "PENDING" as const,
+    };
+    answer(diego);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Activar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: diego.id, status: "ACTIVE" });
+  });
+
+  it("Reactivate a customer", async () => {
+    const user = userEvent.setup();
+    const pablo = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000009",
+      name: "Pablo",
+      lastName: "Moreno",
+      status: "INACTIVE" as const,
+    };
+    answer(pablo);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Activar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: pablo.id, status: "ACTIVE" });
+  });
+
+  it("An admin cannot deactivate their own account", async () => {
+    const user = userEvent.setup();
+    const luis = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000001",
+      name: "Luis",
+      lastName: "Martínez",
+      role: "ADMIN" as const,
+    };
+    answer(luis);
+    apiRejects("No puedes desactivar tu propia cuenta");
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Desactivar cuenta" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No puedes desactivar tu propia cuenta",
+    );
   });
 });
