@@ -104,10 +104,12 @@ export function CatalogPage() {
             {data?.products.map((product) => (
               <ProductCard
                 key={product.id}
+                id={product.id}
                 imgURL={product.imgURL}
                 title={product.title}
                 description={product.description}
                 price={formatEuro(priceWithTax(Number(product.basePrice), Number(product.taxRate)))}
+                isSoldOut={product.stock === 0}
               ></ProductCard>
             ))}
           </section>

@@ -36,6 +36,7 @@ function createProducts(count: number): Product[] {
     description: "Descripción de prueba",
     basePrice: 100,
     taxRate: 21,
+    stock: 10,
   }));
 }
 
@@ -86,6 +87,7 @@ describe("Catálogo", () => {
         description: "Silla de diseño",
         basePrice: 100, // sin IVA
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -107,6 +109,7 @@ describe("Catálogo", () => {
         description: "Cojín de prueba",
         basePrice: 19.99, // 19,99 × 1,21 = 24,1879 (más de 2 decimales)
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -127,6 +130,7 @@ describe("Catálogo", () => {
         description: "Producto de prueba sin imágenes",
         basePrice: 50,
         taxRate: 21,
+        stock: 10,
       },
     ]);
 
@@ -420,5 +424,35 @@ describe("Catalog category filter", () => {
     // Entonces
     expect(screen.getByText("No hay productos en estas categorías")).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+});
+
+describe("Catalog product cards", () => {
+  it("Scenario: Out-of-stock product in the catalog", () => {
+    // Dado
+    const [stool, chair] = createProducts(2);
+    mockProducts([{ ...stool, title: "Taburete Lolito", stock: 0 }, chair]);
+
+    // Cuando
+    renderWithProviders(<CatalogPage />);
+
+    // Entonces
+    const [stoolCard, chairCard] = screen.getAllByRole("article");
+    expect(within(stoolCard).getByText("Agotado")).toBeInTheDocument();
+    expect(within(chairCard).queryByText("Agotado")).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Open a product from the catalog", () => {
+    // Dado
+    mockProducts(createProducts(1));
+
+    // Cuando
+    renderWithProviders(<CatalogPage />);
+
+    // Entonces
+    expect(screen.getByRole("link", { name: /Producto 1/ })).toHaveAttribute(
+      "href",
+      "/products/id-1",
+    );
   });
 });

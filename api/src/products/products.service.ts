@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import { toProduct, type ProductRow } from "./product";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { toProduct, toProductDetail, type ProductDetailRow, type ProductRow } from "./product";
 import { Pool } from "pg";
 
 const sortList: Record<string, string> = {
@@ -30,7 +30,7 @@ export class ProductsService {
     }
 
     const result = await this.pool.query<ProductRow>(
-      `SELECT p.id, p.name, p.description, p.base_price, p.tax_rate, i.url
+      `SELECT p.id, p.name, p.description, p.base_price, p.tax_rate, p.stock, i.url
       FROM products as p
       LEFT JOIN product_images as i
       ON p.id = i.product_id AND i.is_primary
@@ -51,5 +51,30 @@ export class ProductsService {
     const total = Number(countResult.rows[0].total);
 
     return { products, total };
+  }
+
+  async findOne(id: string) {
+    const result = await this.pool.query<ProductDetailRow>(
+      `SELECT p.id, p.name, p.description, p.sku, p.base_price, p.tax_rate, p.stock,
+        c.name AS category_name
+      FROM products AS p
+      JOIN categories AS c ON c.id = p.category_id
+      WHERE p.id = $1 AND p.status = 'ACTIVE'`,
+      [id],
+    );
+    const row = result.rows[0];
+    if (!row) {
+      throw new NotFoundException("Producto no encontrado");
+    }
+
+    const imagesResult = await this.pool.query<{ url: string }>(
+      `SELECT url FROM product_images
+      WHERE product_id = $1
+      ORDER BY is_primary DESC, sort_order`,
+      [id],
+    );
+    const images = imagesResult.rows.map((image) => image.url);
+
+    return toProductDetail(row, images);
   }
 }
