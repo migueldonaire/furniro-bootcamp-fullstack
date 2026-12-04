@@ -11,6 +11,15 @@ export type AdminProduct = {
   imageUrl: string | null;
 };
 
+export type NewProduct = {
+  name: string;
+  sku: string;
+  basePrice: number;
+  stock: number;
+  categoryId: string;
+  taxRate?: number;
+};
+
 export type Pagination = {
   page: number;
   limit: number;
@@ -55,7 +64,11 @@ const productsApi = api.injectEndpoints({
       query: (searchFilters) => ({ url: "/admin/products", params: searchFilters }),
       providesTags: ["Product"],
     }),
+    createAdminProduct: builder.mutation<void, NewProduct>({
+      query: (newProduct) => ({ url: "/admin/products", method: "POST", body: newProduct }),
+      invalidatesTags: ["Product"],
+    }),
   }),
 });
 
-export const { useGetAdminProductsQuery } = productsApi;
+export const { useGetAdminProductsQuery, useCreateAdminProductMutation } = productsApi;
