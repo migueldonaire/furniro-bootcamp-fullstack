@@ -1,8 +1,15 @@
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DatabaseError, Pool } from "pg";
 import { AdminProductsService } from "./admin-products.service";
 
 let query: jest.Mock;
+
+// Un error como el que lanza pg cuando PostgreSQL rechaza el INSERT o el UPDATE
+function postgresError(code: string) {
+  const error = new DatabaseError("error de PostgreSQL", 0, "error");
+  error.code = code;
+  return error;
+}
 
 describe("AdminProductsService", () => {
   const rows = [
@@ -147,13 +154,6 @@ describe("AdminProductsService", () => {
       categoryId: "c0000000-0000-4000-8000-000000000003",
     };
 
-    // Un error como el que lanza pg cuando PostgreSQL rechaza el INSERT
-    function postgresError(code: string) {
-      const error = new DatabaseError("error de PostgreSQL", 0, "error");
-      error.code = code;
-      return error;
-    }
-
     it("creates an ACTIVE product with base price 400", async () => {
       // Dado: PostgreSQL guarda el producto y lo devuelve (NUMERIC llega como texto)
       const created = {
@@ -230,6 +230,117 @@ describe("AdminProductsService", () => {
 
       // Cuando / Entonces: el error llega tal cual (el filtro lo convertirá en 500)
       await expect(service.create(newProduct)).rejects.toBe(dbDown);
+    });
+  });
+
+  // La «Silla Nora» de los datos de prueba
+  const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+  const nora = {
+    id: NORA_ID,
+    name: "Silla Nora",
+    sku: "FUR-SIL-001",
+    basePrice: "100.00",
+    stock: 5,
+    status: "ACTIVE",
+    categoryId: "c0000000-0000-4000-8000-000000000001",
+    taxRate: "21.00",
+  };
+
+  describe("findOne", () => {
+    it("returns the product to fill the edit form", async () => {
+      // Dado: la «Silla Nora» existe
+      query.mockResolvedValueOnce({ rows: [nora] });
+
+      // Cuando: el formulario de editar pide sus datos
+      const product = await service.findOne(NORA_ID);
+
+      // Entonces: llegan sus datos, buscados por su id
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("FROM products"), [NORA_ID]);
+      expect(product).toEqual(nora);
+    });
+
+    it("Scenario: product that does not exist, 404", async () => {
+      // Dado: no hay ningún producto con ese id
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando: se piden sus datos
+      const promise = service.findOne(NORA_ID);
+
+      // Entonces: recibe un 404
+      await expect(promise).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe("update", () => {
+    it("Scenario: change the price to 120 and update updated_at", async () => {
+      // Dado: PostgreSQL guarda el cambio y devuelve el producto
+      query.mockResolvedValueOnce({ rows: [{ ...nora, basePrice: "120.00" }] });
+
+      // Cuando: Luis cambia el precio de la «Silla Nora» a 120 € sin IVA
+      const product = await service.update(NORA_ID, { basePrice: 120 });
+
+      // Entonces: se envía solo el precio (lo que no llega va como null y no cambia)
+      // y también se actualiza updated_at
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("updated_at = now()"), [
+        NORA_ID,
+        null,
+        null,
+        120,
+        null,
+        null,
+        null,
+      ]);
+      expect(product.basePrice).toBe("120.00");
+    });
+
+    it("Scenario: restock, stock 10", async () => {
+      // Dado: el «Taburete Lolito» está agotado (stock 0)
+      const lolito = { ...nora, id: "d0000000-0000-4000-8000-000000000003", stock: 0 };
+      query.mockResolvedValueOnce({ rows: [{ ...lolito, stock: 10 }] });
+
+      // Cuando: Luis pone su stock a 10
+      const product = await service.update(lolito.id, { stock: 10 });
+
+      // Entonces: se envía solo el stock y vuelve con 10 unidades (ya se puede comprar)
+      const [, params] = query.mock.calls[0] as [string, unknown[]];
+      expect(params).toEqual([lolito.id, null, null, null, 10, null, null]);
+      expect(product.stock).toBe(10);
+    });
+
+    it("Scenario: old orders do not change", async () => {
+      // Dado: Ana compró la «Silla Nora» a 100 € (el pedido guarda su precio en order_items)
+      query.mockResolvedValueOnce({ rows: [{ ...nora, basePrice: "120.00" }] });
+
+      // Cuando: Luis cambia el precio a 120 €
+      await service.update(NORA_ID, { basePrice: 120 });
+
+      // Entonces: solo se hace un UPDATE de products; los pedidos no se tocan
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql] = query.mock.calls[0] as [string, unknown[]];
+      expect(sql).toContain("UPDATE products");
+      expect(sql).not.toContain("order_items");
+    });
+
+    it("Scenario: product that does not exist, 404", async () => {
+      // Dado: no hay ningún producto con ese id (el UPDATE no cambia ninguna fila)
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando: Luis lo edita
+      const promise = service.update(NORA_ID, { stock: 10 });
+
+      // Entonces: recibe un 404
+      await expect(promise).rejects.toThrow(NotFoundException);
+    });
+
+    it("throws 409 when the new SKU already exists", async () => {
+      // Dado: otro producto ya tiene ese SKU (PostgreSQL da el error 23505)
+      query.mockRejectedValueOnce(postgresError("23505"));
+
+      // Cuando: Luis le pone ese SKU a la «Silla Nora»
+      const promise = service.update(NORA_ID, { sku: "FUR-TAB-003" });
+
+      // Entonces: recibe un 409, como al crear
+      await expect(promise).rejects.toThrow(ConflictException);
     });
   });
 });
