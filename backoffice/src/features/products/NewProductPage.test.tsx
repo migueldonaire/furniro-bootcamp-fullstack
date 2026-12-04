@@ -110,7 +110,7 @@ describe("NewProductPage", () => {
 
   it.each([
     ["price 0", { basePrice: "0" }, "El precio debe ser un número positivo"],
-    ["stock -1", { stock: "-1" }, "El stock no puede ser un número negativo"],
+    ["stock -1", { stock: "-1" }, "El stock no puede ser negativo"],
   ])(
     "Scenario: with %s shows the field error and does not create the product",
     async (_case, values, message) => {

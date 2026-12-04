@@ -1,5 +1,10 @@
 import { api } from "../../app/api";
-import { type Category, type ProductsPage, type ProductsQuery } from "./product";
+import {
+  type Category,
+  type ProductDetail,
+  type ProductsPage,
+  type ProductsQuery,
+} from "./product";
 
 const catalogApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -15,7 +20,10 @@ const catalogApi = api.injectEndpoints({
     getCategories: builder.query<Category[], void>({
       query: () => "/categories",
     }),
+    getProduct: builder.query<ProductDetail, string>({
+      query: (id) => `/products/${id}`,
+    }),
   }),
 });
 
-export const { useGetProductsQuery, useGetCategoriesQuery } = catalogApi;
+export const { useGetProductsQuery, useGetCategoriesQuery, useGetProductQuery } = catalogApi;

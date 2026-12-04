@@ -1,11 +1,33 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { formatTime } from "../../lib/dates";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CustomerPage } from "./CustomerPage";
-import { type AdminUserDetail, useGetAdminUserQuery } from "./customersApi";
+import {
+  type AdminUserDetail,
+  useGetAdminUserQuery,
+  useUpdateUserStatusMutation,
+} from "./customersApi";
 
-vi.mock("./customersApi", () => ({ useGetAdminUserQuery: vi.fn() }));
+vi.mock("./customersApi", () => ({
+  useGetAdminUserQuery: vi.fn(),
+  useUpdateUserStatusMutation: vi.fn(),
+}));
 const mockedQuery = vi.mocked(useGetAdminUserQuery);
+const mockedMutation = vi.mocked(useUpdateUserStatusMutation);
+const updateUserStatus = vi.fn();
+
+// RTK Query mutations return a promise-like object; .unwrap() gives the result or throws the API error
+function apiAccepts() {
+  updateUserStatus.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+}
+
+function apiRejects(message: string) {
+  updateUserStatus.mockReturnValue({
+    unwrap: () => Promise.reject({ status: 400, data: { message } }),
+  });
+}
 
 function answer(user: AdminUserDetail | undefined, error?: { status: number | string }) {
   mockedQuery.mockReturnValue({
@@ -67,9 +89,15 @@ const pedro: AdminUserDetail = {
 describe("CustomerPage", () => {
   beforeEach(() => {
     mockedQuery.mockReset();
+    updateUserStatus.mockReset();
+    apiAccepts();
+    mockedMutation.mockReturnValue([
+      updateUserStatus,
+      { isLoading: false },
+    ] as unknown as ReturnType<typeof useUpdateUserStatusMutation>);
   });
 
-  it("Ver la ficha", () => {
+  it("See the customer detail", () => {
     // Dado: Ana tiene dirección habitual y 2 pedidos
     answer(ana);
 
@@ -90,13 +118,17 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.getByText("Entregado")).toBeInTheDocument();
 
+    // Y la hora de cada pedido (formatTime: the expected text does not depend on the time zone)
+    expect(screen.getByText(formatTime(ana.orders[0].orderDate))).toBeInTheDocument();
+    expect(screen.getByText(formatTime(ana.orders[1].orderDate))).toBeInTheDocument();
+
     // Y "Ver pedido" lleva al detalle de cada pedido
     const links = screen.getAllByRole("link", { name: "Ver pedido" });
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", `/orders/${ana.orders[0].id}`);
   });
 
-  it("Un pedido cancelado no cuenta como gastado", () => {
+  it("A cancelled order does not count as spent", () => {
     // Dado: el único pedido de Javier está cancelado
     answer({
       ...ana,
@@ -116,7 +148,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Cancelado")).toBeInTheDocument();
   });
 
-  it("Cliente sin pedidos", () => {
+  it("Customer without orders", () => {
     // Dado: Pedro no tiene pedidos ni dirección habitual
     answer(pedro);
 
@@ -128,7 +160,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Sin dirección habitual")).toBeInTheDocument();
   });
 
-  it("Usuario que no existe", () => {
+  it("User that does not exist", () => {
     // Dado: la API responde con error (404)
     answer(undefined, { status: 404 });
 
@@ -154,5 +186,69 @@ describe("CustomerPage", () => {
     renderWithProviders(<CustomerPage />);
 
     expect(mockedQuery).toHaveBeenLastCalledWith("", { skip: true });
+  });
+
+  it("Deactivate a customer", async () => {
+    const user = userEvent.setup();
+    answer(ana);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Desactivar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: ana.id, status: "INACTIVE" });
+  });
+
+  it("Activate a pending account", async () => {
+    const user = userEvent.setup();
+    const diego = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000011",
+      name: "Diego",
+      lastName: "Torres",
+      status: "PENDING" as const,
+    };
+    answer(diego);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Activar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: diego.id, status: "ACTIVE" });
+  });
+
+  it("Reactivate a customer", async () => {
+    const user = userEvent.setup();
+    const pablo = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000009",
+      name: "Pablo",
+      lastName: "Moreno",
+      status: "INACTIVE" as const,
+    };
+    answer(pablo);
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Activar cuenta" }));
+
+    expect(updateUserStatus).toHaveBeenCalledWith({ id: pablo.id, status: "ACTIVE" });
+  });
+
+  it("An admin cannot deactivate their own account", async () => {
+    const user = userEvent.setup();
+    const luis = {
+      ...pedro,
+      id: "a0000000-0000-4000-8000-000000000001",
+      name: "Luis",
+      lastName: "Martínez",
+      role: "ADMIN" as const,
+    };
+    answer(luis);
+    apiRejects("No puedes desactivar tu propia cuenta");
+    renderWithProviders(<CustomerPage />);
+
+    await user.click(screen.getByRole("button", { name: "Desactivar cuenta" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No puedes desactivar tu propia cuenta",
+    );
   });
 });

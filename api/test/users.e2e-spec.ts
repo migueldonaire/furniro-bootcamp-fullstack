@@ -10,7 +10,7 @@ const LUIS_ID = "a0000000-0000-4000-8000-000000000001"; // ADMIN in database/see
 const ANA_ID = "a0000000-0000-4000-8000-000000000002"; // CUSTOMER in database/seed.sql
 
 // Needs the database running (docker compose up -d) and the API .env
-describe("Listado de clientes (e2e)", () => {
+describe("Customers list (e2e)", () => {
   let app: INestApplication;
   let server: Parameters<typeof request>[0];
   let tokenFor: (userId: string) => string;
@@ -33,7 +33,7 @@ describe("Listado de clientes (e2e)", () => {
     await app.close();
   });
 
-  it("Escenario: No sale la contraseña", async () => {
+  it("Scenario: The password is not shown", async () => {
     // Dado: Luis, administrador del seed, tiene un token válido
 
     // Cuando: abre el listado de usuarios
@@ -49,7 +49,7 @@ describe("Listado de clientes (e2e)", () => {
     expect(response.text).not.toContain("$argon2");
   });
 
-  it("Escenario: Una clienta no puede", async () => {
+  it("Scenario: A customer cannot", async () => {
     // Dado: Ana, clienta del seed, tiene un token válido
 
     // Cuando: llama directamente a la API del listado de usuarios
@@ -61,7 +61,7 @@ describe("Listado de clientes (e2e)", () => {
     expect(response.status).toBe(403);
   });
 
-  it("Escenario: Una clienta no puede ver la ficha de otro usuario", async () => {
+  it("Scenario: A customer cannot see another user's detail", async () => {
     // Dado: Ana, clienta del seed, tiene un token válido
 
     // Cuando: pide directamente a la API la ficha de Luis
@@ -73,7 +73,7 @@ describe("Listado de clientes (e2e)", () => {
     expect(response.status).toBe(403);
   });
 
-  it("Escenario: Ver la ficha (API real)", async () => {
+  it("Scenario: See the customer detail (real API)", async () => {
     // Dado: en el seed Ana tiene 7 pedidos
 
     // Cuando: Luis pide la ficha de Ana
@@ -89,6 +89,15 @@ describe("Listado de clientes (e2e)", () => {
     expect(user.orders).toHaveLength(7);
     expect(response.text).not.toContain("password");
     expect(response.text).not.toContain("$argon2");
+  });
+
+  it("A customer cannot deactivate another user", async () => {
+    const response = await request(server)
+      .patch(`/api/v1/admin/users/${LUIS_ID}/status`)
+      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`)
+      .send({ status: "INACTIVE" });
+
+    expect(response.status).toBe(403);
   });
 
   it("answers 400 when the id is not a UUID", async () => {

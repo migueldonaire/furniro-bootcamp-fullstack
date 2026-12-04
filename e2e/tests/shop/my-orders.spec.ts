@@ -21,11 +21,17 @@ test.describe("FUR-43 · Mis pedidos", () => {
       "2 nov 2026",
       "28 oct 2026",
       "20 oct 2026",
-      "12 oct 2026",
     ]);
     const newest = table.getByRole("row").filter({ hasText: "21 nov 2026" });
     await expect(newest.getByRole("cell", { name: "Pendiente" })).toBeVisible();
     await expect(newest.getByRole("cell", { name: /406,09\s*€/ })).toBeVisible();
+
+    const pagination = page.getByRole("navigation", { name: "Paginación" });
+    await pagination.getByRole("button", { name: "Página siguiente" }).click();
+    await expect(table.locator("time")).toHaveText(["12 oct 2026"]);
+    await pagination.getByRole("button", { name: "Página anterior" }).click();
+    await expect(table.locator("time")).toHaveCount(6);
+    await expect(newest).toBeVisible();
   });
 
   test("shows the empty message for a customer without orders", async ({ page }) => {
