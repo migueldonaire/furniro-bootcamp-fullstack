@@ -8,14 +8,20 @@ describe("AdminProductsController", () => {
   let controller: AdminProductsController;
   let findAll: jest.Mock;
   let create: jest.Mock;
+  let findOne: jest.Mock;
+  let update: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
     findAll = jest.fn().mockResolvedValue({ data: [] });
     create = jest.fn().mockResolvedValue({ id: "p1" });
+    findOne = jest.fn().mockResolvedValue({ id: "p1", name: "Silla Nora" });
+    update = jest.fn().mockResolvedValue({ id: "p1", basePrice: "120.00" });
     controller = new AdminProductsController({
       findAll,
       create,
+      findOne,
+      update,
     } as unknown as AdminProductsService);
   });
 
@@ -74,5 +80,37 @@ describe("AdminProductsController", () => {
 
     // Entonces: AuthGuard (sin token → 401) y AdminGuard (Ana, CUSTOMER → 403), en ese orden
     expect(guards).toEqual([AuthGuard, AdminGuard]);
+  });
+
+  it("passes the id to the service and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe GET /admin/products/p1
+    const response = await controller.findOne("p1");
+
+    // Entonces: el servicio busca ese id y su respuesta llega al cliente
+    expect(findOne).toHaveBeenCalledWith("p1");
+    expect(response).toEqual({ id: "p1", name: "Silla Nora" });
+  });
+
+  it("passes the id and the changes to the service and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe PATCH /admin/products/p1 con el precio nuevo
+    const response = await controller.update("p1", { basePrice: 120 });
+
+    // Entonces: el servicio recibe el id y solo el campo que cambia
+    expect(update).toHaveBeenCalledWith("p1", { basePrice: 120 });
+    expect(response).toEqual({ id: "p1", basePrice: "120.00" });
+  });
+
+  it("only an admin can see and edit a product", () => {
+    // Dado: los métodos findOne (GET /:id) y update (PATCH /:id)
+    for (const name of ["findOne", "update"]) {
+      const method = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, name)
+        ?.value as object;
+
+      // Cuando: leemos qué guards tiene puestos con @UseGuards
+      const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];
+
+      // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+      expect(guards).toEqual([AuthGuard, AdminGuard]);
+    }
   });
 });
