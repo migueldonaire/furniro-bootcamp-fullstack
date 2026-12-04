@@ -76,7 +76,11 @@ export default defineConfig({
       cwd: "../backoffice",
       url: BACKOFFICE_URL,
       reuseExistingServer: !isCI,
-      env: { VITE_API_URL: API_URL },
+      env: {
+        VITE_API_URL: API_URL,
+        // Google test key (always says yes), the same as backoffice/.env.example (FUR-151)
+        VITE_RECAPTCHA_SITE_KEY: "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI", // gitleaks:allow
+      },
     },
   ],
 });
