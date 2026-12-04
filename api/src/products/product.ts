@@ -5,6 +5,7 @@ export type Product = {
   description: string;
   basePrice: number;
   taxRate: number;
+  stock: number;
 };
 
 export type ProductRow = {
@@ -13,6 +14,7 @@ export type ProductRow = {
   description: string;
   base_price: string;
   tax_rate: string;
+  stock: number;
   url: string | null;
 };
 
@@ -24,6 +26,7 @@ export function toProduct(row: ProductRow): Product {
     description: row.description,
     basePrice: Number(row.base_price),
     taxRate: Number(row.tax_rate),
+    stock: row.stock,
   };
 }
 

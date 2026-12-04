@@ -30,7 +30,7 @@ export class ProductsService {
     }
 
     const result = await this.pool.query<ProductRow>(
-      `SELECT p.id, p.name, p.description, p.base_price, p.tax_rate, i.url
+      `SELECT p.id, p.name, p.description, p.base_price, p.tax_rate, p.stock, i.url
       FROM products as p
       LEFT JOIN product_images as i
       ON p.id = i.product_id AND i.is_primary
