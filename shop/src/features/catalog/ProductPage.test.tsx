@@ -102,4 +102,25 @@ describe("Product page", () => {
     // Entonces
     expect(screen.getByText("Producto no encontrado")).toBeInTheDocument();
   });
+
+  it("Scenario: Share the product", () => {
+    // Dado
+    mockProduct({ data: chairNora, isLoading: false, error: undefined });
+
+    // Cuando
+    renderProductPage();
+
+    // Entonces
+    const pageUrl = encodeURIComponent(window.location.href);
+    const shareLinks = [
+      ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${pageUrl}`],
+      ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${pageUrl}`],
+      ["X", `https://x.com/intent/post?url=${pageUrl}`],
+    ];
+    for (const [network, href] of shareLinks) {
+      const link = screen.getByRole("link", { name: `Compartir en ${network}` });
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("target", "_blank");
+    }
+  });
 });
