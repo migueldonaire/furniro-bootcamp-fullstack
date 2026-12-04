@@ -67,28 +67,28 @@
 /* Escritorio: aparece el menú en el centro */
 @media (--desktop) {
   .header {
-    height: 100px;
-    padding: 0 100px 0 54px;
+    height: 67px;
+    padding: 0 67px 0 40px;
   }
 
   .logo {
-    font-size: 34px;
+    font-size: 26px;
   }
 
   .logo img {
-    width: 50px;
+    width: 40px;
   }
   .icons img {
     width: 28px;
   }
   .menu {
     display: flex;
-    gap: 75px;
+    gap: 48px;
   }
 
   .menu a {
     color: #000;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     text-decoration: none;
   }
@@ -98,6 +98,10 @@
   }
 
   .icons {
-    gap: 45px;
+    gap: 32px;
+  }
+  
+  .icons img {
+    width: 24px;
   }
 }
