@@ -3,6 +3,7 @@ import { useAppSelector } from "../../app/hooks";
 import { selectCartCount } from "../../features/cart/cartSlice";
 import { useAccountSession } from "../../features/auth/useAccountSession";
 import logo from "../../assets/images/logo.png";
+import userIcon from "../../assets/icons/user.svg";
 import searchIcon from "../../assets/icons/search.svg";
 import heartIcon from "../../assets/icons/heart.svg";
 import cartIcon from "../../assets/icons/cart.svg";
@@ -19,6 +20,16 @@ export function Header() {
   const cartCount = useAppSelector(selectCartCount);
   const { isSignedIn, user, signOut } = useAccountSession();
 
+  const accountLink = isSignedIn ? (
+    <NavLink to="/my-orders" aria-label="Mis pedidos">
+      <img src={userIcon} alt="" />
+    </NavLink>
+  ) : (
+    <NavLink to="/login" aria-label="Entrar">
+      <img src={userIcon} alt="" />
+    </NavLink>
+  );
+
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.logo}>
@@ -32,7 +43,6 @@ export function Header() {
             {item.label}
           </NavLink>
         ))}
-        <NavLink to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ""}</NavLink>
         <NavLink to="/my-orders">Mis pedidos</NavLink>
         {isSignedIn ? (
           <>
@@ -47,6 +57,7 @@ export function Header() {
       </nav>
 
       <div className={styles.icons}>
+        {accountLink}
         <button type="button" aria-label="Buscar">
           <img src={searchIcon} alt="" />
         </button>

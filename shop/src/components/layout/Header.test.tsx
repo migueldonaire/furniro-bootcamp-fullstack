@@ -40,6 +40,15 @@ describe("Header", () => {
     expect(screen.getByRole("link", { name: "Mis pedidos" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Favoritos" })).toBeInTheDocument();
+    // Icono de cuenta sin sesión lleva a /login
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
+  });
+
+  it("Escenario: Icono de cuenta lleva a Mis pedidos con sesión", () => {
+    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
+    renderWithProviders(<Header />);
+    const accountLinks = screen.getAllByRole("link", { name: "Mis pedidos" });
+    expect(accountLinks.some((link) => link.getAttribute("href") === "/my-orders")).toBe(true);
   });
 
   it("shows the number of products and goes to the cart", () => {
