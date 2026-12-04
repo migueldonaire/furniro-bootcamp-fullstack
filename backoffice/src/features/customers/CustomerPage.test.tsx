@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { formatTime } from "../../lib/dates";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { CustomerPage } from "./CustomerPage";
 import { type AdminUserDetail, useGetAdminUserQuery } from "./customersApi";
@@ -69,7 +70,7 @@ describe("CustomerPage", () => {
     mockedQuery.mockReset();
   });
 
-  it("Ver la ficha", () => {
+  it("See the customer detail", () => {
     // Dado: Ana tiene dirección habitual y 2 pedidos
     answer(ana);
 
@@ -90,13 +91,17 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     expect(screen.getByText("Entregado")).toBeInTheDocument();
 
+    // Y la hora de cada pedido (formatTime: the expected text does not depend on the time zone)
+    expect(screen.getByText(formatTime(ana.orders[0].orderDate))).toBeInTheDocument();
+    expect(screen.getByText(formatTime(ana.orders[1].orderDate))).toBeInTheDocument();
+
     // Y "Ver pedido" lleva al detalle de cada pedido
     const links = screen.getAllByRole("link", { name: "Ver pedido" });
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute("href", `/orders/${ana.orders[0].id}`);
   });
 
-  it("Un pedido cancelado no cuenta como gastado", () => {
+  it("A cancelled order does not count as spent", () => {
     // Dado: el único pedido de Javier está cancelado
     answer({
       ...ana,
@@ -116,7 +121,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Cancelado")).toBeInTheDocument();
   });
 
-  it("Cliente sin pedidos", () => {
+  it("Customer without orders", () => {
     // Dado: Pedro no tiene pedidos ni dirección habitual
     answer(pedro);
 
@@ -128,7 +133,7 @@ describe("CustomerPage", () => {
     expect(screen.getByText("Sin dirección habitual")).toBeInTheDocument();
   });
 
-  it("Usuario que no existe", () => {
+  it("User that does not exist", () => {
     // Dado: la API responde con error (404)
     answer(undefined, { status: 404 });
 

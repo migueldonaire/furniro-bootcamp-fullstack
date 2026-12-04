@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { LUIS, SEED_USERS_KEY, expect, logInToBackoffice, test } from "../fixtures";
 
 const API_URL = "http://localhost:3000/api/v1";
@@ -39,17 +39,32 @@ async function createPendingOrder(request: APIRequestContext): Promise<string> {
   return id;
 }
 
+// Stock of "Cojín Coral" in the products list of the backoffice (FUR-45).
+// It changes every time a test buys one, so the tests compare before and after.
+async function cushionCoralStock(page: Page): Promise<number> {
+  await page.goto("/products");
+  await page.getByLabel("Buscar:").fill("Cojín Coral");
+  const row = page.getByRole("row", { name: /Cojín Coral/ });
+  await expect(row).toHaveCount(1);
+  // Columns: image, name, category, price, stock
+  return Number(await row.getByRole("cell").nth(4).textContent());
+}
+
 // FUR-52 Cambiar el estado de un pedido.
 // The scenarios that the API rejects change nothing in the database, and
-// "Mark as shipped" uses its own new order, so the seed stays the same for the other tests.
-test.describe("FUR-52 Cambiar el estado de un pedido", () => {
+// the tests that do change an order use their own new one, so the seed stays the same for the other tests.
+test.describe("FUR-52 Change the status of an order", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
     await logInToBackoffice(page, LUIS.email);
   });
 
+<<<<<<< HEAD
   // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
   test.fixme("Un pedido enviado no se puede cancelar", async ({ page }) => {
+=======
+  test("A shipped order cannot be cancelled", async ({ page }) => {
+>>>>>>> origin
     // Dado que el pedido de Lucía está "Enviado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000004");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -64,8 +79,12 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     );
   });
 
+<<<<<<< HEAD
   // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
   test.fixme("No se puede volver atrás", async ({ page }) => {
+=======
+  test("Cannot go back to a previous status", async ({ page }) => {
+>>>>>>> origin
     // Dado que el pedido de Ana está "Entregado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000001");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -96,5 +115,44 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     // After reloading it is still «Enviado»: it was saved in the database
     await page.reload();
     await expect(statusSelect).toHaveValue("SHIPPED");
+  });
+
+  test("Mark as delivered", async ({ page, request }) => {
+    // Dado que el pedido de Sara está "Enviado"
+    const orderId = await createPendingOrder(request);
+    await page.goto(`/orders/${orderId}`);
+    const statusSelect = page.getByLabel("Cambiar estado");
+    const saveButton = page.getByRole("button", { name: "Guardar estado" });
+    const titleRow = page.getByRole("heading", { name: "Detalle del pedido" }).locator("..");
+    await statusSelect.selectOption({ label: "Enviado" });
+    await saveButton.click();
+    await expect(titleRow).toContainText("Enviado");
+
+    // Cuando Luis lo cambia a "Entregado"
+    await statusSelect.selectOption({ label: "Entregado" });
+    await saveButton.click();
+
+    // Entonces el pedido está "Entregado", también después de recargar
+    await expect(titleRow).toContainText("Entregado");
+    await page.reload();
+    await expect(statusSelect).toHaveValue("DELIVERED");
+  });
+
+  test("Cancelling returns the stock", async ({ page, request }) => {
+    // Dado que el pedido de Sara está "Pendiente" con 1 "Cojín Coral"
+    const orderId = await createPendingOrder(request);
+    // Y quedan N "Cojín Coral"
+    const stockBefore = await cushionCoralStock(page);
+
+    // Cuando Luis lo cancela
+    await page.goto(`/orders/${orderId}`);
+    await page.getByLabel("Cambiar estado").selectOption({ label: "Cancelado" });
+    await page.getByRole("button", { name: "Guardar estado" }).click();
+
+    // Entonces el pedido está "Cancelado"
+    const titleRow = page.getByRole("heading", { name: "Detalle del pedido" }).locator("..");
+    await expect(titleRow).toContainText("Cancelado");
+    // Y quedan N + 1 "Cojín Coral"
+    expect(await cushionCoralStock(page)).toBe(stockBefore + 1);
   });
 });

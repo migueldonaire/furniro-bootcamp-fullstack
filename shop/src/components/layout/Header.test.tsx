@@ -1,9 +1,14 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+<<<<<<< HEAD
+=======
+import { Route, Routes } from "react-router";
+>>>>>>> origin
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { Header } from "./Header";
 import { itemAdded } from "../../features/cart/cartSlice";
 import { loggedIn } from "../../features/auth/authSlice";
+<<<<<<< HEAD
 import { useGetMeQuery } from "../../features/auth/authApi";
 
 vi.mock("../../features/auth/authApi", () => ({ useGetMeQuery: vi.fn() }));
@@ -61,6 +66,22 @@ describe("Header", () => {
 
     expect(store.getState().auth.token).toBeNull();
     expect(screen.getByRole("link", { name: "Entrar" })).toBeInTheDocument();
+=======
+import { ProtectedRoute } from "../../features/auth/ProtectedRoute";
+import { useGetMeQuery } from "../../features/auth/authApi";
+
+vi.mock("../../features/auth/authApi", () => ({
+  useGetMeQuery: vi.fn(),
+}));
+
+type GetMeResult = ReturnType<typeof useGetMeQuery>;
+
+const ana = { id: "1", name: "Ana", lastName: "García", email: "ana@mail.com", role: "CUSTOMER" };
+
+describe("Header", () => {
+  beforeEach(() => {
+    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
+>>>>>>> origin
   });
 
   it("shows the name of the app and the menu", () => {
@@ -73,8 +94,9 @@ describe("Header", () => {
     renderWithProviders(<Header />, "/cart");
     expect(screen.getByRole("banner")).toHaveClass("header");
     expect(screen.getByRole("link", { name: "Carrito" })).toHaveClass("active");
-    expect(screen.getByRole("link", { name: "Entrar" })).not.toHaveClass("active");
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).not.toHaveClass("active");
   });
+
   it("shows the units of the cart next to the cart link", () => {
     const { store } = renderWithProviders(<Header />);
     act(() => {
@@ -91,5 +113,45 @@ describe("Header", () => {
       );
     });
     expect(screen.getByRole("link", { name: "Carrito (2)" })).toBeInTheDocument();
+  });
+
+  it("Escenario: Cerrar sesión en la tienda", () => {
+    const { store } = renderWithProviders(<Header />);
+    act(() => {
+      store.dispatch(loggedIn("fake-token"));
+    });
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
+    expect(store.getState().auth.token).toBeNull();
+  });
+
+  it("Escenario: Después de cerrar sesión no ve sus pedidos", () => {
+    const { store } = renderWithProviders(
+      <>
+        <Header />
+        <Routes>
+          <Route path="/" element={<h1>Catálogo</h1>} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/my-orders" element={<h1>Mis pedidos</h1>} />
+          </Route>
+          <Route path="/login" element={<h1>Pantalla de inicio de sesión</h1>} />
+        </Routes>
+      </>,
+    );
+    act(() => {
+      store.dispatch(loggedIn("fake-token"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    fireEvent.click(screen.getByRole("link", { name: "Mis pedidos" }));
+
+    expect(screen.queryByRole("heading", { name: "Mis pedidos" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Pantalla de inicio de sesión" }),
+    ).toBeInTheDocument();
   });
 });

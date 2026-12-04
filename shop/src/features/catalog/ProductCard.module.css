@@ -1,6 +1,7 @@
 @import "../../styles/breakpoints.css";
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-height: 30rem;
@@ -11,6 +12,31 @@
   width: 100%;
   height: 301px;
   object-fit: cover;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:hover .title {
+  text-decoration: underline;
+}
+
+.soldOut {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-error);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .imageEmpty {
