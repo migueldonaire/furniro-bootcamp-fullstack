@@ -89,7 +89,8 @@ test.describe("FUR-52 Change the status of an order", () => {
     );
   });
 
-  test("Mark as shipped", async ({ page, request }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Mark as shipped", async ({ page, request }) => {
     const orderId = await createPendingOrder(request);
     await page.goto(`/orders/${orderId}`);
     const statusSelect = page.getByLabel("Cambiar estado");

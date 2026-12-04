@@ -9,11 +9,16 @@ export const LUIS = { email: "luis@furniro.com" }; // administrator
 // The API lets only 5 logins per minute from the same computer (FUR-27).
 // So that the tests do not block each other, each test pretends to come from
 // a different computer: it sends a different IP in the header X-Forwarded-For.
+// The header goes only to our API: Google rejects it and the CAPTCHA would not load (FUR-107).
 // Import { test, expect } from this file, not from "@playwright/test".
 export const test = base.extend({
-  extraHTTPHeaders: async ({}, use) => {
+  page: async ({ page }, use) => {
     const randomNumber = () => Math.floor(Math.random() * 255);
-    await use({ "X-Forwarded-For": `10.0.${randomNumber()}.${randomNumber()}` });
+    const fakeIp = `10.0.${randomNumber()}.${randomNumber()}`;
+    await page.route("http://localhost:3000/**", (route) =>
+      route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": fakeIp } }),
+    );
+    await use(page);
   },
 });
 
@@ -24,9 +29,8 @@ export async function logInToShop(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
-  await page.getByLabel("Confirmo que no soy un robot").check();
   const loginResponse = page.waitForResponse((response) => response.url().endsWith("/auth/login"));
-  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await page.getByRole("button", { name: "Entrar" }).click();
   expect((await loginResponse).ok()).toBe(true);
 }
 
