@@ -289,6 +289,7 @@ describe("AdminProductsService", () => {
         null,
         null,
         null,
+        null,
       ]);
       expect(product.basePrice).toBe("120.00");
     });
@@ -303,7 +304,7 @@ describe("AdminProductsService", () => {
 
       // Entonces: se envía solo el stock y vuelve con 10 unidades (ya se puede comprar)
       const [, params] = query.mock.calls[0] as [string, unknown[]];
-      expect(params).toEqual([lolito.id, null, null, null, 10, null, null]);
+      expect(params).toEqual([lolito.id, null, null, null, 10, null, null, null]);
       expect(product.stock).toBe(10);
     });
 
@@ -341,6 +342,49 @@ describe("AdminProductsService", () => {
 
       // Entonces: recibe un 409, como al crear
       await expect(promise).rejects.toThrow(ConflictException);
+    });
+
+    it("Scenario: reactivate, status ACTIVE", async () => {
+      // Dado: la «Lámpara Syltherine» está desactivada
+      const lamp = { ...nora, id: "d0000000-0000-4000-8000-000000000009", status: "INACTIVE" };
+      query.mockResolvedValueOnce({ rows: [{ ...lamp, status: "ACTIVE" }] });
+
+      // Cuando: Luis la activa (PATCH con { status: "ACTIVE" })
+      const product = await service.update(lamp.id, { status: "ACTIVE" });
+
+      // Entonces: se envía solo el estado (el último parámetro) y vuelve ACTIVE
+      const [, params] = query.mock.calls[0] as [string, unknown[]];
+      expect(params).toEqual([lamp.id, null, null, null, null, null, null, "ACTIVE"]);
+      expect(product.status).toBe("ACTIVE");
+    });
+  });
+
+  describe("deactivate", () => {
+    it("Scenario: deactivate, the product becomes INACTIVE", async () => {
+      // Dado: PostgreSQL guarda el cambio y devuelve la «Silla Nora» desactivada
+      query.mockResolvedValueOnce({ rows: [{ ...nora, status: "INACTIVE" }] });
+
+      // Cuando: Luis desactiva la «Silla Nora»
+      const product = await service.deactivate(NORA_ID);
+
+      // Entonces: se pone su estado a INACTIVE (la tienda solo enseña los ACTIVE)
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("status = 'INACTIVE'"), [
+        NORA_ID,
+      ]);
+      expect(product.status).toBe("INACTIVE");
+    });
+
+    it("Scenario: it is not deleted from the database", async () => {
+      // Dado: la «Silla Nora» está en pedidos antiguos (order_lines apunta al producto)
+      query.mockResolvedValueOnce({ rows: [{ ...nora, status: "INACTIVE" }] });
+
+      // Cuando: Luis la desactiva
+      await service.deactivate(NORA_ID);
+
+      // Entonces: es un UPDATE (borrado lógico), nunca un DELETE: sigue en la base de datos
+      const [sql] = query.mock.calls[0] as [string, unknown[]];
+      expect(sql).toContain("UPDATE products");
+      expect(sql).not.toContain("DELETE");
     });
   });
 });
