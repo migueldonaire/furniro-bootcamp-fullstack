@@ -6,6 +6,10 @@ export const SEED_USERS_KEY = "Furniro123";
 export const ANA = { name: "Ana López", email: "ana@mail.com", phone: "611223344" }; // customer
 export const LUIS = { email: "luis@furniro.com" }; // administrator
 
+// To log in by calling the API directly (without the web), the API asks for a captchaToken (FUR-107).
+// In the e2e tests the API uses the Google test key, which accepts any token.
+export const E2E_CAPTCHA_TOKEN = "e2e-test-token";
+
 // The API lets only 5 logins per minute from the same computer (FUR-27).
 // So that the tests do not block each other, each test pretends to come from
 // a different computer: it sends a different IP in the header X-Forwarded-For.

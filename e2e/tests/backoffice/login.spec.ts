@@ -2,8 +2,7 @@ import { ANA, LUIS, SEED_USERS_KEY, expect, test } from "../fixtures";
 
 // FUR-28 Iniciar sesión en el backoffice (solo administradores)
 test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Un administrador entra", async ({ page }) => {
+  test("Un administrador entra", async ({ page }) => {
     // Cuando Luis inicia sesión en el backoffice con "luis@furniro.com" y su contraseña
     await page.goto("/login");
     await page.getByLabel("Email").fill(LUIS.email);
@@ -15,8 +14,7 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
     await expect(page.getByRole("heading", { name: "Productos" })).toBeVisible();
   });
 
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Una clienta no puede entrar", async ({ page }) => {
+  test("Una clienta no puede entrar", async ({ page }) => {
     // Cuando Ana inicia sesión en el backoffice con su contraseña correcta
     await page.goto("/login");
     await page.getByLabel("Email").fill(ANA.email);
@@ -53,8 +51,7 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
 
 // FUR-121 Bugs of the backoffice login
 test.describe("FUR-121 Backoffice login: expired token and back to the page it came from", () => {
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("After login goes back to the page it came from", async ({ page }) => {
+  test("After login goes back to the page it came from", async ({ page }) => {
     // Given: nobody has logged in and Luis opens the orders page
     await page.goto("/orders");
     await expect(page).toHaveURL("/login");
