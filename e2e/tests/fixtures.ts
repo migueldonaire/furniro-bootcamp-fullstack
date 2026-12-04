@@ -24,9 +24,8 @@ export async function logInToShop(page: Page, email: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
-  await page.getByLabel("Confirmo que no soy un robot").check();
   const loginResponse = page.waitForResponse((response) => response.url().endsWith("/auth/login"));
-  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await page.getByRole("button", { name: "Entrar" }).click();
   expect((await loginResponse).ok()).toBe(true);
 }
 

@@ -68,7 +68,7 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
 
     // Entonces se le pide que inicie sesión
     await expect(page).toHaveURL("/login");
-    await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Inicia sesión en tu cuenta" })).toBeVisible();
   });
 });
 
