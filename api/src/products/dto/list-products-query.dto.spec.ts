@@ -64,4 +64,26 @@ describe("ListProductsQueryDto", () => {
     // Entonces
     expect(fields).toEqual([]);
   });
+
+  it("a categoryId that is not a UUID is invalid", async () => {
+    // Dado
+    const query = { categoryId: "hola" };
+
+    // Cuando
+    const fields = await invalidFields(query);
+
+    // Entonces
+    expect(fields).toEqual(["categoryId"]);
+  });
+
+  it("a valid categoryId has no errors", async () => {
+    // Dado
+    const query = { categoryId: "c0000000-0000-4000-8000-000000000001" };
+
+    // Cuando
+    const fields = await invalidFields(query);
+
+    // Entonces
+    expect(fields).toEqual([]);
+  });
 });

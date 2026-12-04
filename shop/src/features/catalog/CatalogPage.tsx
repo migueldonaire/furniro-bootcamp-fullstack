@@ -2,33 +2,59 @@ import { Pagination } from "@furniro/ui";
 import { ProductCard } from "./ProductCard";
 import styles from "./ProductCard.module.css";
 import pageStyles from "./CatalogPage.module.css";
-import { useGetProductsQuery } from "./catalogApi";
+import { useGetCategoriesQuery, useGetProductsQuery } from "./catalogApi";
 import { formatEuro, priceWithTax } from "../../lib/money";
 import { useState } from "react";
 import { type ProductSort } from "./product";
+import { CategoryFilterModal } from "./CategoryFilterModal";
+import filtersIcon from "../../assets/icons/filters.svg";
 
 const PAGE_SIZE = 16;
 
 export function CatalogPage() {
   const [page, setPage] = useState<number>(1);
   const [sort, setSort] = useState<ProductSort | "">("");
-  const { data, isLoading, error } = useGetProductsQuery({ page: page, sort: sort || undefined });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const { data: categories = [] } = useGetCategoriesQuery();
+  const { data, isLoading, error } = useGetProductsQuery({
+    page: page,
+    sort: sort || undefined,
+    categoryIds: selectedIds,
+  });
+
+  function changeFilter(ids: string[]) {
+    setSelectedIds(ids);
+    setPage(1);
+  }
 
   if (isLoading) return <p>Cargando productos...</p>;
   if (error) return <p>No se han podido cargar los productos.</p>;
-  if (data?.total === 0) return <p>Todavía no hay productos</p>;
 
   const total = data?.total ?? 0;
   const firstItem = (page - 1) * PAGE_SIZE + 1;
   const lastItem = Math.min(page * PAGE_SIZE, total);
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  const selectedCategories = categories.filter((category) => selectedIds.includes(category.id));
 
   return (
     <>
       <div className={pageStyles.toolbar}>
-        <p>
-          Mostrando {firstItem}–{lastItem} de {total} resultados
-        </p>
+        <button
+          type="button"
+          className={pageStyles.filterButton}
+          onClick={() => setIsFilterOpen(true)}
+        >
+          <img src={filtersIcon} alt="" />
+          Filtros
+          {selectedIds.length > 0 && <span className={pageStyles.badge}>{selectedIds.length}</span>}
+        </button>
+        <span className={pageStyles.divider} aria-hidden="true" />
+        {total > 0 && (
+          <p>
+            Mostrando {firstItem}–{lastItem} de {total} resultados
+          </p>
+        )}
         <div className={pageStyles.sort}>
           <label htmlFor="sort">Ordenar por</label>
           <select
@@ -46,26 +72,68 @@ export function CatalogPage() {
         </div>
       </div>
 
-      <section className={styles.cardContainer}>
-        {data?.products.map((product) => (
-          <ProductCard
-            key={product.id}
-            imgURL={product.imgURL}
-            title={product.title}
-            description={product.description}
-            price={formatEuro(priceWithTax(Number(product.basePrice), Number(product.taxRate)))}
-          ></ProductCard>
-        ))}
-      </section>
+      {selectedCategories.length > 0 && (
+        <div className={pageStyles.chips}>
+          {selectedCategories.map((category) => (
+            <span key={category.id} className={pageStyles.chip}>
+              {category.name}
+              <button
+                type="button"
+                aria-label={`Quitar ${category.name}`}
+                onClick={() => changeFilter(selectedIds.filter((id) => id !== category.id))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <button type="button" className={pageStyles.clearAll} onClick={() => changeFilter([])}>
+            Limpiar todo
+          </button>
+        </div>
+      )}
 
-      <Pagination
-        currentPage={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        previousLabel="Anterior"
-        nextLabel="Siguiente"
-        className={pageStyles.pagination}
-      />
+      {total === 0 ? (
+        <p>
+          {selectedIds.length > 0
+            ? "No hay productos en estas categorías"
+            : "Todavía no hay productos"}
+        </p>
+      ) : (
+        <>
+          <section className={styles.cardContainer}>
+            {data?.products.map((product) => (
+              <ProductCard
+                key={product.id}
+                imgURL={product.imgURL}
+                title={product.title}
+                description={product.description}
+                price={formatEuro(priceWithTax(Number(product.basePrice), Number(product.taxRate)))}
+              ></ProductCard>
+            ))}
+          </section>
+
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            previousLabel="Anterior"
+            nextLabel="Siguiente"
+            className={pageStyles.pagination}
+          />
+        </>
+      )}
+
+      {isFilterOpen && (
+        <CategoryFilterModal
+          categories={categories}
+          selectedIds={selectedIds}
+          onApply={(ids) => {
+            changeFilter(ids);
+            setIsFilterOpen(false);
+          }}
+          onClose={() => setIsFilterOpen(false)}
+        />
+      )}
     </>
   );
 }
