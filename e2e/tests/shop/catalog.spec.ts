@@ -58,3 +58,24 @@ test.describe("FUR-32 Ver el catálogo de productos", () => {
     await expect(chair).toContainText(/121,00\s€/); // \s: the space before € is a special one
   });
 });
+
+test.describe("FUR-33 Filtrar el catálogo por categorías", () => {
+  test("Ver una categoría", async ({ page }) => {
+    // Dado
+    await page.goto("/");
+    await page.getByRole("button", { name: /Filtros/ }).click();
+
+    // Cuando
+    const modal = page.getByRole("dialog", { name: "Filtrar productos" });
+    await modal.getByText("Sillas").click();
+    await expect(modal.getByRole("checkbox", { name: "Sillas" })).toBeChecked();
+    await page.getByRole("button", { name: "Ver productos" }).click();
+
+    // Entonces
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText("Mostrando 1–12 de 12 resultados")).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: "Silla Nora" })).toBeVisible();
+    await expect(page.getByText("Mesa Asgaard")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Quitar Sillas" })).toBeVisible();
+  });
+});
