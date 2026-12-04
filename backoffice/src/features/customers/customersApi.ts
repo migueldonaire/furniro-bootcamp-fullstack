@@ -53,6 +53,9 @@ export type AdminUsersFilters = {
   limit?: number;
 };
 
+// The admin can only activate or deactivate an account (PENDING comes from the registration)
+export type UserStatusChange = { id: string; status: "ACTIVE" | "INACTIVE" };
+
 // "Order" too: the order counts and totals change when an order status changes (FUR-52)
 const customersApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -64,7 +67,17 @@ const customersApi = api.injectEndpoints({
       query: (userId) => `/admin/users/${userId}`,
       providesTags: ["User", "Order"],
     }),
+    // invalidatesTags "User": the customer page and the list load again with the new status
+    updateUserStatus: builder.mutation<UserStatusChange, UserStatusChange>({
+      query: ({ id, status }) => ({
+        url: `/admin/users/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["User"],
+    }),
   }),
 });
 
-export const { useGetAdminUsersQuery, useGetAdminUserQuery } = customersApi;
+export const { useGetAdminUsersQuery, useGetAdminUserQuery, useUpdateUserStatusMutation } =
+  customersApi;
