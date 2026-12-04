@@ -53,7 +53,7 @@ describe("Iniciar sesión en la tienda", () => {
   const mockLogin = vi.fn();
 
   beforeEach(() => {
-    mockLogin.mockReset(); 
+    mockLogin.mockReset();
     vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as LoginMutationResult);
     window.grecaptcha = fakeGoogle();
   });
@@ -77,7 +77,6 @@ describe("Iniciar sesión en la tienda", () => {
   });
 
   it("Escenario: Sin marcar el CAPTCHA", async () => {
-
     delete window.grecaptcha;
     renderWithProviders(<LoginPage />, "/login");
 
