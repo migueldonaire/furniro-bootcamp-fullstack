@@ -1,5 +1,12 @@
 import type { APIRequestContext } from "@playwright/test";
-import { LUIS, SEED_USERS_KEY, expect, logInToBackoffice, test } from "../fixtures";
+import {
+  E2E_CAPTCHA_TOKEN,
+  LUIS,
+  SEED_USERS_KEY,
+  expect,
+  logInToBackoffice,
+  test,
+} from "../fixtures";
 
 const API_URL = "http://localhost:3000/api/v1";
 const SHOP_URL = "http://localhost:5173";
@@ -11,7 +18,7 @@ const LAURA = { id: "a0000000-0000-4000-8000-000000000012", email: "laura@mail.c
 // Luis activates her through the API: the test can run again and again.
 async function activateLaura(request: APIRequestContext) {
   const login = await request.post(`${API_URL}/auth/login`, {
-    data: { email: LUIS.email, password: SEED_USERS_KEY },
+    data: { email: LUIS.email, password: SEED_USERS_KEY, captchaToken: E2E_CAPTCHA_TOKEN },
   });
   expect(login.ok()).toBe(true);
   const { accessToken } = (await login.json()) as { accessToken: string };
@@ -40,8 +47,7 @@ test.describe("FUR-55 Activate or deactivate a customer", () => {
     await page.goto(`${SHOP_URL}/login`);
     await page.getByLabel("Email").fill(LAURA.email);
     await page.getByLabel("Contraseña").fill(SEED_USERS_KEY);
-    await page.getByLabel("Confirmo que no soy un robot").check();
-    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await page.getByRole("button", { name: "Entrar" }).click();
 
     await expect(
       page.getByText("Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com"),
