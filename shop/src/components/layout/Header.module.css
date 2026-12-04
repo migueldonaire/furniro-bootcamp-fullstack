@@ -1,0 +1,107 @@
+@import "../../styles/breakpoints.css";
+
+/* Móvil primero: logo e iconos en una fila, el menú oculto */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  background: var(--color-bg);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: Montserrat, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #000;
+  text-decoration: none;
+}
+
+.logo img {
+  width: 36px;
+}
+
+.menu {
+  display: none;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icons button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.icons img {
+  width: 22px;
+  display: block;
+}
+
+.cart {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Escritorio: aparece el menú en el centro */
+@media (--desktop) {
+  .header {
+    height: 80px;
+    padding: 0 100px 0 54px;
+  }
+
+  .logo {
+    font-size: 30px;
+  }
+
+  .logo img {
+    width: 44px;
+  }
+  .icons img {
+    width: 24px;
+  }
+  .menu {
+    display: flex;
+    gap: 48px;
+  }
+
+  .menu a {
+    color: #000;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .menu a:hover {
+    color: var(--color-primary);
+  }
+
+  .icons {
+    gap: 32px;
+  }
+
+  .icons img {
+    width: 24px;
+  }
+}
