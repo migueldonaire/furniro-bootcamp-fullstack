@@ -3,8 +3,10 @@
 /* Móvil: una ventaja debajo de otra */
 .features {
   display: grid;
-  gap: 32px;
-  padding: 48px 16px;
+  width: 100vw;
+  gap: 16px;
+  margin-left: calc(50% - 50vw);
+  padding: 24px 16px;
   background: var(--color-soft);
 }
 
@@ -17,7 +19,7 @@
 .feature h3,
 .feature p {
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.3;
 }
 
 .feature h3 {
@@ -36,6 +38,8 @@
 @media (--tablet) {
   .features {
     grid-template-columns: 1fr 1fr;
+    gap: 20px 24px;
+    padding: 28px 32px;
   }
 }
 
@@ -44,17 +48,18 @@
   .features {
     display: flex;
     justify-content: space-between;
-    padding: 100px 53px;
-    margin: 48px calc(50% - 50vw) -24px;
+    gap: 24px;
+    margin-left: calc(50% - 50vw);
+    padding: 32px 48px;
   }
 
   .feature h3 {
-    font-size: 25px;
+    font-size: 20px;
     white-space: nowrap;
   }
 
   .feature p {
-    font-size: 20px;
+    font-size: 16px;
     white-space: nowrap;
   }
 }
