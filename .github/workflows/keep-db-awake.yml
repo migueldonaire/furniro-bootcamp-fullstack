@@ -1,0 +1,25 @@
+# Supabase (free plan) pauses a project after 7 days without activity.
+# This workflow runs a simple query against the PRODUCTION database every 3 days
+# so it never reaches those 7 days. It also has a button:
+#   Actions -> keep-db-awake -> Run workflow
+# It needs the repository secret PROD_DATABASE_URL (see the PR FUR-132).
+name: keep-db-awake
+
+on:
+  schedule:
+    - cron: "0 6 */3 * *" # 06:00 UTC on days 1, 4, 7... of each month
+  workflow_dispatch: # the button
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run SELECT 1 on the production database
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          # psql does not know "sslmode=no-verify" (the value pg uses in Render): use "require"
+          psql "${DATABASE_URL/sslmode=no-verify/sslmode=require}" -v ON_ERROR_STOP=1 -c "SELECT 1;"
