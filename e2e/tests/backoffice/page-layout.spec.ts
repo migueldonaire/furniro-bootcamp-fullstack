@@ -7,12 +7,7 @@ test.describe("Lists with the same design", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Pedidos empieza en el mismo sitio que Productos", async ({ page }) => {
-=======
   test("Orders starts in the same place as Products", async ({ page }) => {
->>>>>>> origin
     // Dado el título de Productos
     await page.goto("/products");
     const productsTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
@@ -26,12 +21,7 @@ test.describe("Lists with the same design", () => {
     expect(ordersTitle?.y).toBe(productsTitle?.y);
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Clientes empieza en el mismo sitio que Productos", async ({ page }) => {
-=======
   test("Customers starts in the same place as Products", async ({ page }) => {
->>>>>>> origin
     // Dado el título de Productos
     await page.goto("/products");
     const productsTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
@@ -45,12 +35,7 @@ test.describe("Lists with the same design", () => {
     expect(customersTitle?.y).toBe(productsTitle?.y);
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("La fecha de un pedido está alineada con el resto de la fila", async ({ page }) => {
-=======
   test("The date of an order is aligned with the rest of the row", async ({ page }) => {
->>>>>>> origin
     // Cuando Luis abre Pedidos
     await page.goto("/orders");
     const cells = page.getByRole("row").nth(1).getByRole("cell");

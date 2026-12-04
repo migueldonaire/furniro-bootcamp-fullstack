@@ -59,12 +59,7 @@ test.describe("FUR-52 Change the status of an order", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Un pedido enviado no se puede cancelar", async ({ page }) => {
-=======
   test("A shipped order cannot be cancelled", async ({ page }) => {
->>>>>>> origin
     // Dado que el pedido de Lucía está "Enviado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000004");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -79,12 +74,7 @@ test.describe("FUR-52 Change the status of an order", () => {
     );
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("No se puede volver atrás", async ({ page }) => {
-=======
   test("Cannot go back to a previous status", async ({ page }) => {
->>>>>>> origin
     // Dado que el pedido de Ana está "Entregado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000001");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });

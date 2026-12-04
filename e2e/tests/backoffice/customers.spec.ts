@@ -7,12 +7,7 @@ test.describe("FUR-53 Customers list in the backoffice", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Ver los clientes", async ({ page }) => {
-=======
   test("See the customers", async ({ page }) => {
->>>>>>> origin
     // Dado que hay 13 cuentas (seed)
     // Cuando Luis abre el listado de usuarios
     await page.goto("/customers");
@@ -30,12 +25,7 @@ test.describe("FUR-53 Customers list in the backoffice", () => {
     await expect(anaRow).toContainText("Alta 03/10/2026");
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Filtrar por estado", async ({ page }) => {
-=======
   test("Filter by status", async ({ page }) => {
->>>>>>> origin
     // Dado que Diego es la única cuenta que no ha confirmado su email (seed)
     await page.goto("/customers");
 
@@ -47,12 +37,7 @@ test.describe("FUR-53 Customers list in the backoffice", () => {
     await expect(page.getByRole("row").nth(1)).toContainText("diego@mail.com");
   });
 
-<<<<<<< HEAD
-  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
-  test.fixme("Buscar por nombre o email", async ({ page }) => {
-=======
   test("Search by name or email", async ({ page }) => {
->>>>>>> origin
     await page.goto("/customers");
 
     // Cuando Luis busca "ana@"

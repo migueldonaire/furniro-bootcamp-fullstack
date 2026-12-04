@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import table from "../../components/Table/Table.module.css";
 import { isNotFoundError } from "../../lib/apiErrors";
@@ -7,10 +8,57 @@ import { formatEuro } from "../../lib/money";
 import { plural } from "../../lib/text";
 import { ORDER_STATUS_BADGES, ORDER_STATUS_LABELS } from "../orders/orderStatus";
 import { ROLE_LABELS, USER_STATUS_BADGES, USER_STATUS_LABELS, initials } from "./customerFormat";
-import { useGetAdminUserQuery } from "./customersApi";
+import { type UserStatus, useGetAdminUserQuery, useUpdateUserStatusMutation } from "./customersApi";
 import styles from "./CustomerPage.module.css";
 
 const ORDER_COLUMNS = ["Pedido", "Fecha", "Productos", "Total", "Estado"];
+
+function getErrorMessage(error: unknown) {
+  if (error && typeof error === "object" && "data" in error) {
+    const { message } = error.data as { message?: string };
+    if (message) {
+      return message;
+    }
+  }
+  return "No se ha podido cambiar el estado";
+}
+
+type UserStatusButtonProps = { userId: string; status: UserStatus };
+
+// Active → "Desactivar cuenta". Pending or inactive → "Activar cuenta".
+// The API decides if the change is allowed (an admin cannot deactivate themselves)
+function UserStatusButton({ userId, status }: Readonly<UserStatusButtonProps>) {
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [updateUserStatus, { isLoading }] = useUpdateUserStatusMutation();
+  const isActive = status === "ACTIVE";
+
+  async function toggle() {
+    setErrorMessage(undefined);
+    try {
+      await updateUserStatus({ id: userId, status: isActive ? "INACTIVE" : "ACTIVE" }).unwrap();
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error));
+    }
+  }
+
+  return (
+    <div className={styles.statusAction}>
+      <button
+        type="button"
+        className={isActive ? styles.deactivateButton : styles.activateButton}
+        disabled={isLoading}
+        onClick={() => void toggle()}
+      >
+        {isActive ? "Desactivar cuenta" : "Activar cuenta"}
+      </button>
+      {errorMessage && (
+        <p className={styles.statusError} role="alert">
+          {errorMessage}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function CustomerPage() {
   const { userId = "" } = useParams();
@@ -70,6 +118,7 @@ export function CustomerPage() {
             </div>
             <p className={styles.muted}>{user.email}</p>
             <p className={styles.muted}>Cliente desde {formatDate(user.createdAt)}</p>
+            <UserStatusButton userId={user.id} status={user.status} />
           </div>
         </div>
 
