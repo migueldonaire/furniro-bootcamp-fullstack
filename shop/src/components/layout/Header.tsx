@@ -3,7 +3,6 @@ import { useAppSelector } from "../../app/hooks";
 import { selectCartCount } from "../../features/cart/cartSlice";
 import { useAccountSession } from "../../features/auth/useAccountSession";
 import logo from "../../assets/images/logo.png";
-import userIcon from "../../assets/icons/user.svg";
 import searchIcon from "../../assets/icons/search.svg";
 import heartIcon from "../../assets/icons/heart.svg";
 import cartIcon from "../../assets/icons/cart.svg";
@@ -34,6 +33,7 @@ export function Header() {
           </NavLink>
         ))}
         <NavLink to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ""}</NavLink>
+        <NavLink to="/my-orders">Mis pedidos</NavLink>
         {isSignedIn ? (
           <>
             {user && <span>Hola, {user.name}</span>}

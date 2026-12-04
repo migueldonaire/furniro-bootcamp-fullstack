@@ -33,6 +33,6 @@
 
 @media (max-width: 760px) {
   .banner {
-  min-height: 160px;
+    min-height: 160px;
   }
 }
