@@ -35,4 +35,20 @@ describe("UpdateAdminProductDto", () => {
     // Entonces: falla basePrice por el @IsPositive
     expect(fields).toEqual(["basePrice"]);
   });
+
+  it("Scenario: reactivate, accepts status ACTIVE", async () => {
+    // Dado / Cuando: Luis activa un producto con { status: "ACTIVE" }
+    const fields = await invalidFields({ status: "ACTIVE" });
+
+    // Entonces: no hay errores
+    expect(fields).toEqual([]);
+  });
+
+  it("rejects a status that does not exist", async () => {
+    // Dado / Cuando: llega un estado inventado
+    const fields = await invalidFields({ status: "DELETED" });
+
+    // Entonces: falla status (solo vale ACTIVE o INACTIVE)
+    expect(fields).toEqual(["status"]);
+  });
 });

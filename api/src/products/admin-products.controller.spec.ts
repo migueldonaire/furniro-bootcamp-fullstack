@@ -10,6 +10,7 @@ describe("AdminProductsController", () => {
   let create: jest.Mock;
   let findOne: jest.Mock;
   let update: jest.Mock;
+  let deactivate: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
@@ -17,11 +18,13 @@ describe("AdminProductsController", () => {
     create = jest.fn().mockResolvedValue({ id: "p1" });
     findOne = jest.fn().mockResolvedValue({ id: "p1", name: "Silla Nora" });
     update = jest.fn().mockResolvedValue({ id: "p1", basePrice: "120.00" });
+    deactivate = jest.fn().mockResolvedValue({ id: "p1", status: "INACTIVE" });
     controller = new AdminProductsController({
       findAll,
       create,
       findOne,
       update,
+      deactivate,
     } as unknown as AdminProductsService);
   });
 
@@ -112,5 +115,28 @@ describe("AdminProductsController", () => {
       // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
       expect(guards).toEqual([AuthGuard, AdminGuard]);
     }
+  });
+
+  it("passes the id to deactivate and returns the product", async () => {
+    // Dado / Cuando: el controlador recibe DELETE /admin/products/p1
+    const response = await controller.deactivate("p1");
+
+    // Entonces: el servicio desactiva ese id y su respuesta llega al cliente
+    expect(deactivate).toHaveBeenCalledWith("p1");
+    expect(response).toEqual({ id: "p1", status: "INACTIVE" });
+  });
+
+  it("Scenario: a customer cannot deactivate a product", () => {
+    // Dado: el método deactivate del controlador (DELETE /admin/products/:id)
+    const deactivateMethod = Object.getOwnPropertyDescriptor(
+      AdminProductsController.prototype,
+      "deactivate",
+    )?.value as object;
+
+    // Cuando: leemos qué guards tiene puestos con @UseGuards
+    const guards = Reflect.getMetadata(GUARDS_METADATA, deactivateMethod) as unknown[];
+
+    // Entonces: AuthGuard (sin token → 401) y AdminGuard (Ana, CUSTOMER → 403), en ese orden
+    expect(guards).toEqual([AuthGuard, AdminGuard]);
   });
 });
