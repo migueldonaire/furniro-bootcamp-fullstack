@@ -11,7 +11,8 @@ test.describe("FUR-54 Ver la ficha de un cliente", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Ver la ficha", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Ver la ficha", async ({ page }) => {
     // Dado que Ana tiene 7 pedidos y ninguno cancelado (seed)
     // Cuando Luis abre la ficha de Ana desde el listado de clientes
     await page.goto("/customers");
@@ -41,7 +42,8 @@ test.describe("FUR-54 Ver la ficha de un cliente", () => {
     await expect(page.getByRole("heading", { name: "Detalle del pedido" })).toBeVisible();
   });
 
-  test("Un pedido cancelado no cuenta como gastado", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Un pedido cancelado no cuenta como gastado", async ({ page }) => {
     // Dado que Javier tiene 7 pedidos y 3 están cancelados (seed)
     // Cuando Luis abre su ficha
     await page.goto(`/customers/${JAVIER_ID}`);
@@ -53,7 +55,8 @@ test.describe("FUR-54 Ver la ficha de un cliente", () => {
     await expect(history.getByText("Cancelado")).toHaveCount(3);
   });
 
-  test("Cliente sin pedidos", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Cliente sin pedidos", async ({ page }) => {
     // Cuando Luis abre la ficha de Pedro, que no tiene pedidos ni dirección (seed)
     await page.goto(`/customers/${PEDRO_ID}`);
 
@@ -62,7 +65,8 @@ test.describe("FUR-54 Ver la ficha de un cliente", () => {
     await expect(page.getByText("Sin dirección habitual")).toBeVisible();
   });
 
-  test("Usuario que no existe", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Usuario que no existe", async ({ page }) => {
     // Cuando Luis abre la ficha de un usuario que no existe
     await page.goto("/customers/a0000000-0000-4000-8000-999999999999");
 

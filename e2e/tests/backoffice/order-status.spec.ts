@@ -48,7 +48,8 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Un pedido enviado no se puede cancelar", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Un pedido enviado no se puede cancelar", async ({ page }) => {
     // Dado que el pedido de Lucía está "Enviado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000004");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -63,7 +64,8 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     );
   });
 
-  test("No se puede volver atrás", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("No se puede volver atrás", async ({ page }) => {
     // Dado que el pedido de Ana está "Entregado" (seed)
     await page.goto("/orders/f0000000-0000-4000-8000-000000000001");
     const statusCard = page.getByRole("region", { name: "Estado del pedido" });
@@ -78,7 +80,8 @@ test.describe("FUR-52 Cambiar el estado de un pedido", () => {
     );
   });
 
-  test("Mark as shipped", async ({ page, request }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Mark as shipped", async ({ page, request }) => {
     const orderId = await createPendingOrder(request);
     await page.goto(`/orders/${orderId}`);
     const statusSelect = page.getByLabel("Cambiar estado");

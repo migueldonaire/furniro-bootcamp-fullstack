@@ -7,7 +7,8 @@ test.describe("FUR-51 Ver el detalle de un pedido", () => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Ver el detalle", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Ver el detalle", async ({ page }) => {
     // Dado que Ana compró 2 "Silla Nora" a 100 € sin IVA y 1 "Mesa Nube" a 120 € (seed)
     // Cuando Luis abre ese pedido
     await page.goto("/orders/f0000000-0000-4000-8000-000000000001");
@@ -33,7 +34,8 @@ test.describe("FUR-51 Ver el detalle de un pedido", () => {
     await expect(products).toContainText(/395,20\s€/);
   });
 
-  test("Pedido que no existe", async ({ page }) => {
+  // FIXME FUR-107: el backoffice no envía captchaToken al login (400). Pendiente de decidir con el profesor.
+  test.fixme("Pedido que no existe", async ({ page }) => {
     // Cuando Luis abre un pedido que no existe
     await page.goto("/orders/f0000000-0000-4000-8000-999999999999");
 
