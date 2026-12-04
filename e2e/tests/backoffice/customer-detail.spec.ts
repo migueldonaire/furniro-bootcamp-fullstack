@@ -33,8 +33,13 @@ test.describe("FUR-54 Customer detail with their orders", () => {
     // In Spanish, 4-digit numbers have no thousands dot: "3028,97 €"
     await expect(page.getByText(/3028,97\s€/)).toBeVisible();
 
-    // Y en el historial, sus 7 pedidos; "Ver pedido" lleva al detalle del más reciente
+    // Y en el historial, cada pedido con su fecha y su hora
     const history = page.getByRole("region", { name: "Historial de pedidos" });
+    const newestDate = history.getByRole("row").nth(1).getByRole("cell").nth(1);
+    await expect(newestDate).toContainText("21/11/2026");
+    await expect(newestDate).toContainText(/\d{2}:\d{2}/);
+
+    // Y sus 7 pedidos; "Ver pedido" lleva al detalle del más reciente
     await expect(history.getByRole("link", { name: "Ver pedido" })).toHaveCount(7);
     await history.getByRole("link", { name: "Ver pedido" }).first().click();
     await expect(page).toHaveURL("/orders/f0000000-0000-4000-8000-000000000067");
