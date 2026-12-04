@@ -1,24 +1,14 @@
 import { NavLink } from "react-router";
-import { api } from "../../app/api";
-import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import bellIcon from "../../assets/icons/bell.svg";
 import boxIcon from "../../assets/icons/box.svg";
 import lockIcon from "../../assets/icons/lock.svg";
 import logOutIcon from "../../assets/icons/log-out.svg";
 import userIcon from "../../assets/icons/user.svg";
-import { useGetMeQuery } from "../../features/auth/authApi";
-import { loggedOut } from "../../features/auth/authSlice";
+import { useAccountSession } from "../../features/auth/useAccountSession";
 import styles from "./AccountMenu.module.css";
 
 export function AccountMenu() {
-  const dispatch = useAppDispatch();
-  const token = useAppSelector((state) => state.auth.token);
-  const { currentData: user } = useGetMeQuery(undefined, { skip: !token });
-
-  function signOut() {
-    dispatch(loggedOut());
-    dispatch(api.util.resetApiState());
-  }
+  const { isSignedIn, user, signOut } = useAccountSession();
 
   return (
     <aside className={styles.menu} aria-label="Mi cuenta">
@@ -63,7 +53,7 @@ export function AccountMenu() {
               <img src={bellIcon} alt="" /> Notificaciones
             </button>
           </li>
-          {token && (
+          {isSignedIn && (
             <li className={styles.divider}>
               <button type="button" className={styles.item} onClick={signOut}>
                 <img src={logOutIcon} alt="" /> Cerrar sesión

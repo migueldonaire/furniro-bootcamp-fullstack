@@ -40,6 +40,7 @@ main:has(> .page) {
 }
 
 .message {
+  display: block;
   padding: 2rem 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -97,36 +98,6 @@ main:has(> .page) {
 .amount {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-.productsHeading {
-  width: 34%;
-}
-
-.productsHeading small,
-.products span {
-  color: color-mix(in srgb, var(--color-text) 50%, var(--color-muted));
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
-.productsHeading small {
-  display: block;
-  margin-block-start: 0.125rem;
-}
-
-.products {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.products img {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.25rem;
-  background: var(--color-soft);
-  object-fit: cover;
 }
 
 .details {
