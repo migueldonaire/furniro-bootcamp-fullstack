@@ -89,6 +89,45 @@
   color: var(--color-text-strong);
 }
 
+.statusAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* Same look as "Guardar estado" in OrderPage */
+.activateButton,
+.deactivateButton {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-bg);
+  background-color: var(--color-primary-dark);
+  cursor: pointer;
+}
+
+/* Red: deactivating stops the customer from buying */
+.deactivateButton {
+  background-color: var(--color-danger);
+}
+
+.activateButton:disabled,
+.deactivateButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.statusError {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -193,6 +232,17 @@
   color: var(--color-text-soft);
 }
 
+/* Date and time on one line in the mobile card; the time goes below from --tablet */
+.dateTime {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.time {
+  font-size: 12px;
+}
+
 .viewButton {
   display: inline-block;
   padding: 6px 14px;
@@ -230,6 +280,12 @@
   .cellDate,
   .cellTotal {
     white-space: nowrap;
+  }
+
+  .dateTime {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 }
 

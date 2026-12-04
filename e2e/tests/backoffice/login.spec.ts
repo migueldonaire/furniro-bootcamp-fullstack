@@ -48,3 +48,35 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
     await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   });
 });
+
+// FUR-121 Bugs of the backoffice login
+test.describe("FUR-121 Backoffice login: expired token and back to the page it came from", () => {
+  test("After login goes back to the page it came from", async ({ page }) => {
+    // Given: nobody has logged in and Luis opens the orders page
+    await page.goto("/orders");
+    await expect(page).toHaveURL("/login");
+
+    // When: he logs in
+    await page.getByLabel("Email").fill(LUIS.email);
+    await page.getByLabel("Contraseña", { exact: true }).fill(SEED_USERS_KEY);
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    // Then: he goes back to the orders page
+    await expect(page).toHaveURL("/orders");
+  });
+
+  test("Expired token is removed", async ({ page }) => {
+    // Given: the browser has a token that is not valid any more
+    await page.goto("/login");
+    await page.evaluate(() => localStorage.setItem("backoffice-token", "expired-token"));
+
+    // When: someone opens a page of the backoffice
+    await page.goto("/products");
+
+    // Then: they see the login and the token is gone
+    await expect(page).toHaveURL("/login");
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("backoffice-token")))
+      .toBeNull();
+  });
+});

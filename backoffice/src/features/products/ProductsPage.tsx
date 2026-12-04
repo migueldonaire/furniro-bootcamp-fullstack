@@ -153,6 +153,7 @@ export function ProductsPage() {
                 <th className={table.headerCell}>Precio sin IVA</th>
                 <th className={table.headerCell}>Stock</th>
                 <th className={table.headerCell}>Estado</th>
+                <th className={table.headerCell}>Acciones</th>
               </tr>
             </thead>
             <tbody className={table.tableBody}>
@@ -180,6 +181,28 @@ export function ProductsPage() {
                     <span className={`${table.badge} ${STATUS_BADGE_CLASSES[product.status]}`}>
                       {product.status === "ACTIVE" ? "Activo" : "Desactivado"}
                     </span>
+                  </td>
+                  <td className={`${table.cell} ${styles.cellActions}`}>
+                    <Link
+                      aria-label={`Editar ${product.name}`}
+                      to={`/products/${product.id}/edit`}
+                      className={styles.editButton}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M17 3l4 4L8 20H4v-4L17 3z" />
+                        <path d="m14 6 4 4" />
+                      </svg>
+                    </Link>
                   </td>
                 </tr>
               ))}
