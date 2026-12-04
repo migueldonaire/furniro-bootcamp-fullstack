@@ -7,6 +7,29 @@ type MyOrder = {
   total: number;
 };
 
+type MyOrderDetail = MyOrder & {
+  address: {
+    fullName: string;
+    phone: string;
+    street: string;
+    city: string;
+    province: string | null;
+    postalCode: string;
+    country: string;
+  };
+  lines: {
+    id: string;
+    productName: string;
+    sku: string;
+    quantity: number;
+    unitPrice: number;
+    taxRate: number;
+  }[];
+  subtotal: number;
+  vat: number;
+  shippingCost: number;
+};
+
 const myOrdersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getMyOrders: builder.query<MyOrder[], void>({
@@ -14,7 +37,12 @@ const myOrdersApi = api.injectEndpoints({
       keepUnusedDataFor: 0,
       providesTags: ["Order"],
     }),
+    getMyOrder: builder.query<MyOrderDetail, string>({
+      query: (orderId) => `/orders/mine/${encodeURIComponent(orderId)}`,
+      keepUnusedDataFor: 0,
+      providesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useGetMyOrdersQuery } = myOrdersApi;
+export const { useGetMyOrdersQuery, useGetMyOrderQuery } = myOrdersApi;
