@@ -9,7 +9,7 @@ import { AppModule } from "../src/app.module";
 const ANA_ID = "a0000000-0000-4000-8000-000000000002"; // CUSTOMER in database/seed.sql
 
 // Needs the database running (docker compose up -d) and the API .env
-describe("Cambiar estado del pedido (e2e)", () => {
+describe("Change order status (e2e)", () => {
   let app: INestApplication;
   let server: Parameters<typeof request>[0];
 
@@ -28,7 +28,7 @@ describe("Cambiar estado del pedido (e2e)", () => {
     await app.close();
   });
 
-  it("Escenario: Una clienta no puede", async () => {
+  it("Scenario: A customer cannot", async () => {
     // Dado: Ana, clienta del seed, tiene un token válido
     // (signed the same way as auth.service.ts, so the test needs no password)
     const accessToken = app.get(JwtService, { strict: false }).sign({ sub: ANA_ID });

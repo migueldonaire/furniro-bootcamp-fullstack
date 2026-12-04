@@ -48,7 +48,7 @@ describe("CustomersPage", () => {
     mockedQuery.mockReset();
   });
 
-  it("Ver los clientes", () => {
+  it("See the customers", () => {
     // Dado: la API devuelve a Ana y a Luis
     answer([ana, luis]);
 
@@ -65,7 +65,7 @@ describe("CustomersPage", () => {
     expect(screen.getByText("Alta 03/10/2026")).toBeInTheDocument();
   });
 
-  it("Filtrar por estado", async () => {
+  it("Filter by status", async () => {
     // Dado: el listado abierto
     const user = userEvent.setup();
     answer([ana, luis]);
@@ -78,7 +78,7 @@ describe("CustomersPage", () => {
     expect(mockedQuery).toHaveBeenLastCalledWith(expect.objectContaining({ status: "PENDING" }));
   });
 
-  it("Buscar por nombre o email", async () => {
+  it("Search by name or email", async () => {
     // Dado: el listado abierto
     const user = userEvent.setup();
     answer([ana, luis]);
@@ -101,7 +101,7 @@ describe("CustomersPage", () => {
     expect(screen.getByText("No hay clientes con esos filtros")).toBeInTheDocument();
   });
 
-  it("Abrir la ficha desde el listado", () => {
+  it("Open the customer detail from the list", () => {
     // Dado: el listado con Ana
     answer([ana, luis]);
 
