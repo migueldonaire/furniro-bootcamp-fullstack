@@ -1,11 +1,12 @@
 @import "../../styles/breakpoints.css";
 
-/* Móvil primero: logo e iconos en una fila, el menú oculto */
+/* Móvil primero: logo e iconos en la primera línea, el menú baja a la segunda */
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 12px;
   background: var(--color-bg);
 }
@@ -26,7 +27,24 @@
 }
 
 .menu {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  order: 3;
+  width: 100%;
+}
+
+.menu a {
+  color: #000;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: var(--color-primary);
 }
 
 .icons {
@@ -64,10 +82,11 @@
   text-align: center;
 }
 
-/* Escritorio: aparece el menú en el centro */
+/* Escritorio: todo en una línea, con el menú en el centro */
 @media (--desktop) {
   .header {
-    height: 80px;
+    flex-wrap: nowrap;
+    min-height: 80px;
     padding: 0 100px 0 54px;
   }
 
@@ -78,23 +97,11 @@
   .logo img {
     width: 44px;
   }
-  .icons img {
-    width: 24px;
-  }
+
   .menu {
-    display: flex;
+    order: 0;
+    width: auto;
     gap: 48px;
-  }
-
-  .menu a {
-    color: #000;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-  }
-
-  .menu a:hover {
-    color: var(--color-primary);
   }
 
   .icons {
