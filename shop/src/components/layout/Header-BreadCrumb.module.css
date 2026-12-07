@@ -1,6 +1,6 @@
 .banner {
   display: grid;
-  min-height: 315px;
+  min-height: 250px;
   place-content: center;
   justify-items: center;
   gap: 8px;
@@ -9,6 +9,7 @@
     linear-gradient(rgb(255 255 255 / 45%), rgb(255 255 255 / 45%)),
     url("../../assets/images/page-banner.jpg") center / cover no-repeat;
   text-align: center;
+  margin: -24px calc(50% - 50vw) 0;
 }
 
 .logo {
@@ -32,6 +33,6 @@
 
 @media (max-width: 760px) {
   .banner {
-    min-height: 200px;
+    min-height: 160px;
   }
 }

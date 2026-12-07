@@ -1,0 +1,114 @@
+@import "../../styles/breakpoints.css";
+
+/* Móvil primero: logo e iconos en la primera línea, el menú baja a la segunda */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px;
+  background: var(--color-bg);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: Montserrat, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #000;
+  text-decoration: none;
+}
+
+.logo img {
+  width: 36px;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  order: 3;
+  width: 100%;
+}
+
+.menu a {
+  color: #000;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: var(--color-primary);
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icons button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.icons img {
+  width: 22px;
+  display: block;
+}
+
+.cart {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Escritorio: todo en una línea, con el menú en el centro */
+@media (--desktop) {
+  .header {
+    flex-wrap: nowrap;
+    min-height: 80px;
+    padding: 0 100px 0 54px;
+  }
+
+  .logo {
+    font-size: 30px;
+  }
+
+  .logo img {
+    width: 44px;
+  }
+
+  .menu {
+    order: 0;
+    width: auto;
+    gap: 48px;
+  }
+
+  .icons {
+    gap: 32px;
+  }
+
+  .icons img {
+    width: 24px;
+  }
+}
