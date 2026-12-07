@@ -83,8 +83,9 @@
   justify-self: end;
 }
 
-/* Square button with the pencil, like in the mockup */
-.editButton {
+/* Square buttons with an icon (pencil, trash, restore), like in the mockup */
+.editButton,
+.statusButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -95,8 +96,22 @@
   color: var(--color-text-strong);
 }
 
-.editButton:hover {
+.editButton:hover,
+.statusButton:hover {
   background-color: var(--color-table-head);
+}
+
+/* A <button> has a border by default; a link does not */
+.statusButton {
+  border: none;
+  cursor: pointer;
+}
+
+/* Pencil and trash / restore side by side */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 @media (--tablet) {

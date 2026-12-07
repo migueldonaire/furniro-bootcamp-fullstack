@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { getAddToCartError, itemAdded, type CartItem } from "./cartSlice";
@@ -19,11 +19,16 @@ export function AddToCartButton({ product }: Props) {
     register,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
+    control,
     formState: { errors },
   } = useForm<QuantityForm>({
     resolver: zodResolver(quantitySchema),
     defaultValues: { quantity: 1 },
   });
+  const quantity = useWatch({ control, name: "quantity" });
+  const isOverStock = getAddToCartError(items, { ...product, quantity: quantity || 1 }) !== null;
 
   function onSubmit({ quantity }: QuantityForm) {
     const newItem = { ...product, quantity };
@@ -35,14 +40,29 @@ export function AddToCartButton({ product }: Props) {
     dispatch(itemAdded(newItem));
   }
 
+  function changeQuantity(step: number) {
+    const current = getValues("quantity") || 1;
+    setValue("quantity", Math.min(product.stock, Math.max(1, current + step)));
+  }
+
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)}>
-      <input
-        type="number"
-        aria-label="Cantidad"
-        {...register("quantity", { valueAsNumber: true })}
-      />
-      <button type="submit">Añadir al carrito</button>
+      <div>
+        <button type="button" aria-label="Restar una unidad" onClick={() => changeQuantity(-1)}>
+          −
+        </button>
+        <input
+          type="number"
+          aria-label="Cantidad"
+          {...register("quantity", { valueAsNumber: true })}
+        />
+        <button type="button" aria-label="Sumar una unidad" onClick={() => changeQuantity(1)}>
+          +
+        </button>
+      </div>
+      <button type="submit" aria-disabled={isOverStock}>
+        Añadir al carrito
+      </button>
       {errors.quantity && <p role="alert">{errors.quantity.message}</p>}
     </form>
   );

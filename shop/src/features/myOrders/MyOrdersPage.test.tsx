@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { MyOrdersPage } from "./MyOrdersPage";
@@ -47,5 +47,25 @@ describe("Mis pedidos", () => {
     // Entonces: ve un mensaje en vez de la tabla
     expect(screen.getByText("Todavía no has hecho ningún pedido")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("shows six orders per page and lets the customer go back", () => {
+    mockOrders(
+      Array.from({ length: 7 }, (_, index) => ({
+        id: `order-${index + 1}`,
+        orderDate: "2026-11-20T10:00:00.000Z",
+        status: "SHIPPED",
+        total: 242,
+      })),
+    );
+    renderWithProviders(<MyOrdersPage />);
+
+    expect(screen.getAllByRole("rowheader")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Página siguiente" }));
+    expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+    expect(screen.getByRole("rowheader", { name: "#order-7" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
+    expect(screen.getAllByRole("rowheader")).toHaveLength(6);
+    expect(screen.getByRole("rowheader", { name: "#order-1" })).toBeVisible();
   });
 });

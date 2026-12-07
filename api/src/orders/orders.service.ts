@@ -1,6 +1,8 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
+import type { OrderStatus } from "./admin-order";
 import { CreateOrderDto } from "./create-order.dto";
+import { ORDER_TOTAL_SQL } from "./order-total";
 
 const SHIPPING_COST = "8.00";
 
@@ -38,6 +40,33 @@ export type CreatedOrder = {
   total: string;
 };
 
+type MyOrderDetail = {
+  id: string;
+  orderDate: Date;
+  status: OrderStatus;
+  currency: string;
+  address: Omit<UsualAddress, "province"> & { province: string | null };
+  lines: {
+    id: string;
+    productName: string;
+    sku: string;
+    quantity: number;
+    unitPrice: number;
+    taxRate: number;
+  }[];
+  subtotal: number;
+  vat: number;
+  shippingCost: number;
+  total: number;
+};
+
+type MyOrderDetailRow = Omit<MyOrderDetail, "subtotal" | "vat" | "shippingCost" | "total"> & {
+  subtotal: string;
+  vat: string;
+  shippingCost: string;
+  total: string;
+};
+
 @Injectable()
 export class OrdersService {
   constructor(private readonly pool: Pool) {}
@@ -60,6 +89,48 @@ export class OrdersService {
     );
 
     return result.rows[0] ?? null;
+  }
+
+  async findMyOrder(orderId: string, userId: string): Promise<MyOrderDetail> {
+    const result = await this.pool.query<MyOrderDetailRow>(
+      `SELECT o.id,
+              o.order_date AS "orderDate",
+              o.status,
+              o.currency,
+              o.shipping_cost AS "shippingCost",
+              ROUND(COALESCE(SUM(ol.unit_price * ol.quantity), 0), 2) AS subtotal,
+              ROUND(COALESCE(SUM(ol.unit_price * ol.quantity * ol.tax_rate / 100), 0), 2) AS vat,
+              ${ORDER_TOTAL_SQL} AS total,
+              jsonb_build_object(
+                'fullName', a.full_name, 'phone', a.phone, 'street', a.street,
+                'city', a.city, 'province', a.province, 'postalCode', a.postal_code,
+                'country', a.country
+              ) AS address,
+              COALESCE(
+                jsonb_agg(jsonb_build_object(
+                  'id', ol.id, 'productName', ol.product_name, 'sku', ol.sku,
+                  'quantity', ol.quantity, 'unitPrice', ol.unit_price, 'taxRate', ol.tax_rate
+                ) ORDER BY ol.product_name, ol.id) FILTER (WHERE ol.id IS NOT NULL),
+                '[]'::jsonb
+              ) AS lines
+         FROM orders o
+         JOIN order_addresses a ON a.order_id = o.id
+         LEFT JOIN order_lines ol ON ol.order_id = o.id
+        WHERE o.id = $1 AND o.user_id = $2
+        GROUP BY o.id, a.id`,
+      [orderId, userId],
+    );
+
+    const order = result.rows[0];
+    if (!order) throw new NotFoundException("Pedido no encontrado");
+
+    return {
+      ...order,
+      subtotal: Number(order.subtotal),
+      vat: Number(order.vat),
+      shippingCost: Number(order.shippingCost),
+      total: Number(order.total),
+    };
   }
 
   async findMine(userId: string): Promise<MyOrder[]> {

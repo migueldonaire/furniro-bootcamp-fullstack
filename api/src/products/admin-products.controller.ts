@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Query,
   Param,
   ParseUUIDPipe,
@@ -52,5 +53,12 @@ export class AdminProductsController {
   @UseGuards(AuthGuard, AdminGuard)
   async update(@Param("id", ParseUUIDPipe) id: string, @Body() changes: UpdateAdminProductDto) {
     return this.adminProductsService.update(id, changes);
+  }
+
+  // DELETE does not delete: it deactivates the product (status INACTIVE)
+  @Delete(":id")
+  @UseGuards(AuthGuard, AdminGuard)
+  async deactivate(@Param("id", ParseUUIDPipe) id: string) {
+    return this.adminProductsService.deactivate(id);
   }
 }

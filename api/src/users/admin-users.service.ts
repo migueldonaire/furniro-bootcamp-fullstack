@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { ORDER_TOTAL_SQL } from "../orders/order-total";
 import {
@@ -114,5 +114,26 @@ export class AdminUsersService {
     );
 
     return toAdminUserDetail(row, ordersResult.rows);
+  }
+
+  async updateStatus(
+    id: string,
+    status: "ACTIVE" | "INACTIVE",
+    adminId: string,
+  ): Promise<{ id: string; status: UserStatus }> {
+    if (status === "INACTIVE" && id === adminId) {
+      throw new BadRequestException("No puedes desactivar tu propia cuenta");
+    }
+
+    const result = await this.pool.query("UPDATE users SET status = $1 WHERE id = $2", [
+      status,
+      id,
+    ]);
+    // rowCount: how many rows were changed. 0 means there is no user with that id
+    if (result.rowCount === 0) {
+      throw new NotFoundException("Usuario no encontrado");
+    }
+
+    return { id, status };
   }
 }

@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Pool } from "pg";
 import { ORDER_TOTAL_SQL } from "../orders/order-total";
 import { AdminUsersService } from "./admin-users.service";
@@ -327,6 +327,68 @@ describe("AdminUsersService", () => {
       for (const [sql] of fakePool.query.mock.calls as [string][]) {
         expect(sql).not.toContain("password_hash");
       }
+    });
+  });
+
+  describe("updateStatus", () => {
+    const LUIS_ID = "a0000000-0000-4000-8000-000000000001";
+    const PABLO_ID = "a0000000-0000-4000-8000-000000000009";
+
+    it("Deactivate a customer", async () => {
+      fakePool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      const result = await service.updateStatus(anaRow.id, "INACTIVE", LUIS_ID);
+
+      expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE users"), [
+        "INACTIVE",
+        anaRow.id,
+      ]);
+      expect(result).toEqual({ id: anaRow.id, status: "INACTIVE" });
+    });
+
+    it("Activate a pending account", async () => {
+      fakePool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      const result = await service.updateStatus(diegoRow.id, "ACTIVE", LUIS_ID);
+
+      expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE users"), [
+        "ACTIVE",
+        diegoRow.id,
+      ]);
+      expect(result).toEqual({ id: diegoRow.id, status: "ACTIVE" });
+    });
+
+    it("Reactivate a customer", async () => {
+      fakePool.query.mockResolvedValueOnce({ rowCount: 1 });
+
+      const result = await service.updateStatus(PABLO_ID, "ACTIVE", LUIS_ID);
+
+      expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE users"), [
+        "ACTIVE",
+        PABLO_ID,
+      ]);
+      expect(result).toEqual({ id: PABLO_ID, status: "ACTIVE" });
+    });
+
+    it("An admin cannot deactivate their own account", async () => {
+      const promise = service.updateStatus(LUIS_ID, "INACTIVE", LUIS_ID);
+
+      await expect(promise).rejects.toThrow(BadRequestException);
+      await expect(promise).rejects.toThrow("No puedes desactivar tu propia cuenta");
+      expect(fakePool.query).not.toHaveBeenCalled();
+    });
+
+    it("answers 404 when the user does not exist", async () => {
+      fakePool.query.mockResolvedValueOnce({ rowCount: 0 });
+
+      const promise = service.updateStatus(
+        "00000000-0000-4000-8000-000000000000",
+        "ACTIVE",
+        LUIS_ID,
+      );
+
+      await expect(promise).rejects.toThrow(NotFoundException);
+      await expect(promise).rejects.toThrow("Usuario no encontrado");
     });
   });
 });
