@@ -33,6 +33,7 @@ body {
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
+  overflow-x: clip;
 }
 
 /* Images never go out of their box */
