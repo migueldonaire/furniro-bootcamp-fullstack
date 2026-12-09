@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures";
 
-test.describe("Activar la cuenta por verificación del email", () => {
-  test("Enlace inventado", async ({ page }) => {
+test.describe("FUR-26 Activate the account", () => {
+  test("Made-up link", async ({ page }) => {
     // Cuando alguien abre /verify-email?token=1234
     await page.goto("/verify-email?token=1234");
 

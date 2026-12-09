@@ -147,7 +147,7 @@ describe("RegisterPage", () => {
     expect(mockRegister).not.toHaveBeenCalled();
   });
 
-  describe("Reenviar el email (FUR-26)", () => {
+  describe("FUR-26 Resend the email", () => {
     const RESEND_MESSAGE = "Si la cuenta está pendiente, te enviaremos un enlace nuevo";
 
     beforeEach(() => {
@@ -160,7 +160,7 @@ describe("RegisterPage", () => {
       });
     });
 
-    it("Se registra y pide que le reenviemos el email", async () => {
+    it("Registers and asks to resend the email", async () => {
       // Dado: Ana se acaba de registrar
       renderWithProviders(<RegisterPage />, "/register");
       fillForm();
@@ -173,7 +173,7 @@ describe("RegisterPage", () => {
       expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
     });
 
-    it("Solo se puede reenviar el email 5 veces", async () => {
+    it("The email can only be resent 5 times", async () => {
       // Dado: Ana se acaba de registrar
       renderWithProviders(<RegisterPage />, "/register");
       fillForm();

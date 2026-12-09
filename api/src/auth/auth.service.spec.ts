@@ -218,7 +218,7 @@ describe("Registrarse en la tienda", () => {
   });
 });
 
-describe("Activar la cuenta", () => {
+describe("FUR-26 Activate the account", () => {
   const sqlCalls = () => (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
 
   function userTokenRow(overrides = {}) {
@@ -233,7 +233,7 @@ describe("Activar la cuenta", () => {
     fakeMailService.sendVerifyEmail.mockResolvedValue(undefined);
   });
 
-  it("Escenario: Enlace correcto", async () => {
+  it("Scenario: Valid link", async () => {
     // Dado: Ana se ha registrado y su cuenta está PENDIENTE
     fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
 
@@ -251,7 +251,7 @@ describe("Activar la cuenta", () => {
     expect(fakeClient.release).toHaveBeenCalledTimes(1);
   });
 
-  it("Escenario: Enlace caducado", async () => {
+  it("Scenario: Expired link", async () => {
     // Dado: el enlace de Ana se envió hace 25 horas
     fakePool.query.mockResolvedValue({ rows: [userTokenRow({ expired: true })] });
 
@@ -264,7 +264,7 @@ describe("Activar la cuenta", () => {
     expect(fakePool.connect).not.toHaveBeenCalled();
   });
 
-  it("Escenario: Enlace caducado - puede pedir que le enviemos otro", async () => {
+  it("Scenario: Expired link - can ask for a new one", async () => {
     // Dado: Ana tiene la cuenta PENDIENTE
     fakeUsersService.findByEmail.mockResolvedValue({
       id: "u1",
@@ -288,7 +288,7 @@ describe("Activar la cuenta", () => {
     expect(link.startsWith("http://localhost:5173/verify-email?token=")).toBe(true);
   });
 
-  it("pedir otro enlace responde igual si la cuenta no existe", async () => {
+  it("asking for a new link answers the same if the account does not exist", async () => {
     // Dado: no hay ninguna cuenta con ese email
     fakeUsersService.findByEmail.mockResolvedValue(undefined);
 
@@ -302,7 +302,7 @@ describe("Activar la cuenta", () => {
     expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
   });
 
-  it("Does not activate an account that is not pending", async () => {
+  it("Does not activate a deactivated account", async () => {
     // Dado: el enlace de Ana es válido, pero un admin ha desactivado su cuenta
     fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
     fakeClient.query.mockImplementation((sql: string) =>
@@ -321,7 +321,7 @@ describe("Activar la cuenta", () => {
     expect(sqlCalls()).not.toContain("COMMIT");
   });
 
-  it("No envía otro enlace a una cuenta desactivada", async () => {
+  it("Does not send a new link to a deactivated account", async () => {
     // Dado: un admin ha desactivado la cuenta de Ana
     fakeUsersService.findByEmail.mockResolvedValue({
       id: "u1",
@@ -341,7 +341,7 @@ describe("Activar la cuenta", () => {
     expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
   });
 
-  it("Escenario: Enlace ya usado", async () => {
+  it("Scenario: Link already used", async () => {
     // Dado: Ana ya activó su cuenta con ese enlace
     fakePool.query.mockResolvedValue({ rows: [userTokenRow({ usedAt: new Date() })] });
 
@@ -353,7 +353,7 @@ describe("Activar la cuenta", () => {
     await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
   });
 
-  it("Escenario: Enlace ya usado - dos peticiones a la vez con el mismo enlace", async () => {
+  it("Scenario: Link already used - two requests with the same link at the same time", async () => {
     // Dado: el enlace parece sin usar, pero otra petición lo usa justo antes del UPDATE
     fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
     fakeClient.query.mockImplementation((sql: string) =>
@@ -371,7 +371,7 @@ describe("Activar la cuenta", () => {
     expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
   });
 
-  it("Escenario: Enlace inventado", async () => {
+  it("Scenario: Made-up link", async () => {
     // Dado: el token no existe en user_tokens
     fakePool.query.mockResolvedValue({ rows: [] });
 

@@ -22,7 +22,7 @@ function apiFails(message: string) {
   });
 }
 
-describe("VerifyEmailPage", () => {
+describe("FUR-26 Activate the account", () => {
   beforeEach(() => {
     mockVerifyEmail.mockReset();
     mockResendVerification.mockReset();
@@ -36,7 +36,7 @@ describe("VerifyEmailPage", () => {
     ] as unknown as ReturnType<typeof useResendVerificationMutation>);
   });
 
-  it("Escenario: Enlace correcto", async () => {
+  it("Scenario: Valid link", async () => {
     // Dado: Ana se ha registrado y su cuenta está PENDIENTE
     apiAnswers("Cuenta activada. Ya puedes iniciar sesión");
 
@@ -50,7 +50,7 @@ describe("VerifyEmailPage", () => {
     expect(mockVerifyEmail).toHaveBeenCalledWith({ token: "ana-token" });
   });
 
-  it("Escenario: Enlace caducado", async () => {
+  it("Scenario: Expired link", async () => {
     // Dado: el enlace de Ana se envió hace 25 horas
     apiFails("El enlace ha caducado");
     mockResendVerification.mockReturnValue({
@@ -73,7 +73,7 @@ describe("VerifyEmailPage", () => {
     expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
   });
 
-  it("Pedir otro enlace con un email no válido", async () => {
+  it("Asking for a new link with an invalid email", async () => {
     // Dado: el enlace de Ana ha caducado
     apiFails("El enlace ha caducado");
     renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
@@ -88,7 +88,7 @@ describe("VerifyEmailPage", () => {
     expect(mockResendVerification).not.toHaveBeenCalled();
   });
 
-  it("Escenario: Enlace ya usado", async () => {
+  it("Scenario: Link already used", async () => {
     // Dado: Ana ya activó su cuenta con ese enlace
     apiFails("Este enlace ya se ha usado");
 
@@ -100,7 +100,7 @@ describe("VerifyEmailPage", () => {
     expect(screen.queryByRole("button", { name: "Enviar otro enlace" })).not.toBeInTheDocument();
   });
 
-  it("Escenario: Enlace inventado", async () => {
+  it("Scenario: Made-up link", async () => {
     // Dado: el token no existe
     apiFails("El enlace no es válido");
 
