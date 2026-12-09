@@ -60,6 +60,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   resendVerification(@Body() dto: ResendVerificationDto) {
     return this.authService.resendVerification(dto.email);
+  }
 
   @Post("forgot-password")
   @Throttle({ default: { limit: 5, ttl: 60000 } })

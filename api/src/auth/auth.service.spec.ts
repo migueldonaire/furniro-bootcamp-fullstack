@@ -224,8 +224,6 @@ describe("FUR-26 Activate the account", () => {
   function userTokenRow(overrides = {}) {
     return { userId: "u1", usedAt: null, expired: false, ...overrides };
   }
-describe("Recover password in the shop", () => {
-  const SAME_MESSAGE = "Si existe una cuenta con ese email, te hemos enviado un enlace";
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -268,13 +266,6 @@ describe("Recover password in the shop", () => {
 
   it("Scenario: Expired link - can ask for a new one", async () => {
     // Dado: Ana tiene la cuenta PENDIENTE
-    fakePool.query.mockResolvedValue({ rows: [] });
-    // rowCount: 1 = the UPDATE changed one row (the normal case)
-    fakeClient.query.mockResolvedValue({ rows: [], rowCount: 1 });
-  });
-
-  it("Scenario: Ask for the email", async () => {
-    // Given: Ana has an account
     fakeUsersService.findByEmail.mockResolvedValue({
       id: "u1",
       name: "Ana",
@@ -365,6 +356,52 @@ describe("Recover password in the shop", () => {
   it("Scenario: Link already used - two requests with the same link at the same time", async () => {
     // Dado: el enlace parece sin usar, pero otra petición lo usa justo antes del UPDATE
     fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE user_tokens") ? 0 : 1 }),
+    );
+
+    // Cuando: Ana abre el enlace
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: ve «Este enlace ya se ha usado» y no se activa nada
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+    expect(sqlCalls()).toContain("ROLLBACK");
+    expect(sqlCalls()).not.toContain("COMMIT");
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
+  });
+
+  it("Scenario: Made-up link", async () => {
+    // Dado: el token no existe en user_tokens
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    // Cuando: alguien abre /verify-email?token=1234
+    const promise = authService.verifyEmail("1234");
+
+    // Entonces: ve el mensaje «El enlace no es válido»
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace no es válido");
+  });
+});
+
+describe("Recover password in the shop", () => {
+  const SAME_MESSAGE = "Si existe una cuenta con ese email, te hemos enviado un enlace";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.SHOP_URL = "http://localhost:5173";
+    fakePool.connect.mockResolvedValue(fakeClient);
+    fakePool.query.mockResolvedValue({ rows: [] });
+    // rowCount: 1 = the UPDATE changed one row (the normal case)
+    fakeClient.query.mockResolvedValue({ rows: [], rowCount: 1 });
+  });
+
+  it("Scenario: Ask for the email", async () => {
+    // Given: Ana has an account
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
     });
 
     // When: she asks for the email
@@ -474,27 +511,6 @@ describe("Recover password in the shop", () => {
       Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE user_tokens") ? 0 : 1 }),
     );
 
-    // Cuando: Ana abre el enlace
-    const promise = authService.verifyEmail("ana-token");
-
-    // Entonces: ve «Este enlace ya se ha usado» y no se activa nada
-    await expect(promise).rejects.toThrow(BadRequestException);
-    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
-    expect(sqlCalls()).toContain("ROLLBACK");
-    expect(sqlCalls()).not.toContain("COMMIT");
-    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
-  });
-
-  it("Scenario: Made-up link", async () => {
-    // Dado: el token no existe en user_tokens
-    fakePool.query.mockResolvedValue({ rows: [] });
-
-    // Cuando: alguien abre /verify-email?token=1234
-    const promise = authService.verifyEmail("1234");
-
-    // Entonces: ve el mensaje «El enlace no es válido»
-    await expect(promise).rejects.toThrow(BadRequestException);
-    await expect(promise).rejects.toThrow("El enlace no es válido");
     // When: this request tries to mark the link as used
     const promise = authService.resetPassword("abc", "NuevaClave1");
 

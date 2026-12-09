@@ -42,6 +42,7 @@ const authApi = api.injectEndpoints({
     }),
     resendVerification: builder.mutation<MessageResponse, { email: string }>({
       query: (body) => ({ url: "/auth/resend-verification", method: "POST", body }),
+    }),
     forgotPassword: builder.mutation<MessageResponse, ForgotPasswordRequest>({
       query: (body) => ({ url: "/auth/forgot-password", method: "POST", body }),
     }),

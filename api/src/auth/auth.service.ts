@@ -109,6 +109,66 @@ export class AuthService {
     );
     const userToken = rows[0];
 
+    if (!userToken) {
+      throw new BadRequestException("El enlace no es válido");
+    }
+    if (userToken.usedAt) {
+      throw new BadRequestException("Este enlace ya se ha usado");
+    }
+    if (userToken.expired) {
+      throw new BadRequestException("El enlace ha caducado");
+    }
+
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rowCount } = await client.query(
+        "UPDATE user_tokens SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL",
+        [tokenHash],
+      );
+      if (rowCount === 0) {
+        throw new BadRequestException("Este enlace ya se ha usado");
+      }
+      const activated = await client.query(
+        "UPDATE users SET status = 'ACTIVE' WHERE id = $1 AND status <> 'INACTIVE'",
+        [userToken.userId],
+      );
+      if (activated.rowCount === 0) {
+        throw new ForbiddenException(
+          "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    return { message: "Cuenta activada. Ya puedes iniciar sesión" };
+  }
+
+  async resendVerification(email: string) {
+    const user = await this.usersService.findByEmail(email);
+
+    if (user && user.status === "PENDING") {
+      const token = randomBytes(32).toString("hex");
+      const tokenHash = createHash("sha256").update(token).digest("hex");
+
+      await this.pool.query(
+        `INSERT INTO user_tokens (user_id, type, token_hash, expires_at)
+         VALUES ($1, 'VERIFY_EMAIL', $2, now() + make_interval(hours => $3))`,
+        [user.id, tokenHash, VERIFY_EMAIL_HOURS],
+      );
+
+      const link = `${process.env.SHOP_URL}/verify-email?token=${token}`;
+      await this.mailService.sendVerifyEmail(user.email, user.name, link);
+    }
+
+    return { message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo" };
+  }
+
   async forgotPassword(email: string) {
     // Same answer whether the email exists or not: nobody can find out who is registered
     const message = "Si existe una cuenta con ese email, te hemos enviado un enlace";
@@ -160,26 +220,6 @@ export class AuthService {
       throw new BadRequestException("El enlace ha caducado");
     }
 
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN");
-      const { rowCount } = await client.query(
-        "UPDATE user_tokens SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL",
-        [tokenHash],
-      );
-      if (rowCount === 0) {
-        throw new BadRequestException("Este enlace ya se ha usado");
-      }
-      const activated = await client.query(
-        "UPDATE users SET status = 'ACTIVE' WHERE id = $1 AND status <> 'INACTIVE'",
-        [userToken.userId],
-      );
-      if (activated.rowCount === 0) {
-        throw new ForbiddenException(
-          "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
-        );
-      }
-
     const passwordHash = await hash(password);
 
     // All the changes or none: link marked as used, new password and old links cancelled
@@ -216,28 +256,6 @@ export class AuthService {
     } finally {
       client.release();
     }
-
-    return { message: "Cuenta activada. Ya puedes iniciar sesión" };
-  }
-
-  async resendVerification(email: string) {
-    const user = await this.usersService.findByEmail(email);
-
-    if (user && user.status === "PENDING") {
-      const token = randomBytes(32).toString("hex");
-      const tokenHash = createHash("sha256").update(token).digest("hex");
-
-      await this.pool.query(
-        `INSERT INTO user_tokens (user_id, type, token_hash, expires_at)
-         VALUES ($1, 'VERIFY_EMAIL', $2, now() + make_interval(hours => $3))`,
-        [user.id, tokenHash, VERIFY_EMAIL_HOURS],
-      );
-
-      const link = `${process.env.SHOP_URL}/verify-email?token=${token}`;
-      await this.mailService.sendVerifyEmail(user.email, user.name, link);
-    }
-
-    return { message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo" };
 
     return { message: "Contraseña cambiada. Ya puedes iniciar sesión" };
   }
