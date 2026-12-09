@@ -122,10 +122,14 @@ export class AuthService {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      const { rowCount } = await client.query(
+        "UPDATE user_tokens SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL",
+        [tokenHash],
+      );
+      if (rowCount === 0) {
+        throw new BadRequestException("Este enlace ya se ha usado");
+      }
       await client.query("UPDATE users SET status = 'ACTIVE' WHERE id = $1", [userToken.userId]);
-      await client.query("UPDATE user_tokens SET used_at = now() WHERE token_hash = $1", [
-        tokenHash,
-      ]);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

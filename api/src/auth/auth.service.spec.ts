@@ -223,7 +223,7 @@ describe("Activar la cuenta", () => {
     jest.clearAllMocks();
     process.env.SHOP_URL = "http://localhost:5173";
     fakePool.connect.mockResolvedValue(fakeClient);
-    fakeClient.query.mockResolvedValue({ rows: [] });
+    fakeClient.query.mockResolvedValue({ rows: [], rowCount: 1 });
     fakeMailService.sendVerifyEmail.mockResolvedValue(undefined);
   });
 
@@ -306,6 +306,24 @@ describe("Activar la cuenta", () => {
     // Entonces: ve el mensaje «Este enlace ya se ha usado»
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+  });
+
+  it("Escenario: Enlace ya usado - dos peticiones a la vez con el mismo enlace", async () => {
+    // Dado: el enlace parece sin usar, pero otra petición lo usa justo antes del UPDATE
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE user_tokens") ? 0 : 1 }),
+    );
+
+    // Cuando: Ana abre el enlace
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: ve «Este enlace ya se ha usado» y no se activa nada
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+    expect(sqlCalls()).toContain("ROLLBACK");
+    expect(sqlCalls()).not.toContain("COMMIT");
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
   });
 
   it("Escenario: Enlace inventado", async () => {
