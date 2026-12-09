@@ -166,4 +166,18 @@ describe("Header", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
   });
+  it("Scenario: Signing out empties the cart", () => {
+    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
+    const { store } = renderWithProviders(<Header />);
+    act(() => {
+      store.dispatch(loggedIn("fake-token"));
+      store.dispatch(itemAdded(nora));
+    });
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(store.getState().cart.items).toEqual([]);
+    expect(screen.queryByText("2")).not.toBeInTheDocument();
+  });
 });
