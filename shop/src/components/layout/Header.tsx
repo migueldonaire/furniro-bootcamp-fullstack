@@ -14,8 +14,8 @@ import styles from "./Header.module.css";
 const menu = [
   { label: "Inicio", to: "/" },
   { label: "Tienda", to: "/" },
-  { label: "Sobre nosotros", to: "/" },
-  { label: "Contacto", to: "/" },
+  { label: "Sobre nosotros", to: "/about" },
+  { label: "Contacto", to: "/contact" },
 ];
 
 export function Header() {
