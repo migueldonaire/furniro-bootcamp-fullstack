@@ -46,25 +46,31 @@ describe("Iniciar sesión en la tienda", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     fakeJwtService.sign.mockReturnValue("fake-token");
-    fakeRecaptchaService.verify.mockResolvedValue(true);
+    fakeRecaptchaService.verify.mockResolvedValue(true); // Google says "human" by default
   });
 
   it("Escenario: Login con el CAPTCHA marcado", async () => {
+    // Dado: Ana existe y Google da por bueno el CAPTCHA
     fakeUsersService.findByEmail.mockResolvedValue(fakeUser());
     jest.mocked(verify).mockResolvedValue(true);
 
+    // Cuando: inicia sesión con su token del CAPTCHA
     const result = await authService.login("ana@mail.com", "Secreta123", "browser-token");
 
+    // Entonces: entra (recibe su token) y se ha preguntado a Google por el CAPTCHA
     expect(result).toEqual({ accessToken: "fake-token" });
     expect(fakeJwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: "u1" }));
     expect(fakeRecaptchaService.verify).toHaveBeenCalledWith("browser-token");
   });
 
   it("Escenario: Saltarse la web y llamar a la API con un captchaToken falso", async () => {
+    // Dado: Google dice que el token del CAPTCHA no es válido
     fakeRecaptchaService.verify.mockResolvedValue(false);
 
+    // Cuando: alguien llama a POST /auth/login con ese token
     const promise = authService.login("ana@mail.com", "Secreta123", "fake-token");
 
+    // Entonces: 400 «Confirma que no eres un robot», sin mirar el usuario ni la contraseña
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("Confirma que no eres un robot");
     expect(fakeUsersService.findByEmail).not.toHaveBeenCalled();
