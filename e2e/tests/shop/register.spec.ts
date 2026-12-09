@@ -64,9 +64,7 @@ test.describe("FUR-25 Sign up in the shop", () => {
     await expect(page.getByText("El teléfono es obligatorio")).toBeVisible();
   });
 
-  // Pending: RegisterPage does not check the empty CAPTCHA token (LoginPage does),
-  // so the web shows «No se ha podido crear la cuenta». Talk about it with the teacher.
-  test.fixme("Without the CAPTCHA", async ({ page }) => {
+  test("Without the CAPTCHA", async ({ page }) => {
     // Given the CAPTCHA of Google does not load
     await page.route("https://www.google.com/recaptcha/**", (route) => route.abort());
     await page.goto("/register");
