@@ -8,6 +8,11 @@ async function fillLogin(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
+// Opens the account dropdown of the header, where «Hola, Ana» is (FUR-192)
+async function openAccountMenu(page: Page) {
+  await page.getByRole("button", { name: "Mi cuenta" }).click();
+}
+
 // FUR-27 Iniciar sesión en la tienda
 test.describe("FUR-27 Iniciar sesión en la tienda", () => {
   test("Login correcto", async ({ page }) => {
@@ -20,6 +25,7 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
     await page.getByRole("button", { name: "Entrar" }).click();
 
     // Entonces ve «Hola, Ana» en la cabecera
+    await openAccountMenu(page);
     await expect(page.getByRole("banner")).toContainText("Hola, Ana");
   });
 
@@ -50,6 +56,7 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
     await fillLogin(page, "Ana@Mail.COM", SEED_USERS_KEY);
 
     // Then she sees her name in the header
+    await openAccountMenu(page);
     await expect(page.getByRole("banner")).toContainText("Hola, Ana");
   });
 
@@ -128,6 +135,7 @@ test.describe("FUR-107 Who has logged in, CAPTCHA and login page", () => {
     await page.goto("/");
 
     // Then she sees «Hola, Ana» in the header instead of «Entrar»
+    await openAccountMenu(page);
     await expect(page.getByRole("banner")).toContainText("Hola, Ana");
     await expect(page.getByRole("banner").getByText("Entrar")).toHaveCount(0);
   });
@@ -143,6 +151,7 @@ test.describe("FUR-107 Who has logged in, CAPTCHA and login page", () => {
 
     // Then she is still on «Mis pedidos» and sees her name in the header
     await expect(page).toHaveURL("/my-orders");
+    await openAccountMenu(page);
     await expect(page.getByRole("banner")).toContainText("Hola, Ana");
   });
 
