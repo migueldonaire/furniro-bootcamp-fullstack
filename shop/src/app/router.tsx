@@ -8,6 +8,7 @@ import { ProductPage } from "../features/catalog/ProductPage";
 import { CartPage } from "../features/cart/CartPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { PaymentPage } from "../features/checkout/PaymentPage";
 import { MyOrdersPage } from "../features/myOrders/MyOrdersPage";
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
       { path: "categories/:categoryId", element: <CategoryPage /> },
       { path: "products/:productId", element: <ProductPage /> },
       { path: "cart", element: <CartPage /> },
+      { path: "verify-email", element: <VerifyEmailPage /> },
       {
         element: <ProtectedRoute />, // only logged-in users
         children: [
