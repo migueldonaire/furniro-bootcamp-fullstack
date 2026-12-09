@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useResendVerificationMutation, useVerifyEmailMutation } from "./authApi";
 import mailIcon from "../../assets/icons/mail.svg";
 import styles from "./RegisterPage.module.css";
 
 const EXPIRED_MESSAGE = "El enlace ha caducado";
+
+const resendSchema = z.object({
+  email: z.string().trim().pipe(z.email("El email no es válido")),
+});
+
+type ResendFormData = z.infer<typeof resendSchema>;
 
 function getErrorMessage(err: unknown): string {
   if (
@@ -28,8 +37,16 @@ export function VerifyEmailPage() {
   const [resendVerification] = useResendVerificationMutation();
   const [message, setMessage] = useState("");
   const [activated, setActivated] = useState(false);
-  const [email, setEmail] = useState("");
   const alreadySent = useRef(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ResendFormData>({
+    resolver: zodResolver(resendSchema),
+    defaultValues: { email: "" },
+  });
 
   useEffect(() => {
     if (alreadySent.current) return;
@@ -44,7 +61,7 @@ export function VerifyEmailPage() {
       .catch((err: unknown) => setMessage(getErrorMessage(err)));
   }, [verifyEmail, token]);
 
-  const onResend = async () => {
+  const onResend = async ({ email }: ResendFormData) => {
     try {
       const result = await resendVerification({ email }).unwrap();
       setMessage(result.message);
@@ -90,10 +107,8 @@ export function VerifyEmailPage() {
         {message === EXPIRED_MESSAGE && (
           <form
             className={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onResend();
-            }}
+            onSubmit={(event) => void handleSubmit(onResend)(event)}
+            noValidate
           >
             <div className={styles.field}>
               <label htmlFor="email">Email</label>
@@ -101,11 +116,12 @@ export function VerifyEmailPage() {
                 id="email"
                 type="email"
                 placeholder="tu@ejemplo.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                {...register("email")}
               />
+              {errors.email && <p className={styles.error}>{errors.email.message}</p>}
             </div>
-            <button type="submit" className={styles.submit}>
+            <button type="submit" className={styles.submit} disabled={isSubmitting}>
               Enviar otro enlace
             </button>
           </form>

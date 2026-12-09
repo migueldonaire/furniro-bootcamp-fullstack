@@ -73,6 +73,21 @@ describe("VerifyEmailPage", () => {
     expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
   });
 
+  it("Pedir otro enlace con un email no válido", async () => {
+    // Dado: el enlace de Ana ha caducado
+    apiFails("El enlace ha caducado");
+    renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
+    await screen.findByText("El enlace ha caducado");
+
+    // Cuando: pide otro enlace sin escribir bien su email
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar otro enlace" }));
+
+    // Entonces: ve «El email no es válido» y no se llama a la API
+    expect(await screen.findByText("El email no es válido")).toBeInTheDocument();
+    expect(mockResendVerification).not.toHaveBeenCalled();
+  });
+
   it("Escenario: Enlace ya usado", async () => {
     // Dado: Ana ya activó su cuenta con ese enlace
     apiFails("Este enlace ya se ha usado");
