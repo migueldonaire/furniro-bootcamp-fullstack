@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useRegisterMutation } from "./authApi";
+import { useRegisterMutation, useResendVerificationMutation } from "./authApi";
 import eyeIcon from "../../assets/icons/eye.svg";
 import truckIcon from "../../assets/icons/truck.svg";
 import heartIcon from "../../assets/icons/heart.svg";
@@ -31,6 +31,7 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const SUCCESS_MESSAGE = "Te hemos enviado un email para confirmar tu cuenta";
+const MAX_RESENDS = 5;
 
 function getRegisterErrorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "status" in err) {
@@ -52,7 +53,11 @@ function getRegisterErrorMessage(err: unknown): string {
 
 export function RegisterPage() {
   const [registerUser] = useRegisterMutation();
+  const [resendVerification] = useResendVerificationMutation();
   const [done, setDone] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [resendCount, setResendCount] = useState(0);
+  const [resendMessage, setResendMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // Keeps the function that receives the token when Google answers
   const resolveTokenRef = useRef<(token: string) => void>(() => {});
@@ -106,11 +111,22 @@ export function RegisterPage() {
     const { name, lastName, email, phone, password } = data;
     try {
       await registerUser({ name, lastName, email, phone, password, recaptchaToken }).unwrap();
+      setRegisteredEmail(email);
       setDone(true);
     } catch (err: unknown) {
       setError("root", { message: getRegisterErrorMessage(err) });
     } finally {
       window.grecaptcha?.reset(); // a token works only once
+    }
+  };
+
+  const onResend = async () => {
+    setResendCount(resendCount + 1);
+    try {
+      const result = await resendVerification({ email: registeredEmail }).unwrap();
+      setResendMessage(result.message);
+    } catch {
+      setResendMessage("No se ha podido reenviar el email");
     }
   };
 
@@ -172,6 +188,22 @@ export function RegisterPage() {
           <p className={styles.doneText}>
             Abre el enlace del email para activar tu cuenta. Caduca en 24 horas.
           </p>
+          <p className={styles.doneText}>
+            ¿No te ha llegado?{" "}
+            <button
+              type="button"
+              className={styles.resend}
+              disabled={resendCount >= MAX_RESENDS}
+              onClick={() => void onResend()}
+            >
+              Reenviar email
+            </button>
+          </p>
+          {resendMessage && (
+            <p role="status" className={styles.doneText}>
+              {resendMessage}
+            </p>
+          )}
           <Link to="/login" className={styles.loginButton}>
             Ir a iniciar sesión
           </Link>

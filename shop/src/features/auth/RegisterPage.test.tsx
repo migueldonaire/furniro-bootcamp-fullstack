@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { RegisterPage } from "./RegisterPage";
-import { useRegisterMutation } from "./authApi";
+import { useRegisterMutation, useResendVerificationMutation } from "./authApi";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
 // In the tests Google does not exist: the page sends an empty CAPTCHA token
-vi.mock("./authApi", () => ({ useRegisterMutation: vi.fn() }));
+vi.mock("./authApi", () => ({
+  useRegisterMutation: vi.fn(),
+  useResendVerificationMutation: vi.fn(),
+}));
 
 const mockRegister = vi.fn();
+const mockResendVerification = vi.fn();
 
 type FormValues = {
   name: string;
@@ -45,9 +49,14 @@ function fillForm(
 describe("RegisterPage", () => {
   beforeEach(() => {
     mockRegister.mockReset();
+    mockResendVerification.mockReset();
     vi.mocked(useRegisterMutation).mockReturnValue([mockRegister, {}] as unknown as ReturnType<
       typeof useRegisterMutation
     >);
+    vi.mocked(useResendVerificationMutation).mockReturnValue([
+      mockResendVerification,
+      {},
+    ] as unknown as ReturnType<typeof useResendVerificationMutation>);
   });
 
   it("Escenario: Registro correcto", async () => {
@@ -136,5 +145,44 @@ describe("RegisterPage", () => {
     // Entonces: ve el aviso y no se llama a la API
     expect(await screen.findByText("Debes aceptar los términos y condiciones")).toBeInTheDocument();
     expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  describe("Reenviar el email (FUR-26)", () => {
+    const RESEND_MESSAGE = "Si la cuenta está pendiente, te enviaremos un enlace nuevo";
+
+    beforeEach(() => {
+      mockRegister.mockReturnValue({
+        unwrap: () =>
+          Promise.resolve({ message: "Te hemos enviado un email para confirmar tu cuenta" }),
+      });
+      mockResendVerification.mockReturnValue({
+        unwrap: () => Promise.resolve({ message: RESEND_MESSAGE }),
+      });
+    });
+
+    it("Se registra y pide que le reenviemos el email", async () => {
+      renderWithProviders(<RegisterPage />, "/register");
+      fillForm();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Reenviar email" }));
+
+      expect(await screen.findByText(RESEND_MESSAGE)).toBeInTheDocument();
+      expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
+    });
+
+    it("Solo se puede reenviar el email 5 veces", async () => {
+      renderWithProviders(<RegisterPage />, "/register");
+      fillForm();
+      const resendButton = await screen.findByRole("button", { name: "Reenviar email" });
+
+      for (let i = 0; i < 5; i++) {
+        fireEvent.click(resendButton);
+        await waitFor(() => expect(mockResendVerification).toHaveBeenCalledTimes(i + 1));
+      }
+
+      await waitFor(() => expect(resendButton).toBeDisabled());
+      fireEvent.click(resendButton);
+      expect(mockResendVerification).toHaveBeenCalledTimes(5);
+    });
   });
 });
