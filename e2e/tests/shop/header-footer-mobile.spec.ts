@@ -16,7 +16,7 @@ test.describe("Header and footer on mobile", () => {
     // And there is no horizontal scroll bar
     await expect(page.locator("html")).not.toHaveCSS("overflow-x", "scroll");
     // And the footer columns stack one below the other
-    await expect(page.getByText("Furniro.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Furniro." })).toBeVisible();
     await expect(page.getByText("400 University Drive Suite 200 Coral Gables, FL 33134 USA")).toBeVisible();
   });
 });
