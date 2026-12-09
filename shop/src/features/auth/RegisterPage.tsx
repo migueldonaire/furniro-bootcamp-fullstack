@@ -31,6 +31,10 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const SUCCESS_MESSAGE = "Te hemos enviado un email para confirmar tu cuenta";
+const CAPTCHA_MESSAGE = "Confirma que no eres un robot";
+
+// How long we wait for Google before giving up (10 seconds)
+const CAPTCHA_TIMEOUT_MS = 10000;
 
 function getRegisterErrorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "status" in err) {
@@ -65,6 +69,7 @@ export function RegisterPage() {
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     // acceptTerms has no default: the box starts unticked (like LoginPage)
+    // newsletter starts unticked too: a consent box cannot come ticked (GDPR)
     defaultValues: {
       name: "",
       lastName: "",
@@ -72,7 +77,7 @@ export function RegisterPage() {
       phone: "",
       password: "",
       confirmPassword: "",
-      newsletter: true,
+      newsletter: false,
     },
   });
 
@@ -86,6 +91,9 @@ export function RegisterPage() {
           sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
           size: "invisible",
           callback: (token) => resolveTokenRef.current(token),
+          // If Google fails, the token is empty and the page shows CAPTCHA_MESSAGE
+          "error-callback": () => resolveTokenRef.current(""),
+          "expired-callback": () => resolveTokenRef.current(""),
         });
       }
     });
@@ -96,12 +104,19 @@ export function RegisterPage() {
     if (!window.grecaptcha) return Promise.resolve(""); // in the tests
     return new Promise((resolve) => {
       resolveTokenRef.current = resolve;
+      // If Google does not answer in time, we go on with an empty token
+      setTimeout(() => resolve(""), CAPTCHA_TIMEOUT_MS);
       window.grecaptcha?.execute();
     });
   }
 
   const onSubmit = async (data: RegisterFormData) => {
     const recaptchaToken = await getRecaptchaToken();
+    // Without a token the API would say no: we show the message and do not call it (like LoginPage)
+    if (!recaptchaToken) {
+      setError("root", { message: CAPTCHA_MESSAGE });
+      return;
+    }
     // Only the fields of the API: confirmPassword, acceptTerms and newsletter stay here
     const { name, lastName, email, phone, password } = data;
     try {

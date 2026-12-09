@@ -16,6 +16,9 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+// How long we wait for Google before giving up (10 seconds)
+const CAPTCHA_TIMEOUT_MS = 10000;
+
 function getLoginErrorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "status" in err) {
     if (err.status === 429) {
@@ -65,6 +68,9 @@ export function LoginPage() {
           sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
           size: "invisible",
           callback: (token) => resolveTokenRef.current(token),
+          // If Google fails, we go on with an empty token (the API shows the message)
+          "error-callback": () => resolveTokenRef.current(""),
+          "expired-callback": () => resolveTokenRef.current(""),
         });
       }
     });
@@ -75,6 +81,8 @@ export function LoginPage() {
     if (!window.grecaptcha) return Promise.resolve(""); // in the tests
     return new Promise((resolve) => {
       resolveTokenRef.current = resolve;
+      // If Google does not answer in time, we go on with an empty token
+      setTimeout(() => resolve(""), CAPTCHA_TIMEOUT_MS);
       window.grecaptcha?.execute();
     });
   }
