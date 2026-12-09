@@ -95,6 +95,97 @@ export class AuthService {
       client.release();
     }
   }
+
+  async forgotPassword(email: string) {
+    // Same answer whether the email exists or not: nobody can find out who is registered
+    const message = "Si existe una cuenta con ese email, te hemos enviado un enlace";
+
+    const user = await this.usersService.findByEmail(email);
+    if (!user) {
+      return { message };
+    }
+
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    await this.pool.query(
+      `INSERT INTO user_tokens (user_id, type, token_hash, expires_at)
+       VALUES ($1, 'RESET_PASSWORD', $2, now() + interval '30 minutes')`,
+      [user.id, tokenHash],
+    );
+
+    const link = `${process.env.SHOP_URL}/reset-password?token=${token}`;
+    await this.mailService.sendResetPassword(user.email, user.name, link);
+
+    return { message };
+  }
+
+  async resetPassword(token: string, password: string) {
+    // In the database there is only the hash of the token, so we look for the hash
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    const result = await this.pool.query<{
+      id: string;
+      userId: string;
+      usedAt: Date | null;
+      expired: boolean;
+    }>(
+      `SELECT id, user_id AS "userId", used_at AS "usedAt", expires_at < now() AS expired
+       FROM user_tokens
+       WHERE token_hash = $1 AND type = 'RESET_PASSWORD'`,
+      [tokenHash],
+    );
+    const userToken = result.rows[0];
+
+    if (!userToken) {
+      throw new BadRequestException("El enlace no es válido");
+    }
+    if (userToken.usedAt) {
+      throw new BadRequestException("Este enlace ya se ha usado");
+    }
+    if (userToken.expired) {
+      throw new BadRequestException("El enlace ha caducado");
+    }
+
+    const passwordHash = await hash(password);
+
+    // All the changes or none: link marked as used, new password and old links cancelled
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      // Only works if nobody has used the link yet. If two requests arrive at the
+      // same time, the second one finds used_at already set and changes 0 rows.
+      const marked = await client.query(
+        "UPDATE user_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL",
+        [userToken.id],
+      );
+      if (marked.rowCount === 0) {
+        throw new BadRequestException("Este enlace ya se ha usado");
+      }
+
+      await client.query("UPDATE users SET password_hash = $1 WHERE id = $2", [
+        passwordHash,
+        userToken.userId,
+      ]);
+
+      // The other links Ana asked for stop working too
+      await client.query(
+        `UPDATE user_tokens SET used_at = now()
+         WHERE user_id = $1 AND type = 'RESET_PASSWORD' AND used_at IS NULL`,
+        [userToken.userId],
+      );
+
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    return { message: "Contraseña cambiada. Ya puedes iniciar sesión" };
+  }
 }
 
 function isUniqueViolation(error: unknown): boolean {
