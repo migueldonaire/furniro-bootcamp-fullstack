@@ -83,6 +83,15 @@
   color: var(--color-error);
 }
 
+/* «¿Has olvidado tu contraseña?»: on the right, under the password (like the design) */
+.forgot {
+  align-self: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
 .register {
   margin-top: 24px;
   font-size: 14px;

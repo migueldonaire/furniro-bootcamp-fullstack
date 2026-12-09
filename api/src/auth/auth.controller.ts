@@ -17,6 +17,8 @@ import { LoginDto } from "./login.dto";
 import { RegisterDto } from "./register.dto";
 import { ResendVerificationDto } from "./resend-verification.dto";
 import { VerifyEmailDto } from "./verify-email.dto";
+import { ForgotPasswordDto } from "./forgot-password.dto";
+import { ResetPasswordDto } from "./reset-password.dto";
 
 @Controller("auth")
 export class AuthController {
@@ -58,5 +60,16 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   resendVerification(@Body() dto: ResendVerificationDto) {
     return this.authService.resendVerification(dto.email);
+
+  @Post("forgot-password")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
+  }
+
+  @Post("reset-password")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.password);
   }
 }

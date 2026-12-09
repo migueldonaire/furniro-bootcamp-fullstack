@@ -9,6 +9,8 @@ import { CartPage } from "../features/cart/CartPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { PaymentPage } from "../features/checkout/PaymentPage";
 import { MyOrdersPage } from "../features/myOrders/MyOrdersPage";
@@ -21,6 +23,8 @@ import { ContactPage } from "../features/about/ContactPage";
 export const router = createBrowserRouter([
   { path: "login", element: <LoginPage /> },
   { path: "register", element: <RegisterPage /> },
+  { path: "forgot-password", element: <ForgotPasswordPage /> },
+  { path: "reset-password", element: <ResetPasswordPage /> },
   {
     path: "/",
     element: <Layout />,
