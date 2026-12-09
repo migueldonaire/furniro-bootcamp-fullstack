@@ -1,4 +1,13 @@
-import { Controller, Post, Get, Body, Req, UseGuards, UnauthorizedException } from "@nestjs/common";
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Req,
+  UseGuards,
+  UnauthorizedException,
+  HttpCode,
+} from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { ApiBearerAuth } from "@nestjs/swagger";
 import type { Request } from "express";
@@ -6,6 +15,8 @@ import { AuthGuard } from "./auth.guard";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./login.dto";
 import { RegisterDto } from "./register.dto";
+import { ResendVerificationDto } from "./resend-verification.dto";
+import { VerifyEmailDto } from "./verify-email.dto";
 
 @Controller("auth")
 export class AuthController {
@@ -33,5 +44,19 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
+  }
+
+  @Post("verify-email")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
+  }
+
+  @Post("resend-verification")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 }

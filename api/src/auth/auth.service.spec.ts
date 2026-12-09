@@ -17,7 +17,7 @@ jest.mock("argon2", () => ({
 const fakeUsersService = { findByEmail: jest.fn(), createPendingCustomer: jest.fn() };
 const fakeJwtService = { sign: jest.fn() };
 const fakeClient = { query: jest.fn(), release: jest.fn() };
-const fakePool = { connect: jest.fn() };
+const fakePool = { connect: jest.fn(), query: jest.fn() };
 const fakeMailService = { sendVerifyEmail: jest.fn() };
 const fakeRecaptchaService = { verify: jest.fn() };
 
@@ -46,31 +46,25 @@ describe("Iniciar sesión en la tienda", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     fakeJwtService.sign.mockReturnValue("fake-token");
-    fakeRecaptchaService.verify.mockResolvedValue(true); // Google says "human" by default
+    fakeRecaptchaService.verify.mockResolvedValue(true);
   });
 
   it("Escenario: Login con el CAPTCHA marcado", async () => {
-    // Dado: Ana existe y Google da por bueno el CAPTCHA
     fakeUsersService.findByEmail.mockResolvedValue(fakeUser());
     jest.mocked(verify).mockResolvedValue(true);
 
-    // Cuando: inicia sesión con su token del CAPTCHA
     const result = await authService.login("ana@mail.com", "Secreta123", "browser-token");
 
-    // Entonces: entra (recibe su token) y se ha preguntado a Google por el CAPTCHA
     expect(result).toEqual({ accessToken: "fake-token" });
     expect(fakeJwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: "u1" }));
     expect(fakeRecaptchaService.verify).toHaveBeenCalledWith("browser-token");
   });
 
   it("Escenario: Saltarse la web y llamar a la API con un captchaToken falso", async () => {
-    // Dado: Google dice que el token del CAPTCHA no es válido
     fakeRecaptchaService.verify.mockResolvedValue(false);
 
-    // Cuando: alguien llama a POST /auth/login con ese token
     const promise = authService.login("ana@mail.com", "Secreta123", "fake-token");
 
-    // Entonces: 400 «Confirma que no eres un robot», sin mirar el usuario ni la contraseña
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("Confirma que no eres un robot");
     expect(fakeUsersService.findByEmail).not.toHaveBeenCalled();
@@ -215,5 +209,96 @@ describe("Registrarse en la tienda", () => {
     );
     expect(sqlCalls()).toContain("ROLLBACK");
     expect(sqlCalls()).not.toContain("COMMIT");
+  });
+});
+
+describe("Activar la cuenta", () => {
+  const sqlCalls = () => (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
+
+  function tokenRow(overrides = {}) {
+    return { userId: "u1", usedAt: null, expired: false, ...overrides };
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.SHOP_URL = "http://localhost:5173";
+    fakePool.connect.mockResolvedValue(fakeClient);
+    fakeClient.query.mockResolvedValue({ rows: [] });
+    fakeMailService.sendVerifyEmail.mockResolvedValue(undefined);
+  });
+
+  it("Escenario: Enlace correcto", async () => {
+    fakePool.query.mockResolvedValue({ rows: [tokenRow()] });
+
+    const result = await authService.verifyEmail("ana-token");
+
+    expect(result).toEqual({ message: "Cuenta activada. Ya puedes iniciar sesión" });
+    const [, params] = fakePool.query.mock.calls[0] as [string, unknown[]];
+    expect(params).toEqual([createHash("sha256").update("ana-token").digest("hex")]);
+    expect(sqlCalls()[0]).toBe("BEGIN");
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(true);
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE user_tokens"))).toBe(true);
+    expect(sqlCalls()).toContain("COMMIT");
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escenario: Enlace caducado", async () => {
+    fakePool.query.mockResolvedValue({ rows: [tokenRow({ expired: true })] });
+
+    const promise = authService.verifyEmail("ana-token");
+
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace ha caducado");
+    expect(fakePool.connect).not.toHaveBeenCalled();
+  });
+
+  it("Escenario: Enlace caducado - puede pedir que le enviemos otro", async () => {
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+      status: "PENDING",
+    });
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    const result = await authService.resendVerification("ana@mail.com");
+
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    const [sql] = fakePool.query.mock.calls[0] as [string];
+    expect(sql).toContain("INSERT INTO user_tokens");
+    const [email, , link] = fakeMailService.sendVerifyEmail.mock.calls[0] as string[];
+    expect(email).toBe("ana@mail.com");
+    expect(link.startsWith("http://localhost:5173/verify-email?token=")).toBe(true);
+  });
+
+  it("pedir otro enlace responde igual si la cuenta no existe", async () => {
+    fakeUsersService.findByEmail.mockResolvedValue(undefined);
+
+    const result = await authService.resendVerification("nadie@mail.com");
+
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("Escenario: Enlace ya usado", async () => {
+    fakePool.query.mockResolvedValue({ rows: [tokenRow({ usedAt: new Date() })] });
+
+    const promise = authService.verifyEmail("ana-token");
+
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+  });
+
+  it("Escenario: Enlace inventado", async () => {
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    const promise = authService.verifyEmail("1234");
+
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace no es válido");
   });
 });
