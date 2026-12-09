@@ -31,6 +31,10 @@
   color: var(--color-primary);
 }
 
+.logo {
+  width: 160px;
+}
+
 .muted {
   color: var(--color-muted);
 }

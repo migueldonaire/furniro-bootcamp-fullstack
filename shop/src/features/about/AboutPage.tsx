@@ -1,3 +1,4 @@
+import theBridgeLogo from "../../assets/images/thebridge-logo.svg";
 import styles from "./AboutPage.module.css";
 
 const facts = [
@@ -33,6 +34,7 @@ export function AboutPage() {
         Por dentro hay una tienda y un panel de administración en React, una API en NestJS y una
         base de datos PostgreSQL. Cada cambio pasa sus pruebas y se publica solo.
       </p>
+      <img className={styles.logo} src={theBridgeLogo} alt="The Bridge" />
       <p className={styles.muted}>
         Es una tienda de demostración: los muebles no existen y no se cobra dinero real.
       </p>

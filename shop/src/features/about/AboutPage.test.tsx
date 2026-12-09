@@ -14,5 +14,7 @@ describe("AboutPage", () => {
     expect(screen.getByText(/proyecto final del bootcamp/)).toBeInTheDocument();
     expect(screen.getByText("13")).toBeInTheDocument();
     expect(screen.getByText("alumnos")).toBeInTheDocument();
+    // Y el logo de The Bridge
+    expect(screen.getByRole("img", { name: "The Bridge" })).toBeInTheDocument();
   });
 });
