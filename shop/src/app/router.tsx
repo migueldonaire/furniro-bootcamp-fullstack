@@ -8,16 +8,22 @@ import { ProductPage } from "../features/catalog/ProductPage";
 import { CartPage } from "../features/cart/CartPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { CheckoutPage } from "../features/checkout/CheckoutPage";
 import { PaymentPage } from "../features/checkout/PaymentPage";
 import { MyOrdersPage } from "../features/myOrders/MyOrdersPage";
 import { MyOrderPage } from "../features/myOrders/MyOrderPage";
+import { AboutPage } from "../features/about/AboutPage";
+import { ContactPage } from "../features/about/ContactPage";
 
 // All the pages of the MVP are already here (as placeholders).
 // Your card changes the page file, not this router.
 export const router = createBrowserRouter([
   { path: "login", element: <LoginPage /> },
   { path: "register", element: <RegisterPage /> },
+  { path: "forgot-password", element: <ForgotPasswordPage /> },
+  { path: "reset-password", element: <ResetPasswordPage /> },
   {
     path: "/",
     element: <Layout />,
@@ -26,6 +32,8 @@ export const router = createBrowserRouter([
       { path: "categories/:categoryId", element: <CategoryPage /> },
       { path: "products/:productId", element: <ProductPage /> },
       { path: "cart", element: <CartPage /> },
+      { path: "about", element: <AboutPage /> },
+      { path: "contact", element: <ContactPage /> },
       {
         element: <ProtectedRoute />, // only logged-in users
         children: [
