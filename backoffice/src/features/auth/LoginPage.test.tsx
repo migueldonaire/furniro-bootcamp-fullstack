@@ -140,6 +140,30 @@ function fakeGoogleApproves() {
   };
 }
 
+// Fake Google that cannot validate the CAPTCHA: it calls the "error-callback"
+function fakeGoogleWithError() {
+  let onError: () => void = () => {};
+  window.grecaptcha = {
+    ready: (callback) => callback(),
+    render: (_box, params) => {
+      onError = params["error-callback"] ?? (() => {});
+      return 0;
+    },
+    execute: () => onError(),
+    reset: vi.fn(),
+  };
+}
+
+// Fake Google that never answers
+function fakeGoogleThatNeverAnswers() {
+  window.grecaptcha = {
+    ready: (callback) => callback(),
+    render: () => 0,
+    execute: () => {},
+    reset: vi.fn(),
+  };
+}
+
 describe("FUR-151 CAPTCHA in the backoffice login", () => {
   beforeEach(() => {
     mockLogin.mockReset();
@@ -214,5 +238,57 @@ describe("FUR-151 CAPTCHA in the backoffice login", () => {
         captchaToken: "",
       }),
     );
+  });
+});
+
+describe("FUR-189 The CAPTCHA does not hang in the backoffice login", () => {
+  beforeEach(() => {
+    mockLogin.mockReset();
+    mockGetMe.mockReset();
+    vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as ReturnType<
+      typeof useLoginMutation
+    >);
+    vi.mocked(useLazyGetMeQuery).mockReturnValue([mockGetMe, {}, {}] as unknown as ReturnType<
+      typeof useLazyGetMeQuery
+    >);
+    // With an empty token the API answers 400 «Confirma que no eres un robot»
+    mockLogin.mockReturnValue(
+      rejected({ status: 400, data: { message: "Confirma que no eres un robot" } }),
+    );
+  });
+
+  afterEach(() => {
+    delete window.grecaptcha;
+    vi.useRealTimers();
+  });
+
+  it("Scenario: Google cannot validate the CAPTCHA", async () => {
+    // Given: Google cannot validate the CAPTCHA
+    fakeGoogleWithError();
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: Luis presses «Entrar»
+    fillAndSubmit();
+
+    // Then: the login goes on with an empty token, he sees a message and can try again
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(mockLogin).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: "" }));
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  });
+
+  it("Scenario: Google takes too long to answer", async () => {
+    // Given: Google never answers
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeGoogleThatNeverAnswers();
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: Luis presses «Entrar» and 10 seconds go by
+    fillAndSubmit();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    // Then: he sees the same message and the button is active again
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(mockLogin).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: "" }));
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
   });
 });
