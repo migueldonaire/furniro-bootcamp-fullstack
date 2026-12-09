@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -103,5 +104,39 @@ describe("Header", () => {
     expect(
       screen.getByRole("heading", { name: "Pantalla de inicio de sesión" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("Header search", () => {
+  it("Scenario: The magnifier opens and closes the search bar", async () => {
+    // Dado
+    vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
+    const user = userEvent.setup();
+    renderWithProviders(<Header />);
+    const magnifier = screen.getByRole("button", { name: "Buscar" });
+
+    // Cuando
+    await user.click(magnifier);
+
+    // Entonces
+    expect(screen.getByRole("search")).toBeInTheDocument();
+    expect(magnifier).toHaveAttribute("aria-expanded", "true");
+    await user.click(magnifier);
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
+    expect(magnifier).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("Scenario: Searching closes the bar", async () => {
+    // Dado
+    vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
+    const user = userEvent.setup();
+    renderWithProviders(<Header />);
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+
+    // Cuando
+    await user.type(screen.getByLabelText("Buscar productos"), "nora{Enter}");
+
+    // Entonces
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
   });
 });
