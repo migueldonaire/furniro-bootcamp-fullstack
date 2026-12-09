@@ -170,6 +170,9 @@ export function LoginPage() {
               {...register("password")}
             />
             {errors.password && <p className={styles.error}>{errors.password.message}</p>}
+            <Link to="/forgot-password" className={styles.forgot}>
+              ¿Has olvidado tu contraseña?
+            </Link>
           </div>
 
           <div id="recaptcha" />
