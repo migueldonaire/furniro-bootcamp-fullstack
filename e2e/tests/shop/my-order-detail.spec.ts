@@ -19,8 +19,14 @@ test("FUR-44 · opens an order from My Orders and shows its details", async ({ p
   const chair = page.getByRole("row", { name: /Silla Nora/ });
   await expect(chair.getByRole("cell", { name: "2", exact: true })).toBeVisible();
   await expect(chair.getByRole("cell", { name: /100,00\s*€/ })).toBeVisible();
+  await expect(chair.getByRole("img", { name: "Foto de Silla Nora" })).toHaveAttribute(
+    "src",
+    /silla-nora-1\.jpg$/,
+  );
   await expect(page.getByText(/395,20\s*€/)).toBeVisible();
-  await expect(page.getByText(/Entregado/)).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Estado del pedido" }).getByText("Entregado"),
+  ).toBeVisible();
   await expect(page.getByText(/Plaza Mayor 2/)).toBeVisible();
 
   await page.getByRole("link", { name: "Volver a mis pedidos" }).click();
