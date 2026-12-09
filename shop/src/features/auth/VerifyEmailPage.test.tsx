@@ -88,6 +88,25 @@ describe("FUR-26 Activate the account", () => {
     expect(mockResendVerification).not.toHaveBeenCalled();
   });
 
+  it("Resending the link fails and can be tried again", async () => {
+    // Dado: el enlace de Ana ha caducado y la API no puede reenviar el email
+    apiFails("El enlace ha caducado");
+    mockResendVerification.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 500, data: { message: "Internal server error" } }),
+    });
+    renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
+    await screen.findByText("El enlace ha caducado");
+
+    // Cuando: pide otro enlace
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@mail.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar otro enlace" }));
+
+    // Entonces: ve «No se ha podido reenviar el email» y puede volver a intentarlo
+    expect(await screen.findByText("No se ha podido reenviar el email")).toBeInTheDocument();
+    expect(screen.getByText("El enlace ha caducado")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar otro enlace" })).toBeEnabled();
+  });
+
   it("Scenario: Link already used", async () => {
     // Dado: Ana ya activó su cuenta con ese enlace
     apiFails("Este enlace ya se ha usado");

@@ -42,6 +42,7 @@ export function VerifyEmailPage() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ResendFormData>({
     resolver: zodResolver(resendSchema),
@@ -65,8 +66,8 @@ export function VerifyEmailPage() {
     try {
       const result = await resendVerification({ email }).unwrap();
       setMessage(result.message);
-    } catch (err: unknown) {
-      setMessage(getErrorMessage(err));
+    } catch {
+      setError("root", { message: "No se ha podido reenviar el email" });
     }
   };
 
@@ -121,6 +122,11 @@ export function VerifyEmailPage() {
               />
               {errors.email && <p className={styles.error}>{errors.email.message}</p>}
             </div>
+            {errors.root && (
+              <p role="alert" className={styles.error}>
+                {errors.root.message}
+              </p>
+            )}
             <button type="submit" className={styles.submit} disabled={isSubmitting}>
               Enviar otro enlace
             </button>
