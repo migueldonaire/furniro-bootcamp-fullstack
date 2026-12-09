@@ -37,7 +37,7 @@ Ejemplo real de hoy: al juntar en `main` la paginación del catálogo (FUR-112),
 - **Carpeta nueva `e2e/`** en la raíz. Con `npm test`, Playwright arranca la API, la tienda y el backoffice y pasa los tests contra los datos del seed.
 - **Un test por escenario** de las tarjetas ya hechas: login, catálogo, carrito vacío, dirección de entrega y detalle de pedido (17 tests).
 - **`test.fixme`**: son escenarios que aún no funcionan (por ejemplo, añadir al carrito necesita FUR-35). No se ejecutan. Cuando hagáis esa tarjeta, cambiáis `test.fixme` por `test`.
-- **Job `e2e` en el CI**: se ejecuta en cada PR, pero **todavía no bloquea**.
+- **Job `e2e` en el CI**: se ejecuta en cada PR y **bloquea**: está dentro de `ci-ok`, así que una PR con un test e2e en rojo no se puede fusionar.
 - **En `CLAUDE.md`**: en cada tarjeta con pantalla, Claude escribe también el test e2e del escenario principal.
 
 ## Algo especial
