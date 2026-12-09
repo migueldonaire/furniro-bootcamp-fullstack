@@ -7,6 +7,14 @@ export type UploadedImage = {
   buffer: Buffer; // el contenido del fichero
 };
 
+// A row of product_images, as the API returns it
+export type ProductImage = {
+  id: string;
+  url: string;
+  sortOrder: number;
+  isPrimary: boolean;
+};
+
 // Only JPG, PNG or WEBP, up to 2 MB
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB in bytes

@@ -7,6 +7,7 @@ import {
 import { DatabaseError, Pool } from "pg";
 import { CreateAdminProductDto } from "./dto/create-admin-product.dto";
 import { UpdateAdminProductDto } from "./dto/update-admin-product.dto";
+import { ProductImage } from "./product-image";
 export type AdminProduct = {
   id: string;
   name: string;
@@ -208,6 +209,26 @@ export class AdminProductsService {
     if (result.rows.length === 0) {
       throw new NotFoundException("Product not found");
     }
+    return result.rows[0];
+  }
+
+  // Saves the URL of an image (the file is already uploaded).
+  // The first image of a product is the primary one; the next ones go after it.
+  async addImage(productId: string, url: string): Promise<ProductImage> {
+    const countResult = await this.pool.query<{ count: string }>(
+      "SELECT COUNT(*) AS count FROM product_images WHERE product_id = $1",
+      [productId],
+    );
+    const imageCount = Number(countResult.rows[0].count); // pg returns COUNT as text
+
+    const result = await this.pool.query<ProductImage>(
+      `
+        INSERT INTO product_images (product_id, url, sort_order, is_primary)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+      `,
+      [productId, url, imageCount, imageCount === 0],
+    );
     return result.rows[0];
   }
 }

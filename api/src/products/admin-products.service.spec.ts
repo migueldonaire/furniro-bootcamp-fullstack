@@ -385,4 +385,44 @@ describe("AdminProductsService", () => {
       expect(sql).not.toContain("DELETE");
     });
   });
+
+  describe("addImage", () => {
+    const ASGAARD_ID = "d0000000-0000-4000-8000-000000000006";
+    const URL = "https://example.supabase.co/storage/v1/object/public/products/mesa.jpg";
+
+    it("Scenario: upload the first image, it is the primary one", async () => {
+      // Dado: la «Mesa Asgaard» no tiene imágenes (pg devuelve el COUNT como texto)
+      const saved = { id: "img-1", url: URL, sortOrder: 0, isPrimary: true };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "0" }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube "mesa.jpg"
+      const image = await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: se guarda como la 1.ª (sort_order 0) y es la principal
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 0, true],
+      );
+      expect(image).toEqual(saved);
+    });
+
+    it("a second image is not the primary one", async () => {
+      // Dado: la «Mesa Asgaard» ya tiene 1 imagen
+      const saved = { id: "img-2", url: URL, sortOrder: 1, isPrimary: false };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "1" }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube otra
+      await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: se guarda la 2.ª (sort_order 1) y no es la principal
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 1, false],
+      );
+    });
+  });
 });
