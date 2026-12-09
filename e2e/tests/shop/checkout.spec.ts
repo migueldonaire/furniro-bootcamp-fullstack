@@ -1,30 +1,33 @@
+import type { Page } from "@playwright/test";
 import { ANA, expect, logInToShop, test } from "../fixtures";
 
-// FUR-40 Indicar la dirección de entrega
-test.describe("FUR-40 Indicar la dirección de entrega", () => {
-  test.describe("con sesión iniciada", () => {
-    // Dado que Ana ha iniciado sesión
-    // (the part "tiene productos en el carrito" needs the product page, FUR-35)
+async function openCheckoutWithChair(page: Page) {
+  await expect(page).not.toHaveURL(/\/login(?:[?#].*)?$/);
+  await page.goto("/products/d0000000-0000-4000-8000-000000000001");
+  await page.getByLabel("Cantidad").fill("1");
+  await page.getByRole("button", { name: "Añadir al carrito" }).click();
+  await page.getByRole("link", { name: "Carrito", exact: true }).click();
+  await page.getByRole("button", { name: "Finalizar compra" }).click();
+  await expect(page).toHaveURL("/checkout");
+}
+
+test.describe("Delivery address", () => {
+  test.describe("signed in", () => {
     test.beforeEach(async ({ page }) => {
       await logInToShop(page, ANA.email);
-      await page.goto("/checkout");
+      await openCheckoutWithChair(page);
+      await expect(page.getByLabel("Ciudad")).toHaveValue("Valencia");
     });
 
-    test("Dirección correcta", async ({ page }) => {
-      // Cuando rellena "Ana López", "611223344", "C/ Colón 10", "Valencia", "46004", "España"
-      await page.getByLabel("Nombre completo").fill("Ana López");
-      await page.getByLabel("Teléfono").fill("611223344");
-      await page.getByLabel("Calle y número").fill("C/ Colón 10");
-      await page.getByLabel("Ciudad").fill("Valencia");
-      await page.getByLabel("Código postal").fill("46004");
-      await page.getByLabel("País").selectOption("ES");
-      await page.getByRole("button", { name: "Continuar" }).click();
-
-      // Entonces puede continuar al pago
-      await expect(page.getByText("Dirección guardada")).toBeVisible();
+    test("shows one confirmation button and one bank transfer option", async ({ page }) => {
+      await expect(page.getByRole("button", { name: "Continuar" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Confirmar pedido" })).toBeEnabled();
+      await expect(page.getByRole("radio", { name: "Transferencia bancaria" })).toHaveCount(1);
+      await expect(page.getByRole("radio", { name: "Transferencia bancaria" })).toBeChecked();
+      await expect(page.getByRole("radio", { name: "Pago contra reembolso" })).toBeDisabled();
     });
 
-    test("Se rellena con su dirección habitual", async ({ page }) => {
+    test("prefills the usual address and allows editing", async ({ page }) => {
       // Dado que Ana tiene una dirección habitual en su perfil (seed)
       // Cuando abre la página de dirección de entrega (beforeEach)
       // Entonces el formulario ya viene relleno con ella
@@ -37,30 +40,30 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
       await expect(page.getByLabel("Calle y número")).toHaveValue("C/ Colón 10");
     });
 
-    test("Falta un campo obligatorio", async ({ page }) => {
+    test("shows a required field error without submitting", async ({ page }) => {
       // Cuando Ana deja vacía la ciudad (el resto viene de su dirección habitual)
       await page.getByLabel("Nombre completo").fill("Ana López");
       await page.getByLabel("Teléfono").fill("611223344");
       await page.getByLabel("Ciudad").fill("");
-      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
       // Entonces ve el mensaje «La ciudad es obligatoria»
       await expect(page.getByText("La ciudad es obligatoria")).toBeVisible();
       // Y no puede continuar
-      await expect(page.getByText("Dirección guardada")).toHaveCount(0);
+      await expect(page).toHaveURL("/checkout");
     });
 
-    test("Código postal incorrecto", async ({ page }) => {
+    test("rejects an invalid postal code", async ({ page }) => {
       // Cuando Ana escribe el código postal "460"
       await page.getByLabel("Código postal").fill("460");
-      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
       // Entonces ve el mensaje «El código postal debe tener 5 cifras»
       await expect(page.getByText("El código postal debe tener 5 cifras")).toBeVisible();
     });
   });
 
-  test("Sin sesión", async ({ page }) => {
+  test("redirects visitors to login", async ({ page }) => {
     // Dado que un visitante no ha iniciado sesión
     // (the part "tiene productos en el carrito" needs the product page, FUR-35)
     // Cuando intenta ir a la dirección de entrega
@@ -72,24 +75,18 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
   });
 });
 
-// Fixme: the button «Realizar pedido» does nothing yet (FUR-41)
-test.describe("FUR-41 Confirmar el pedido", () => {
-  test.fixme("Compra correcta", async ({ page }) => {
-    // Dado que Ana ha iniciado sesión y tiene 2 "Silla Nora" en el carrito
-    await logInToShop(page, ANA.email);
-    await page.goto("/products/d0000000-0000-4000-8000-000000000001");
-    await page.getByLabel("Cantidad").fill("2");
-    await page.getByRole("button", { name: "Añadir al carrito" }).click();
+test("creates the order and opens payment with one click", async ({ page }) => {
+  await logInToShop(page, ANA.email);
+  await openCheckoutWithChair(page);
+  await expect(page.getByLabel("Ciudad")).toHaveValue("Valencia");
 
-    // Cuando confirma el pedido
-    await page.goto("/checkout");
-    await page.getByLabel("Nombre completo").fill("Ana López");
-    await page.getByLabel("Teléfono").fill("611223344");
-    await page.getByRole("button", { name: "Continuar" }).click();
-    await page.getByRole("button", { name: "Realizar pedido" }).click();
+  const orderResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/orders") && response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
-    // Entonces se crea un pedido con total 250 € y el carrito se vacía
-    await expect(page.getByText(/250,00\s€/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Carrito", exact: true })).toBeVisible();
-  });
+  const response = await orderResponse;
+  expect(response.status()).toBe(201);
+  await expect(page).toHaveURL(/\/payment\/[a-f0-9-]+$/);
 });

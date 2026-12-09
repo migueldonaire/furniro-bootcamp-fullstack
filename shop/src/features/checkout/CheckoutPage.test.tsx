@@ -59,23 +59,26 @@ it("shows the cart products, VAT, shipping and total", async () => {
   );
 });
 
-it("shows the saved delivery address after submitting the form", async () => {
-  useGetUsualAddressQueryMock.mockReturnValue({ data: null, isLoading: false, isError: false });
+it("shows one confirmation button and one bank transfer option", () => {
+  renderOrderConfirmation();
+
+  expect(screen.queryByRole("button", { name: "Continuar" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Confirmar pedido" })).toBeEnabled();
+  expect(screen.getAllByRole("radio", { name: "Transferencia bancaria" })).toHaveLength(1);
+  expect(screen.getByRole("radio", { name: "Transferencia bancaria" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Pago contra reembolso" })).toBeDisabled();
+});
+
+it("shows a required field error without creating an order", async () => {
+  const { router } = renderOrderConfirmation();
   const user = userEvent.setup();
-  renderWithProviders(<CheckoutPage />, "/checkout");
 
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText("Ciudad"));
+  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
-  await user.type(screen.getByLabelText("Nombre completo"), "Ana López");
-  await user.type(screen.getByLabelText("Teléfono"), "611223344");
-  await user.type(screen.getByLabelText("Calle y número"), "C/ Colón 10");
-  await user.type(screen.getByLabelText("Ciudad"), "Valencia");
-  await user.type(screen.getByLabelText("Código postal"), "46004");
-  await user.click(screen.getByRole("button", { name: "Continuar" }));
-
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    "Dirección guardada. Envío a Ana López, C/ Colón 10, 46004 Valencia.",
-  );
+  expect(await screen.findByText("La ciudad es obligatoria")).toBeVisible();
+  expect(createOrderMock).not.toHaveBeenCalled();
+  expect(router.state.location.pathname).toBe("/checkout");
 });
 
 it("prefills checkout with the usual address and allows editing", async () => {
@@ -108,11 +111,7 @@ it("prefills checkout with the usual address and allows editing", async () => {
   const street = screen.getByLabelText("Calle y número");
   await user.clear(street);
   await user.type(street, "Calle Colón 20");
-  await user.click(screen.getByRole("button", { name: "Continuar" }));
-
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    "Dirección guardada. Envío a Ana López, Calle Colón 20, 46001 Valencia.",
-  );
+  expect(street).toHaveValue("Calle Colón 20");
 });
 
 it("redirects a visitor to login and keeps the products in the cart", async () => {
@@ -202,7 +201,6 @@ it("clears the cart and opens payment after the order is created", async () => {
   const { router, store } = renderOrderConfirmation();
   const user = userEvent.setup();
 
-  await user.click(screen.getByRole("button", { name: "Continuar" }));
   await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
   expect(createOrderMock).toHaveBeenCalledExactlyOnceWith({
@@ -225,7 +223,6 @@ it("shows a stock error and keeps the cart and edited address", async () => {
 
   await user.clear(street);
   await user.type(street, "Calle Colón 20");
-  await user.click(screen.getByRole("button", { name: "Continuar" }));
   await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent(message);
