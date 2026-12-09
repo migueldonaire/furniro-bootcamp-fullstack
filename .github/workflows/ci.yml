@@ -275,8 +275,8 @@ jobs:
 
   # Tests end-to-end (Playwright, folder e2e/): the shop and the backoffice in a real
   # browser, against the API and the database of the seed. Runs if anything that the
-  # webs use has changed. For now it does NOT block: it is not in the "needs" of ci-ok.
-  # When the tests are stable, add "e2e" there to make it required.
+  # webs use has changed. It blocks: it is in the "needs" of ci-ok, so a PR with a
+  # failing e2e test cannot be merged.
   e2e:
     needs: changes
     if: >-
@@ -402,7 +402,7 @@ jobs:
 
   # THE check the ruleset requires. Green if nothing failed (skipped = OK).
   ci-ok:
-    needs: [changes, pr-size, api, shop, backoffice, ui, database, sonar, secrets]
+    needs: [changes, pr-size, api, shop, backoffice, ui, database, e2e, sonar, secrets]
     if: always()
     runs-on: ubuntu-latest
     steps:
