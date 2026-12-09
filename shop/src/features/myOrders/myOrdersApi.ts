@@ -8,6 +8,11 @@ type MyOrder = {
 };
 
 type MyOrderDetail = MyOrder & {
+  customer: {
+    fullName: string;
+    email: string;
+    phone: string;
+  };
   address: {
     fullName: string;
     phone: string;
@@ -24,6 +29,7 @@ type MyOrderDetail = MyOrder & {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    imageUrl: string | null;
   }[];
   subtotal: number;
   vat: number;
