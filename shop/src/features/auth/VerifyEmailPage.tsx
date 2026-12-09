@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useResendVerificationMutation, useVerifyEmailMutation } from "./authApi";
 import mailIcon from "../../assets/icons/mail.svg";
-import styles from "./RegisterPage.module.css";
+import styles from "./VerifyEmailPage.module.css";
 
 const EXPIRED_MESSAGE = "El enlace ha caducado";
 
