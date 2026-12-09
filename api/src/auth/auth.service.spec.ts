@@ -226,7 +226,8 @@ describe("Recover password in the shop", () => {
     process.env.SHOP_URL = "http://localhost:5173";
     fakePool.connect.mockResolvedValue(fakeClient);
     fakePool.query.mockResolvedValue({ rows: [] });
-    fakeClient.query.mockResolvedValue({ rows: [] });
+    // rowCount: 1 = the UPDATE changed one row (the normal case)
+    fakeClient.query.mockResolvedValue({ rows: [], rowCount: 1 });
   });
 
   it("Scenario: Ask for the email", async () => {
@@ -333,5 +334,66 @@ describe("Recover password in the shop", () => {
 
     // Then: «El enlace no es válido»
     await expect(promise).rejects.toThrow("El enlace no es válido");
+  });
+
+  it("the same link used twice at the same time", async () => {
+    // Given: the link looked valid, but another request used it just before
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: false }],
+    });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE user_tokens") ? 0 : 1 }),
+    );
+
+    // When: this request tries to mark the link as used
+    const promise = authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: «Este enlace ya se ha usado», the password does not change and nothing is saved
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+    const sqls = (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
+    expect(sqls.find((sql) => sql.includes("UPDATE user_tokens"))).toContain("used_at IS NULL");
+    expect(sqls.some((sql) => sql.includes("UPDATE users"))).toBe(false);
+    expect(sqls).toContain("ROLLBACK");
+    expect(sqls).not.toContain("COMMIT");
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("old links stop working after the password changes", async () => {
+    // Given: Ana asked for the email several times and opens one of the links
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: false }],
+    });
+
+    // When: she changes her password
+    await authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: all her other RESET_PASSWORD links are marked as used too
+    const calls = fakeClient.query.mock.calls as [string, unknown[]][];
+    const otherLinks = calls.find((call) => call[0].includes("WHERE user_id = $1"));
+    expect(otherLinks?.[0]).toContain("UPDATE user_tokens SET used_at = now()");
+    expect(otherLinks?.[0]).toContain("type = 'RESET_PASSWORD'");
+    expect(otherLinks?.[1]).toEqual(["u1"]);
+  });
+
+  it("does not change the password if an UPDATE fails", async () => {
+    // Given: a valid link, but the database fails when saving the password
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: false }],
+    });
+    fakeClient.query.mockImplementation((sql: string) =>
+      sql.includes("UPDATE users")
+        ? Promise.reject(new Error("database error"))
+        : Promise.resolve({ rows: [], rowCount: 1 }),
+    );
+
+    // When: Ana changes her password
+    const promise = authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: the error goes up, everything is undone (ROLLBACK) and the connection is freed
+    await expect(promise).rejects.toThrow("database error");
+    const sqls = (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
+    expect(sqls).toContain("ROLLBACK");
+    expect(sqls).not.toContain("COMMIT");
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
   });
 });

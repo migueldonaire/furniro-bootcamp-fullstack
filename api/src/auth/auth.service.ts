@@ -149,15 +149,33 @@ export class AuthService {
 
     const passwordHash = await hash(password);
 
-    // Both changes or none: new password and link marked as used
+    // All the changes or none: link marked as used, new password and old links cancelled
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+
+      // Only works if nobody has used the link yet. If two requests arrive at the
+      // same time, the second one finds used_at already set and changes 0 rows.
+      const marked = await client.query(
+        "UPDATE user_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL",
+        [userToken.id],
+      );
+      if (marked.rowCount === 0) {
+        throw new BadRequestException("Este enlace ya se ha usado");
+      }
+
       await client.query("UPDATE users SET password_hash = $1 WHERE id = $2", [
         passwordHash,
         userToken.userId,
       ]);
-      await client.query("UPDATE user_tokens SET used_at = now() WHERE id = $1", [userToken.id]);
+
+      // The other links Ana asked for stop working too
+      await client.query(
+        `UPDATE user_tokens SET used_at = now()
+         WHERE user_id = $1 AND type = 'RESET_PASSWORD' AND used_at IS NULL`,
+        [userToken.userId],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
