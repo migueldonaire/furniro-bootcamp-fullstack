@@ -1,15 +1,20 @@
-# Dependabot opens PRs to update dependencies once a week
+# Dependabot opens PRs to update dependencies once a week, on Friday,
+# grouped: one PR per folder with all the minor and patch updates
 version: 2
 updates:
   - package-ecosystem: npm
     directories: ["/api", "/shop", "/backoffice", "/packages/ui"]
     schedule:
       interval: weekly
+      day: friday
+      time: "08:00"
+      timezone: Europe/Madrid
     open-pull-requests-limit: 3
     groups:
-      # All the @nestjs packages must have the same version: one PR for all of them
-      nestjs:
-        patterns: ["@nestjs/*"]
+      # All the minor and patch updates of a folder in one PR
+      # (the @nestjs packages go together, so they keep the same version)
+      minor-and-patch:
+        update-types: ["minor", "patch"]
     ignore:
       # Major versions break things (NestJS 12, TypeScript 7 with ts-jest...).
       # The teacher updates them by hand when the whole project is ready.
@@ -25,12 +30,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: friday
+      time: "08:00"
+      timezone: Europe/Madrid
     groups:
-      # upload-artifact and download-artifact go together
-      artifacts:
-        patterns: ["actions/*-artifact"]
+      # All the actions in one PR
+      actions:
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /api
     schedule:
       interval: weekly
+      day: friday
+      time: "08:00"
+      timezone: Europe/Madrid
