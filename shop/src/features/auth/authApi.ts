@@ -20,6 +20,9 @@ export type RegisterRequest = {
 export type LoginRequest = { email: string; password: string; captchaToken: string };
 export type LoginResponse = { accessToken: string };
 export type RegisterResponse = { message: string };
+export type ForgotPasswordRequest = { email: string };
+export type ResetPasswordRequest = { token: string; password: string };
+export type MessageResponse = { message: string };
 
 const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -34,7 +37,19 @@ const authApi = api.injectEndpoints({
     register: builder.mutation<RegisterResponse, RegisterRequest>({
       query: (body) => ({ url: "/auth/register", method: "POST", body }),
     }),
+    forgotPassword: builder.mutation<MessageResponse, ForgotPasswordRequest>({
+      query: (body) => ({ url: "/auth/forgot-password", method: "POST", body }),
+    }),
+    resetPassword: builder.mutation<MessageResponse, ResetPasswordRequest>({
+      query: (body) => ({ url: "/auth/reset-password", method: "POST", body }),
+    }),
   }),
 });
 
-export const { useGetMeQuery, useLoginMutation, useRegisterMutation } = authApi;
+export const {
+  useGetMeQuery,
+  useLoginMutation,
+  useRegisterMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+} = authApi;
