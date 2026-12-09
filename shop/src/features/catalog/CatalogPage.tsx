@@ -5,6 +5,7 @@ import pageStyles from "./CatalogPage.module.css";
 import { useGetCategoriesQuery, useGetProductsQuery } from "./catalogApi";
 import { formatEuro, priceWithTax } from "../../lib/money";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { type ProductSort } from "./product";
 import { CategoryFilterModal } from "./CategoryFilterModal";
 import filtersIcon from "../../assets/icons/filters.svg";
@@ -16,16 +17,28 @@ export function CatalogPage() {
   const [sort, setSort] = useState<ProductSort | "">("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("search") ?? "";
+  const [pageSearch, setPageSearch] = useState(search);
+  if (pageSearch !== search) {
+    setPageSearch(search);
+    setPage(1);
+  }
   const { data: categories = [] } = useGetCategoriesQuery();
   const { data, isLoading, error } = useGetProductsQuery({
     page: page,
     sort: sort || undefined,
     categoryIds: selectedIds,
+    search: search || undefined,
   });
 
   function changeFilter(ids: string[]) {
     setSelectedIds(ids);
     setPage(1);
+  }
+
+  function clearSearch() {
+    setSearchParams({});
   }
 
   if (isLoading) return <p>Cargando productos...</p>;
@@ -72,8 +85,16 @@ export function CatalogPage() {
         </div>
       </div>
 
-      {selectedCategories.length > 0 && (
+      {(search || selectedCategories.length > 0) && (
         <div className={pageStyles.chips}>
+          {search && (
+            <span className={`${pageStyles.chip} ${pageStyles.searchChip}`}>
+              <span className={pageStyles.chipText}>Búsqueda: {search}</span>
+              <button type="button" aria-label="Quitar búsqueda" onClick={clearSearch}>
+                ×
+              </button>
+            </span>
+          )}
           {selectedCategories.map((category) => (
             <span key={category.id} className={pageStyles.chip}>
               {category.name}
@@ -86,7 +107,14 @@ export function CatalogPage() {
               </button>
             </span>
           ))}
-          <button type="button" className={pageStyles.clearAll} onClick={() => changeFilter([])}>
+          <button
+            type="button"
+            className={pageStyles.clearAll}
+            onClick={() => {
+              changeFilter([]);
+              clearSearch();
+            }}
+          >
             Limpiar todo
           </button>
         </div>
@@ -94,9 +122,11 @@ export function CatalogPage() {
 
       {total === 0 ? (
         <p>
-          {selectedIds.length > 0
-            ? "No hay productos en estas categorías"
-            : "Todavía no hay productos"}
+          {search
+            ? `No hay productos que coincidan con "${search}"`
+            : selectedIds.length > 0
+              ? "No hay productos en estas categorías"
+              : "Todavía no hay productos"}
         </p>
       ) : (
         <>

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useAppSelector } from "../../app/hooks";
 import { selectCartCount } from "../../features/cart/cartSlice";
 import { useAccountSession } from "../../features/auth/useAccountSession";
+import { SearchBar } from "../../features/catalog/SearchBar";
 import logo from "../../assets/images/logo.png";
 import userIcon from "../../assets/icons/user.svg";
 import searchIcon from "../../assets/icons/search.svg";
@@ -19,6 +21,7 @@ const menu = [
 export function Header() {
   const cartCount = useAppSelector(selectCartCount);
   const { isSignedIn, user, signOut } = useAccountSession();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const accountLink = isSignedIn ? (
     <NavLink to="/my-orders" aria-label="Mis pedidos">
@@ -31,44 +34,53 @@ export function Header() {
   );
 
   return (
-    <header className={styles.header}>
-      <Link to="/" className={styles.logo}>
-        <img src={logo} alt="" />
-        Furniro
-      </Link>
-
-      <nav className={styles.menu}>
-        {menu.map((item) => (
-          <NavLink key={item.label} to={item.to}>
-            {item.label}
-          </NavLink>
-        ))}
-        <NavLink to="/my-orders">Mis pedidos</NavLink>
-        {isSignedIn ? (
-          <>
-            {user && <span>Hola, {user.name}</span>}
-            <button type="button" onClick={signOut}>
-              Cerrar sesión
-            </button>
-          </>
-        ) : (
-          <NavLink to="/login">Iniciar sesión</NavLink>
-        )}
-      </nav>
-
-      <div className={styles.icons}>
-        {accountLink}
-        <button type="button" aria-label="Buscar">
-          <img src={searchIcon} alt="" />
-        </button>
-        <button type="button" aria-label="Favoritos">
-          <img src={heartIcon} alt="" />
-        </button>
-        <Link to="/cart" aria-label="Carrito" className={styles.cart}>
-          <img src={cartIcon} alt="" />
-          {cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
+    <>
+      <header className={styles.header}>
+        <Link to="/" className={styles.logo}>
+          <img src={logo} alt="" />
+          Furniro
         </Link>
-      </div>
-    </header>
+
+        <nav className={styles.menu}>
+          {menu.map((item) => (
+            <NavLink key={item.label} to={item.to}>
+              {item.label}
+            </NavLink>
+          ))}
+          <NavLink to="/my-orders">Mis pedidos</NavLink>
+          {isSignedIn ? (
+            <>
+              {user && <span>Hola, {user.name}</span>}
+              <button type="button" onClick={signOut}>
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <NavLink to="/login">Iniciar sesión</NavLink>
+          )}
+        </nav>
+
+        <div className={styles.icons}>
+          {accountLink}
+          <button
+            type="button"
+            aria-label="Buscar"
+            aria-expanded={isSearchOpen}
+            className={isSearchOpen ? styles.searchActive : undefined}
+            onClick={() => setIsSearchOpen(!isSearchOpen)}
+          >
+            <img src={searchIcon} alt="" />
+          </button>
+          <button type="button" aria-label="Favoritos">
+            <img src={heartIcon} alt="" />
+          </button>
+          <Link to="/cart" aria-label="Carrito" className={styles.cart}>
+            <img src={cartIcon} alt="" />
+            {cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
+          </Link>
+        </div>
+      </header>
+      {isSearchOpen && <SearchBar onClose={() => setIsSearchOpen(false)} />}
+    </>
   );
 }

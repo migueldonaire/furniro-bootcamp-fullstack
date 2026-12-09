@@ -112,3 +112,13 @@
     width: 24px;
   }
 }
+
+.icons .searchActive {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #f3f4f6;
+}
