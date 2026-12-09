@@ -1,5 +1,9 @@
 import { ANA, LUIS, expect, logInToBackoffice, test } from "../fixtures";
 
+// The register test of the shop (FUR-25) creates a new PENDING account
+// (prueba.<number>@mail.com) that stays in the database. We do not count it.
+const REGISTER_TEST_EMAIL = /prueba\.\d+@mail\.com/;
+
 // FUR-53 Ver el listado de clientes en el backoffice
 test.describe("FUR-53 Customers list in the backoffice", () => {
   // Luis (administrador) ha iniciado sesión
@@ -14,7 +18,7 @@ test.describe("FUR-53 Customers list in the backoffice", () => {
 
     // Entonces ve las 13 (más la fila de la cabecera)
     await expect(page.getByRole("heading", { name: "Clientes" })).toBeVisible();
-    await expect(page.getByRole("row")).toHaveCount(14);
+    await expect(page.getByRole("row").filter({ hasNotText: REGISTER_TEST_EMAIL })).toHaveCount(14);
 
     // Con nombre, email, teléfono, rol, estado y fecha de alta
     const anaRow = page.getByRole("row").filter({ hasText: ANA.email });
@@ -33,8 +37,9 @@ test.describe("FUR-53 Customers list in the backoffice", () => {
     await page.getByLabel("Estado").selectOption({ label: "Pendientes" });
 
     // Entonces solo ve las cuentas pendientes
-    await expect(page.getByRole("row")).toHaveCount(2);
-    await expect(page.getByRole("row").nth(1)).toContainText("diego@mail.com");
+    const rows = page.getByRole("row").filter({ hasNotText: REGISTER_TEST_EMAIL });
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(1)).toContainText("diego@mail.com");
   });
 
   test("Search by name or email", async ({ page }) => {
