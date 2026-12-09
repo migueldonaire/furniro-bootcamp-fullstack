@@ -72,24 +72,32 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
   });
 });
 
-// Fixme: the button «Realizar pedido» does nothing yet (FUR-41)
-test.describe("FUR-41 Confirmar el pedido", () => {
-  test.fixme("Compra correcta", async ({ page }) => {
-    // Dado que Ana ha iniciado sesión y tiene 2 "Silla Nora" en el carrito
-    await logInToShop(page, ANA.email);
-    await page.goto("/products/d0000000-0000-4000-8000-000000000001");
-    await page.getByLabel("Cantidad").fill("2");
+test.describe("FUR-41 Confirm the order", () => {
+  test("creates the order and opens payment", async ({ page }) => {
+    // Dado: Lucía añade una Silla Leviosa y abre el checkout desde el carrito.
+    await logInToShop(page, "lucia@mail.com");
+    await expect(page).not.toHaveURL(/\/login(?:[?#].*)?$/);
+    await page.goto("/products/d0000000-0000-4000-8000-000000000002");
+    await page.getByLabel("Cantidad").fill("1");
     await page.getByRole("button", { name: "Añadir al carrito" }).click();
+    await page.getByRole("link", { name: "Carrito", exact: true }).click();
+    await page.getByRole("button", { name: "Finalizar compra" }).click();
 
-    // Cuando confirma el pedido
-    await page.goto("/checkout");
-    await page.getByLabel("Nombre completo").fill("Ana López");
-    await page.getByLabel("Teléfono").fill("611223344");
+    // Cuando: guarda la dirección y confirma el pedido.
+    await page.getByLabel("Nombre completo").fill("Lucía Fernández");
+    await page.getByLabel("Teléfono").fill("622334455");
+    await page.getByLabel("Calle y número").fill("Calle Colón 10");
+    await page.getByLabel("Ciudad").fill("Valencia");
+    await page.getByLabel("Código postal").fill("46004");
     await page.getByRole("button", { name: "Continuar" }).click();
-    await page.getByRole("button", { name: "Realizar pedido" }).click();
+    const orderResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/v1/orders") && response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
-    // Entonces se crea un pedido con total 250 € y el carrito se vacía
-    await expect(page.getByText(/250,00\s€/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Carrito", exact: true })).toBeVisible();
+    // Entonces: la API crea el pedido y se abre su pantalla de pago.
+    expect((await orderResponse).status()).toBe(201);
+    await expect(page).toHaveURL(/\/payment\/[a-f0-9-]+$/);
   });
 });
