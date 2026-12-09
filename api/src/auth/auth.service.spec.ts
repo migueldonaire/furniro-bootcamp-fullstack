@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verify } from "argon2";
 import { createHash } from "node:crypto";
@@ -299,6 +299,45 @@ describe("Activar la cuenta", () => {
     expect(result).toEqual({
       message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
     });
+    expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("Does not activate an account that is not pending", async () => {
+    // Dado: el enlace de Ana es válido, pero un admin ha desactivado su cuenta
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE users") ? 0 : 1 }),
+    );
+
+    // Cuando: Ana abre el enlace
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: la cuenta no pasa a ACTIVA y se hace ROLLBACK
+    await expect(promise).rejects.toThrow(ForbiddenException);
+    await expect(promise).rejects.toThrow(
+      "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
+    );
+    expect(sqlCalls()).toContain("ROLLBACK");
+    expect(sqlCalls()).not.toContain("COMMIT");
+  });
+
+  it("No envía otro enlace a una cuenta desactivada", async () => {
+    // Dado: un admin ha desactivado la cuenta de Ana
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+      status: "INACTIVE",
+    });
+
+    // Cuando: Ana pide otro enlace
+    const result = await authService.resendVerification("ana@mail.com");
+
+    // Entonces: la respuesta es la de siempre, pero no se guarda ningún token ni se envía email
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    expect(fakePool.query).not.toHaveBeenCalled();
     expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
   });
 

@@ -129,7 +129,15 @@ export class AuthService {
       if (rowCount === 0) {
         throw new BadRequestException("Este enlace ya se ha usado");
       }
-      await client.query("UPDATE users SET status = 'ACTIVE' WHERE id = $1", [userToken.userId]);
+      const activated = await client.query(
+        "UPDATE users SET status = 'ACTIVE' WHERE id = $1 AND status <> 'INACTIVE'",
+        [userToken.userId],
+      );
+      if (activated.rowCount === 0) {
+        throw new ForbiddenException(
+          "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
+        );
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
