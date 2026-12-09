@@ -215,7 +215,7 @@ describe("Registrarse en la tienda", () => {
 describe("Activar la cuenta", () => {
   const sqlCalls = () => (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
 
-  function tokenRow(overrides = {}) {
+  function userTokenRow(overrides = {}) {
     return { userId: "u1", usedAt: null, expired: false, ...overrides };
   }
 
@@ -229,7 +229,7 @@ describe("Activar la cuenta", () => {
 
   it("Escenario: Enlace correcto", async () => {
     // Dado: Ana se ha registrado y su cuenta está PENDIENTE
-    fakePool.query.mockResolvedValue({ rows: [tokenRow()] });
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
 
     // Cuando: abre el enlace del email
     const result = await authService.verifyEmail("ana-token");
@@ -247,7 +247,7 @@ describe("Activar la cuenta", () => {
 
   it("Escenario: Enlace caducado", async () => {
     // Dado: el enlace de Ana se envió hace 25 horas
-    fakePool.query.mockResolvedValue({ rows: [tokenRow({ expired: true })] });
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow({ expired: true })] });
 
     // Cuando: lo abre
     const promise = authService.verifyEmail("ana-token");
@@ -298,7 +298,7 @@ describe("Activar la cuenta", () => {
 
   it("Escenario: Enlace ya usado", async () => {
     // Dado: Ana ya activó su cuenta con ese enlace
-    fakePool.query.mockResolvedValue({ rows: [tokenRow({ usedAt: new Date() })] });
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow({ usedAt: new Date() })] });
 
     // Cuando: lo vuelve a abrir
     const promise = authService.verifyEmail("ana-token");
