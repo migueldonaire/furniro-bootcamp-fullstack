@@ -1,6 +1,8 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import styles from "./SearchBar.module.css";
+
+const SEARCH_DELAY = 1000;
 
 type SearchBarProps = {
   onClose: () => void;
@@ -8,13 +10,29 @@ type SearchBarProps = {
 
 export function SearchBar({ onClose }: Readonly<SearchBarProps>) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [text, setText] = useState(searchParams.get("search") ?? "");
+  const timer = useRef<number | undefined>(undefined);
+
+  function goToSearch(value: string, replace: boolean) {
+    const search = value.trim();
+    navigate(search ? `/?search=${encodeURIComponent(search)}` : "/", { replace });
+  }
+
+  function changeText(value: string) {
+    setText(value);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(
+      () => goToSearch(value, location.pathname === "/"),
+      SEARCH_DELAY,
+    );
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const search = text.trim();
-    navigate(search ? `/?search=${encodeURIComponent(search)}` : "/");
+    window.clearTimeout(timer.current);
+    goToSearch(text, false);
     onClose();
   }
 
@@ -38,7 +56,7 @@ export function SearchBar({ onClose }: Readonly<SearchBarProps>) {
             placeholder="Buscar productos…"
             maxLength={100}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => changeText(event.target.value)}
             autoFocus
           />
           {text && (
@@ -46,7 +64,7 @@ export function SearchBar({ onClose }: Readonly<SearchBarProps>) {
               type="button"
               className={styles.clear}
               aria-label="Borrar búsqueda"
-              onClick={() => setText("")}
+              onClick={() => changeText("")}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />

@@ -102,6 +102,10 @@
   text-decoration: underline;
 }
 
+.close:hover {
+  color: var(--color-primary);
+}
+
 .closeText {
   display: none;
 }
