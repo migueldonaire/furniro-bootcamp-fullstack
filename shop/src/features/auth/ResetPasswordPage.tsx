@@ -70,7 +70,7 @@ export function ResetPasswordPage() {
       <section className={styles.page}>
         <div className={styles.panel}>
           <h1>Contraseña cambiada</h1>
-          <p role="status">{message}</p>
+          <output>{message}</output>
           <p className={styles.register}>
             <Link to="/login">Ir a iniciar sesión</Link>
           </p>

@@ -42,7 +42,7 @@ export function ForgotPasswordPage() {
         <h1>¿Has olvidado tu contraseña?</h1>
 
         {message ? (
-          <p role="status">{message}</p>
+          <output>{message}</output>
         ) : (
           <>
             <p className={styles.subtitle}>
