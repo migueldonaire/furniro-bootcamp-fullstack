@@ -36,6 +36,16 @@ function fakeGoogleWithError(): Grecaptcha {
   };
 }
 
+// Fake Google that never answers (like in LoginPage.test)
+function fakeGoogleThatNeverAnswers(): Grecaptcha {
+  return {
+    ready: (callback) => callback(),
+    render: () => 0,
+    execute: () => {},
+    reset: () => {},
+  };
+}
+
 type FormValues = {
   name: string;
   lastName: string;
@@ -181,6 +191,7 @@ describe("FUR-189 CAPTCHA and newsletter in the register", () => {
 
   afterEach(() => {
     delete window.grecaptcha;
+    vi.useRealTimers();
   });
 
   it("Scenario: Google cannot validate the CAPTCHA", async () => {
@@ -192,6 +203,22 @@ describe("FUR-189 CAPTCHA and newsletter in the register", () => {
     fillForm();
 
     // Then: she sees an error message, can try again and the API is not called
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crear cuenta" })).toBeEnabled();
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Google takes too long to answer", async () => {
+    // Given: Google never answers
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    window.grecaptcha = fakeGoogleThatNeverAnswers();
+    renderWithProviders(<RegisterPage />, "/register");
+
+    // When: Ana presses «Crear cuenta» and 10 seconds go by
+    fillForm();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    // Then: she sees the message, the button is active again and the API is not called
     expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Crear cuenta" })).toBeEnabled();
     expect(mockRegister).not.toHaveBeenCalled();
