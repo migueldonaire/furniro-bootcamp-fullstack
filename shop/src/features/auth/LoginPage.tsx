@@ -21,6 +21,9 @@ type LoginFormData = z.infer<typeof loginSchema>;
 
 const CAPTCHA_MESSAGE = "Confirma que no eres un robot";
 
+// How long we wait for Google before giving up (10 seconds)
+const CAPTCHA_TIMEOUT_MS = 10000;
+
 // Turns the API error into the message the user sees
 function getLoginErrorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "status" in err) {
@@ -66,6 +69,9 @@ export function LoginPage() {
           sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
           size: "invisible",
           callback: (token) => resolveTokenRef.current(token),
+          // If Google fails, the token is empty and the page shows CAPTCHA_MESSAGE
+          "error-callback": () => resolveTokenRef.current(""),
+          "expired-callback": () => resolveTokenRef.current(""),
         });
       }
     });
@@ -75,6 +81,8 @@ export function LoginPage() {
     if (!window.grecaptcha) return Promise.resolve("");
     return new Promise((resolve) => {
       resolveTokenRef.current = resolve;
+      // If Google does not answer in time, we go on with an empty token
+      setTimeout(() => resolve(""), CAPTCHA_TIMEOUT_MS);
       window.grecaptcha?.execute();
     });
   }
@@ -170,6 +178,9 @@ export function LoginPage() {
               {...register("password")}
             />
             {errors.password && <p className={styles.error}>{errors.password.message}</p>}
+            <Link to="/forgot-password" className={styles.forgot}>
+              ¿Has olvidado tu contraseña?
+            </Link>
           </div>
 
           <div id="recaptcha" />

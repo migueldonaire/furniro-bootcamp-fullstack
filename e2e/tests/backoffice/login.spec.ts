@@ -39,6 +39,24 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
     await expect(page.getByRole("alert")).toHaveText("Credenciales no válidas");
   });
 
+  test("Too many attempts", async ({ page }) => {
+    // Given someone has failed 5 times in the last minute
+    await page.goto("/login");
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await page.getByLabel("Email").fill(LUIS.email);
+      await page.getByLabel("Contraseña", { exact: true }).fill("otra");
+      const response = page.waitForResponse((res) => res.url().endsWith("/auth/login"));
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await response;
+    }
+
+    // When they try a sixth time
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    // Then they see «Demasiados intentos. Espera un minuto»
+    await expect(page.getByRole("alert")).toHaveText("Demasiados intentos. Espera un minuto");
+  });
+
   test("Sin sesión", async ({ page }) => {
     // Cuando alguien sin sesión abre cualquier página del backoffice
     await page.goto("/orders");
