@@ -17,8 +17,8 @@ jest.mock("argon2", () => ({
 const fakeUsersService = { findByEmail: jest.fn(), createPendingCustomer: jest.fn() };
 const fakeJwtService = { sign: jest.fn() };
 const fakeClient = { query: jest.fn(), release: jest.fn() };
-const fakePool = { connect: jest.fn() };
-const fakeMailService = { sendVerifyEmail: jest.fn() };
+const fakePool = { connect: jest.fn(), query: jest.fn() };
+const fakeMailService = { sendVerifyEmail: jest.fn(), sendResetPassword: jest.fn() };
 const fakeRecaptchaService = { verify: jest.fn() };
 
 const authService = new AuthService(
@@ -215,5 +215,123 @@ describe("Registrarse en la tienda", () => {
     );
     expect(sqlCalls()).toContain("ROLLBACK");
     expect(sqlCalls()).not.toContain("COMMIT");
+  });
+});
+
+describe("Recover password in the shop", () => {
+  const SAME_MESSAGE = "Si existe una cuenta con ese email, te hemos enviado un enlace";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.SHOP_URL = "http://localhost:5173";
+    fakePool.connect.mockResolvedValue(fakeClient);
+    fakePool.query.mockResolvedValue({ rows: [] });
+    fakeClient.query.mockResolvedValue({ rows: [] });
+  });
+
+  it("Scenario: Ask for the email", async () => {
+    // Given: Ana has an account
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+    });
+
+    // When: she asks for the email
+    const result = await authService.forgotPassword("ana@mail.com");
+
+    // Then: she sees the message and gets an email with the link
+    expect(result).toEqual({ message: SAME_MESSAGE });
+    const [to, name, link] = fakeMailService.sendResetPassword.mock.calls[0] as string[];
+    expect(to).toBe("ana@mail.com");
+    expect(name).toBe("Ana");
+    expect(link.startsWith("http://localhost:5173/reset-password?token=")).toBe(true);
+
+    // And: a RESET_PASSWORD token is saved (only its hash) for 30 minutes
+    const token = new URL(link).searchParams.get("token") ?? "";
+    const [sql, params] = fakePool.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain("'RESET_PASSWORD'");
+    expect(sql).toContain("30 minutes");
+    expect(params).toEqual(["u1", createHash("sha256").update(token).digest("hex")]);
+  });
+
+  it("Scenario: Email that does not exist", async () => {
+    // Given: nobody has the email "nadie@mail.com"
+    fakeUsersService.findByEmail.mockResolvedValue(undefined);
+
+    // When: someone asks for the email
+    const result = await authService.forgotPassword("nadie@mail.com");
+
+    // Then: they see the same message and no email is sent
+    expect(result).toEqual({ message: SAME_MESSAGE });
+    expect(fakeMailService.sendResetPassword).not.toHaveBeenCalled();
+    expect(fakePool.query).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Choose the new password", async () => {
+    // Given: Ana has opened a valid link
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: false }],
+    });
+
+    // When: she writes "NuevaClave1"
+    const result = await authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: she sees the message
+    expect(result).toEqual({ message: "Contraseña cambiada. Ya puedes iniciar sesión" });
+
+    // And: the token was looked up by its hash
+    const [, selectParams] = fakePool.query.mock.calls[0] as [string, unknown[]];
+    expect(selectParams).toEqual([createHash("sha256").update("abc").digest("hex")]);
+
+    // And: the new password is saved (hashed) and the link is marked as used
+    const calls = fakeClient.query.mock.calls as [string, unknown[]][];
+    const passwordUpdate = calls.find((call) => call[0].includes("UPDATE users"));
+    expect(passwordUpdate?.[1]).toEqual(["hashed", "u1"]);
+    const tokenUpdate = calls.find((call) => call[0].includes("UPDATE user_tokens"));
+    expect(tokenUpdate?.[0]).toContain("used_at = now()");
+    expect(calls.map((call) => call[0])).toContain("COMMIT");
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("Scenario: Expired link", async () => {
+    // Given: the link was sent 31 minutes ago
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: true }],
+    });
+
+    // When: Ana uses it
+    const promise = authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: she sees «El enlace ha caducado» and the password does not change
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace ha caducado");
+    expect(fakePool.connect).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Link already used", async () => {
+    // Given: Ana already changed her password with that link
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: new Date(), expired: false }],
+    });
+
+    // When: she uses it again
+    const promise = authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: she sees «Este enlace ya se ha usado» and the password does not change
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+    expect(fakePool.connect).not.toHaveBeenCalled();
+  });
+
+  it("rejects a link that does not exist", async () => {
+    // Given: a token that is not in the database
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    // When: someone uses it
+    const promise = authService.resetPassword("made-up", "NuevaClave1");
+
+    // Then: «El enlace no es válido»
+    await expect(promise).rejects.toThrow("El enlace no es válido");
   });
 });
