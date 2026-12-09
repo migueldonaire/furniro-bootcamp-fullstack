@@ -132,7 +132,7 @@ describe("Catalog (API)", () => {
     // Then: 16 products and a total of 29 (LIMIT 16 OFFSET 0)
     expect(result.products).toHaveLength(16);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0, null]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0, null, null]);
   });
 
   it("Scenario: Go to the second page", async () => {
@@ -147,7 +147,7 @@ describe("Catalog (API)", () => {
     // Then: 13 products and a total of 29 (LIMIT 16 OFFSET 16)
     expect(result.products).toHaveLength(13);
     expect(result.total).toBe(29);
-    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16, null]);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 16, null, null]);
   });
 
   it("Scenario: Sort by price from low to high", async () => {
@@ -188,7 +188,7 @@ describe("Catalog (API)", () => {
     // Then: page 2 keeps the same order and skips the first 16
     const [sql, params] = fakePool.query.mock.calls[0];
     expect(sql).toContain(`ORDER BY ${priceWithVat} ASC`);
-    expect(params).toEqual([16, 16, null]);
+    expect(params).toEqual([16, 16, null, null]);
   });
 
   const chairsId = "c0000000-0000-4000-8000-000000000001";
@@ -210,8 +210,8 @@ describe("Catalog (API)", () => {
     expect(result.total).toBe(5);
     const [sql, params] = fakePool.query.mock.calls[1];
     expect(sql).toContain("p.category_id = ANY($3::uuid[])");
-    expect(params).toEqual([16, 0, [chairsId]]);
-    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId]]);
+    expect(params).toEqual([16, 0, [chairsId], null]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId], null]);
   });
 
   it("Scenario: Choose several categories", async () => {
@@ -226,8 +226,8 @@ describe("Catalog (API)", () => {
 
     // Entonces
     expect(result.total).toBe(8);
-    expect(fakePool.query.mock.calls[1][1]).toEqual([16, 0, [chairsId, sofasId]]);
-    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId, sofasId]]);
+    expect(fakePool.query.mock.calls[1][1]).toEqual([16, 0, [chairsId, sofasId], null]);
+    expect(fakePool.query.mock.calls[2][1]).toEqual([[chairsId, sofasId], null]);
   });
 
   it("Scenario: Categories without active products", async () => {
@@ -257,6 +257,98 @@ describe("Catalog (API)", () => {
     await expect(request).rejects.toThrow(BadRequestException);
     expect(fakePool.query.mock.calls[0][0]).toContain("FROM categories");
     expect(fakePool.query).toHaveBeenCalledTimes(1);
+  });
+
+  it("Scenario: Search for part of the name", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ ...makeRows(1)[0], name: "Silla Nora" }] })
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, undefined, "nor");
+
+    // Entonces
+    expect(result.products[0].title).toBe("Silla Nora");
+    const [sql, params] = fakePool.query.mock.calls[0];
+    expect(sql).toContain("unaccent(p.name) ILIKE unaccent($4)");
+    expect(params).toEqual([16, 0, null, "%nor%"]);
+    expect(fakePool.query.mock.calls[1][1]).toEqual([null, "%nor%"]);
+  });
+
+  it("Scenario: Search without capitals or accents", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [{ ...makeRows(1)[0], name: "Sofá Asgaard" }] })
+      .mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, undefined, "SOFA");
+
+    // Entonces
+    expect(result.products[0].title).toBe("Sofá Asgaard");
+    const [sql, params] = fakePool.query.mock.calls[0];
+    expect(sql).toContain("ILIKE");
+    expect(sql).toContain("unaccent");
+    expect(params?.[3]).toBe("%SOFA%");
+  });
+
+  it("Scenario: Search with no results", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: "0" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, undefined, "frigorífico");
+
+    // Entonces
+    expect(result).toEqual({ products: [], total: 0 });
+    expect(fakePool.query.mock.calls[0][1]?.[3]).toBe("%frigorífico%");
+  });
+
+  it("Scenario: Inactive products are not found", async () => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: "0" }] });
+
+    // Cuando
+    await productsService.findAll(1, undefined, undefined, "syltherine");
+
+    // Entonces
+    expect(fakePool.query.mock.calls[0][0]).toContain("p.status = 'ACTIVE'");
+    expect(fakePool.query.mock.calls[1][0]).toContain("status = 'ACTIVE'");
+  });
+
+  it.each(["", "   "])("Scenario: Empty search (%j)", async (search) => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: makeRows(16) })
+      .mockResolvedValueOnce({ rows: [{ total: "74" }] });
+
+    // Cuando
+    const result = await productsService.findAll(1, undefined, undefined, search);
+
+    // Entonces
+    expect(result.total).toBe(74);
+    expect(fakePool.query.mock.calls[0][1]).toEqual([16, 0, null, null]);
+  });
+
+  it.each([
+    ["50%", String.raw`%50\%%`],
+    ["a_b", String.raw`%a\_b%`],
+  ])("Scenario: Search with special characters (%s)", async (search, pattern) => {
+    // Dado
+    fakePool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: "0" }] });
+
+    // Cuando
+    await productsService.findAll(1, undefined, undefined, search);
+
+    // Entonces
+    expect(fakePool.query.mock.calls[0][1]?.[3]).toBe(pattern);
   });
 
   const chairNoraRow: ProductDetailRow = {
