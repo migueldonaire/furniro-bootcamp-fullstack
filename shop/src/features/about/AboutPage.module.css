@@ -1,0 +1,42 @@
+@import "../../styles/breakpoints.css";
+
+.page {
+  display: grid;
+  gap: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+.lead {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* Mobile: one fact below the other */
+.facts {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  list-style: none;
+  text-align: center;
+  background: var(--color-soft);
+  border-radius: var(--radius);
+}
+
+.facts strong {
+  display: block;
+  font-size: 40px;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+@media (--tablet) {
+  .facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
