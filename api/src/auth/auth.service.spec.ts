@@ -228,10 +228,13 @@ describe("Activar la cuenta", () => {
   });
 
   it("Escenario: Enlace correcto", async () => {
+    // Dado: Ana se ha registrado y su cuenta está PENDIENTE
     fakePool.query.mockResolvedValue({ rows: [tokenRow()] });
 
+    // Cuando: abre el enlace del email
     const result = await authService.verifyEmail("ana-token");
 
+    // Entonces: su cuenta pasa a ACTIVA y ve el mensaje
     expect(result).toEqual({ message: "Cuenta activada. Ya puedes iniciar sesión" });
     const [, params] = fakePool.query.mock.calls[0] as [string, unknown[]];
     expect(params).toEqual([createHash("sha256").update("ana-token").digest("hex")]);
@@ -243,16 +246,20 @@ describe("Activar la cuenta", () => {
   });
 
   it("Escenario: Enlace caducado", async () => {
+    // Dado: el enlace de Ana se envió hace 25 horas
     fakePool.query.mockResolvedValue({ rows: [tokenRow({ expired: true })] });
 
+    // Cuando: lo abre
     const promise = authService.verifyEmail("ana-token");
 
+    // Entonces: ve el mensaje «El enlace ha caducado» y la cuenta no cambia
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("El enlace ha caducado");
     expect(fakePool.connect).not.toHaveBeenCalled();
   });
 
   it("Escenario: Enlace caducado - puede pedir que le enviemos otro", async () => {
+    // Dado: Ana tiene la cuenta PENDIENTE
     fakeUsersService.findByEmail.mockResolvedValue({
       id: "u1",
       name: "Ana",
@@ -261,8 +268,10 @@ describe("Activar la cuenta", () => {
     });
     fakePool.query.mockResolvedValue({ rows: [] });
 
+    // Cuando: pide que le enviemos otro enlace con su email
     const result = await authService.resendVerification("ana@mail.com");
 
+    // Entonces: se guarda un token nuevo y le llega otro email con el enlace
     expect(result).toEqual({
       message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
     });
@@ -274,10 +283,13 @@ describe("Activar la cuenta", () => {
   });
 
   it("pedir otro enlace responde igual si la cuenta no existe", async () => {
+    // Dado: no hay ninguna cuenta con ese email
     fakeUsersService.findByEmail.mockResolvedValue(undefined);
 
+    // Cuando: alguien pide otro enlace
     const result = await authService.resendVerification("nadie@mail.com");
 
+    // Entonces: la respuesta es la misma y no se envía ningún email
     expect(result).toEqual({
       message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
     });
@@ -285,19 +297,25 @@ describe("Activar la cuenta", () => {
   });
 
   it("Escenario: Enlace ya usado", async () => {
+    // Dado: Ana ya activó su cuenta con ese enlace
     fakePool.query.mockResolvedValue({ rows: [tokenRow({ usedAt: new Date() })] });
 
+    // Cuando: lo vuelve a abrir
     const promise = authService.verifyEmail("ana-token");
 
+    // Entonces: ve el mensaje «Este enlace ya se ha usado»
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
   });
 
   it("Escenario: Enlace inventado", async () => {
+    // Dado: el token no existe en user_tokens
     fakePool.query.mockResolvedValue({ rows: [] });
 
+    // Cuando: alguien abre /verify-email?token=1234
     const promise = authService.verifyEmail("1234");
 
+    // Entonces: ve el mensaje «El enlace no es válido»
     await expect(promise).rejects.toThrow(BadRequestException);
     await expect(promise).rejects.toThrow("El enlace no es válido");
   });

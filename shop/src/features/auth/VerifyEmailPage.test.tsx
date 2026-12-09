@@ -37,10 +37,13 @@ describe("VerifyEmailPage", () => {
   });
 
   it("Escenario: Enlace correcto", async () => {
+    // Dado: Ana se ha registrado y su cuenta está PENDIENTE
     apiAnswers("Cuenta activada. Ya puedes iniciar sesión");
 
+    // Cuando: abre el enlace del email
     renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
 
+    // Entonces: se manda su token a la API y ve el mensaje
     expect(
       await screen.findByText("Cuenta activada. Ya puedes iniciar sesión"),
     ).toBeInTheDocument();
@@ -48,15 +51,20 @@ describe("VerifyEmailPage", () => {
   });
 
   it("Escenario: Enlace caducado", async () => {
+    // Dado: el enlace de Ana se envió hace 25 horas
     apiFails("El enlace ha caducado");
     mockResendVerification.mockReturnValue({
       unwrap: () =>
         Promise.resolve({ message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo" }),
     });
 
+    // Cuando: lo abre
     renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
 
+    // Entonces: ve el mensaje «El enlace ha caducado»
     expect(await screen.findByText("El enlace ha caducado")).toBeInTheDocument();
+
+    // Y puede pedir que le enviemos otro
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@mail.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar otro enlace" }));
     expect(
@@ -66,19 +74,25 @@ describe("VerifyEmailPage", () => {
   });
 
   it("Escenario: Enlace ya usado", async () => {
+    // Dado: Ana ya activó su cuenta con ese enlace
     apiFails("Este enlace ya se ha usado");
 
+    // Cuando: lo vuelve a abrir
     renderWithProviders(<VerifyEmailPage />, "/verify-email?token=ana-token");
 
+    // Entonces: ve el mensaje «Este enlace ya se ha usado»
     expect(await screen.findByText("Este enlace ya se ha usado")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enviar otro enlace" })).not.toBeInTheDocument();
   });
 
   it("Escenario: Enlace inventado", async () => {
+    // Dado: el token no existe
     apiFails("El enlace no es válido");
 
+    // Cuando: alguien abre /verify-email?token=1234
     renderWithProviders(<VerifyEmailPage />, "/verify-email?token=1234");
 
+    // Entonces: ve el mensaje «El enlace no es válido»
     expect(await screen.findByText("El enlace no es válido")).toBeInTheDocument();
   });
 });

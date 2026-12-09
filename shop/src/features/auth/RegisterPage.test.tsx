@@ -161,25 +161,31 @@ describe("RegisterPage", () => {
     });
 
     it("Se registra y pide que le reenviemos el email", async () => {
+      // Dado: Ana se acaba de registrar
       renderWithProviders(<RegisterPage />, "/register");
       fillForm();
 
+      // Cuando: pulsa «Reenviar email»
       fireEvent.click(await screen.findByRole("button", { name: "Reenviar email" }));
 
+      // Entonces: se pide el reenvío con su email y ve el mensaje
       expect(await screen.findByText(RESEND_MESSAGE)).toBeInTheDocument();
       expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
     });
 
     it("Solo se puede reenviar el email 5 veces", async () => {
+      // Dado: Ana se acaba de registrar
       renderWithProviders(<RegisterPage />, "/register");
       fillForm();
       const resendButton = await screen.findByRole("button", { name: "Reenviar email" });
 
+      // Cuando: pulsa «Reenviar email» 5 veces
       for (let i = 0; i < 5; i++) {
         fireEvent.click(resendButton);
         await waitFor(() => expect(mockResendVerification).toHaveBeenCalledTimes(i + 1));
       }
 
+      // Entonces: el botón se desactiva y no se pide un sexto reenvío
       await waitFor(() => expect(resendButton).toBeDisabled());
       fireEvent.click(resendButton);
       expect(mockResendVerification).toHaveBeenCalledTimes(5);
