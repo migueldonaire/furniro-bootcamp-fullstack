@@ -1,4 +1,4 @@
-import { ANA, expect, logInToShop, test } from "../fixtures";
+import { ANA, LUCIA, expect, logInToShop, test } from "../fixtures";
 
 // FUR-40 Indicar la dirección de entrega
 test.describe("FUR-40 Indicar la dirección de entrega", () => {
@@ -72,11 +72,10 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
   });
 });
 
-test.describe("FUR-41 Confirm the order", () => {
-  test("creates the order and opens payment", async ({ page }) => {
+test.describe("FUR-41 Confirmar el pedido", () => {
+  test("Compra correcta", async ({ page }) => {
     // Dado: Lucía añade una Silla Leviosa y abre el checkout desde el carrito.
-    await logInToShop(page, "lucia@mail.com");
-    await expect(page).not.toHaveURL(/\/login(?:[?#].*)?$/);
+    await logInToShop(page, LUCIA.email);
     await page.goto("/products/d0000000-0000-4000-8000-000000000002");
     await page.getByLabel("Cantidad").fill("1");
     await page.getByRole("button", { name: "Añadir al carrito" }).click();
@@ -84,20 +83,22 @@ test.describe("FUR-41 Confirm the order", () => {
     await page.getByRole("button", { name: "Finalizar compra" }).click();
 
     // Cuando: guarda la dirección y confirma el pedido.
-    await page.getByLabel("Nombre completo").fill("Lucía Fernández");
-    await page.getByLabel("Teléfono").fill("622334455");
+    await page.getByLabel("Nombre completo").fill(LUCIA.name);
+    await page.getByLabel("Teléfono").fill(LUCIA.phone);
     await page.getByLabel("Calle y número").fill("Calle Colón 10");
     await page.getByLabel("Ciudad").fill("Valencia");
     await page.getByLabel("Código postal").fill("46004");
     await page.getByRole("button", { name: "Continuar" }).click();
-    const orderResponse = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/v1/orders") && response.request().method() === "POST",
-    );
     await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
-    // Entonces: la API crea el pedido y se abre su pantalla de pago.
-    expect((await orderResponse).status()).toBe(201);
+    // Entonces: se abre el pago y el carrito queda vacío.
     await expect(page).toHaveURL(/\/payment\/[a-f0-9-]+$/);
+    const orderId = new URL(page.url()).pathname.split("/").at(-1);
+    await page.getByRole("link", { name: "Carrito", exact: true }).click();
+    await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
+
+    // El total del pedido guardado incluye el IVA y los 8 € de envío.
+    await page.goto(`/my-orders/${orderId}`);
+    await expect(page.getByText(/86,65\s*€/)).toBeVisible();
   });
 });
