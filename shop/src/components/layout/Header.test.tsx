@@ -167,14 +167,14 @@ describe("Header", () => {
     expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
   });
   it("Scenario: Signing out empties the cart", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
-    const { store } = renderWithProviders(<Header />);
+    const { store } = renderSignedInAsAna();
     act(() => {
-      store.dispatch(loggedIn("fake-token"));
       store.dispatch(itemAdded(nora));
     });
     expect(screen.getByText("2")).toBeInTheDocument();
 
+    // «Cerrar sesión» is inside the account dropdown (FUR-192)
+    fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(store.getState().cart.items).toEqual([]);
