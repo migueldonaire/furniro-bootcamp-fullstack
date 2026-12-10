@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import styles from "./SearchBar.module.css";
 
@@ -14,6 +14,8 @@ export function SearchBar({ onClose }: Readonly<SearchBarProps>) {
   const [searchParams] = useSearchParams();
   const [text, setText] = useState(searchParams.get("search") ?? "");
   const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function goToSearch(value: string, replace: boolean) {
     const search = value.trim();

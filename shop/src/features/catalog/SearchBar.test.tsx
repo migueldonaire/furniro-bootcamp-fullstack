@@ -1,5 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -20,6 +21,16 @@ function renderSearchBar(route = "/") {
     route,
   );
   return { onClose };
+}
+
+function ClosableSearchBar() {
+  const [isOpen, setIsOpen] = useState(true);
+  return (
+    <>
+      {isOpen && <SearchBar onClose={() => setIsOpen(false)} />}
+      <CurrentAddress />
+    </>
+  );
 }
 
 function waitForSearch(milliseconds = 1000) {
@@ -136,6 +147,22 @@ describe("Search bar", () => {
 
     // Entonces
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("Scenario: Closing the bar cancels the pending search", async () => {
+    // Dado
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithProviders(<ClosableSearchBar />, "/");
+    await user.type(screen.getByLabelText("Buscar productos"), "nor");
+
+    // Cuando
+    await user.keyboard("{Escape}");
+    waitForSearch();
+
+    // Entonces
+    expect(screen.queryByLabelText("Buscar productos")).not.toBeInTheDocument();
+    expect(screen.getByText("Dirección: /")).toBeInTheDocument();
   });
 
   it("Scenario: Opening the bar does not change the page", () => {
