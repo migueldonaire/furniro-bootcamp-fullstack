@@ -1,10 +1,8 @@
 import { LUIS, expect, logInToBackoffice, test } from "../fixtures";
 
-// Other tests create products (and they are the newest ones), so these tests do not count
-// all the rows: they look for products of the seed.
+// Other tests create products, so these tests look for products of the seed instead of counting rows.
 
-// FUR-45 Ver el listado de productos en el backoffice
-// (the search is from FUR-45, and FUR-115 made it ignore accents and wait while you type)
+// FUR-45 Ver el listado de productos en el backoffice (and the search of FUR-115)
 test.describe("FUR-45 Products list in the backoffice", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
@@ -27,6 +25,20 @@ test.describe("FUR-45 Products list in the backoffice", () => {
 
     // Y la paginación, porque hay más productos de los que caben en una página
     await expect(page.getByRole("navigation", { name: "Paginación" })).toBeVisible();
+  });
+
+  test("Filter by status", async ({ page }) => {
+    // Dado que hay productos activos y desactivados (seed)
+    await page.goto("/products");
+    const productRows = page.getByRole("row").filter({ hasText: "SKU:" });
+
+    // Cuando Luis filtra por "Desactivados"
+    await page.getByLabel("Estado:").selectOption({ label: "Desactivados" });
+
+    // Entonces ve la "Manta Miel" (el desactivado más reciente del seed)
+    await expect(productRows.filter({ hasText: "Manta Miel" })).toBeVisible();
+    // Y ningún producto activo
+    await expect(productRows.filter({ hasText: /\bActivo\b/ })).toHaveCount(0);
   });
 
   test("Search by name or SKU", async ({ page }) => {
