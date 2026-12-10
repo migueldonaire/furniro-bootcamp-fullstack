@@ -1,41 +1,14 @@
-import { useState } from "react";
 import { Link } from "react-router";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useForgotPasswordForm } from "@furniro/ui";
 import { useForgotPasswordMutation } from "./authApi";
 import styles from "./LoginPage.module.css";
 
-const forgotPasswordSchema = z.object({
-  email: z.string().trim().pipe(z.email("El email no tiene un formato válido")),
-});
-
-type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
-
-// Same page as in the shop, with the styles of the backoffice login
+// The logic of the form comes from @furniro/ui (shared with the shop)
 export function ForgotPasswordPage() {
   const [forgotPassword] = useForgotPasswordMutation();
-  // The message of the API; while it is empty we show the form
-  const [message, setMessage] = useState("");
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ForgotPasswordFormData>({
-    resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: { email: "" },
-  });
-
-  const onSubmit = async ({ email }: ForgotPasswordFormData) => {
-    try {
-      const result = await forgotPassword({ email, app: "backoffice" }).unwrap();
-      setMessage(result.message);
-    } catch {
-      setError("root", { message: "No se ha podido enviar el email. Inténtalo más tarde" });
-    }
-  };
+  const { register, errors, isSubmitting, message, onSubmit } = useForgotPasswordForm((email) =>
+    forgotPassword({ email, app: "backoffice" }).unwrap(),
+  );
 
   return (
     <section className={styles.page}>
@@ -55,11 +28,7 @@ export function ForgotPasswordPage() {
               Escribe tu email y te enviaremos un enlace para elegir una contraseña nueva.
             </p>
 
-            <form
-              className={styles.form}
-              onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-              noValidate
-            >
+            <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
               <div className={styles.field}>
                 <label htmlFor="email" className={styles.label}>
                   Email
