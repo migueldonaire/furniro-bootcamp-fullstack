@@ -394,7 +394,7 @@ describe("AdminProductsService", () => {
       // Dado: la «Mesa Asgaard» no tiene imágenes (pg devuelve el COUNT como texto)
       const saved = { id: "img-1", url: URL, sortOrder: 0, isPrimary: true };
       query
-        .mockResolvedValueOnce({ rows: [{ count: "0" }] })
+        .mockResolvedValueOnce({ rows: [{ count: "0", nextSortOrder: 0 }] })
         .mockResolvedValueOnce({ rows: [saved] });
 
       // Cuando: Luis sube "mesa.jpg"
@@ -412,7 +412,7 @@ describe("AdminProductsService", () => {
       // Dado: la «Mesa Asgaard» ya tiene 1 imagen
       const saved = { id: "img-2", url: URL, sortOrder: 1, isPrimary: false };
       query
-        .mockResolvedValueOnce({ rows: [{ count: "1" }] })
+        .mockResolvedValueOnce({ rows: [{ count: "1", nextSortOrder: 1 }] })
         .mockResolvedValueOnce({ rows: [saved] });
 
       // Cuando: Luis sube otra
@@ -422,6 +422,27 @@ describe("AdminProductsService", () => {
       expect(query).toHaveBeenLastCalledWith(
         expect.stringContaining("INSERT INTO product_images"),
         [ASGAARD_ID, URL, 1, false],
+      );
+    });
+
+    it("after deleting an image, the new one goes after the last one", async () => {
+      // Dado: la «Mesa Asgaard» tenía 3 imágenes (sort_order 0, 1 y 2) y Luis borró la 1.ª:
+      // quedan 2 (sort_order 1 y 2), así que la siguiente libre es la 3
+      const saved = { id: "img-4", url: URL, sortOrder: 3, isPrimary: false };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "2", nextSortOrder: 3 }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube otra
+      await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: va detrás de la última (sort_order 3), no repite el 2 de otra imagen
+      expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("MAX(sort_order)"), [
+        ASGAARD_ID,
+      ]);
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 3, false],
       );
     });
   });

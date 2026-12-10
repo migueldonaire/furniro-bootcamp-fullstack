@@ -215,11 +215,18 @@ export class AdminProductsService {
   // Saves the URL of an image (the file is already uploaded).
   // The first image of a product is the primary one; the next ones go after it.
   async addImage(productId: string, url: string): Promise<ProductImage> {
-    const countResult = await this.pool.query<{ count: string }>(
-      "SELECT COUNT(*) AS count FROM product_images WHERE product_id = $1",
+    // How many images it has, and the sort_order after the last one (0 if it has none).
+    // Not the count: after deleting one, the count could repeat the sort_order of another image
+    const countResult = await this.pool.query<{ count: string; nextSortOrder: number }>(
+      `
+        SELECT COUNT(*) AS count, COALESCE(MAX(sort_order) + 1, 0) AS "nextSortOrder"
+        FROM product_images
+        WHERE product_id = $1
+      `,
       [productId],
     );
     const imageCount = Number(countResult.rows[0].count); // pg returns COUNT as text
+    const { nextSortOrder } = countResult.rows[0];
 
     const result = await this.pool.query<ProductImage>(
       `
@@ -227,7 +234,7 @@ export class AdminProductsService {
         VALUES ($1, $2, $3, $4)
         RETURNING id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
       `,
-      [productId, url, imageCount, imageCount === 0],
+      [productId, url, nextSortOrder, imageCount === 0],
     );
     return result.rows[0];
   }

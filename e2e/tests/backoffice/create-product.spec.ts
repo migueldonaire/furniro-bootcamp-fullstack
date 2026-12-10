@@ -1,13 +1,13 @@
 import { LUIS, expect, logInToBackoffice, test } from "../fixtures";
 
 // FUR-46 Crear un producto
-test.describe("FUR-46 Crear un producto", () => {
+test.describe("FUR-46 Create a product", () => {
   // Luis (administrador) ha iniciado sesión
   test.beforeEach(async ({ page }) => {
     await logInToBackoffice(page, LUIS.email);
   });
 
-  test("Alta correcta", async ({ page }) => {
+  test("Successful creation", async ({ page }) => {
     // SKU distinto en cada ejecución: el producto se queda en la base de datos
     // y el SKU es único, así el test se puede repetir sin borrar nada
     const sku = `FUR-SOF-E2E-${Date.now()}`;

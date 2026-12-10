@@ -1,0 +1,134 @@
+@import "../../styles/breakpoints.css";
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 16px 0;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.brand img {
+  width: 32px;
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft);
+  color: var(--color-primary-dark);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.menu {
+  display: flex;
+  gap: 24px;
+  order: 3;
+  width: 100%;
+}
+
+.menu a {
+  padding: 8px 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-soft);
+  font-weight: 500;
+}
+
+.menu .active {
+  color: var(--color-text-strong);
+  border-bottom-color: var(--color-primary);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-soft);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.name {
+  display: none;
+  flex-direction: column;
+}
+
+.name strong {
+  color: var(--color-text-strong);
+}
+
+.name span {
+  font-size: 13px;
+  color: var(--color-text-soft);
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.logout img {
+  width: 18px;
+}
+
+@media (--tablet) {
+  .name {
+    display: flex;
+  }
+}
+
+@media (--desktop) {
+  .header {
+    flex-wrap: nowrap;
+    padding: 0 32px;
+  }
+
+  .brand,
+  .user {
+    padding-bottom: 0;
+  }
+
+  .menu {
+    order: 0;
+    width: auto;
+    margin-right: auto;
+    gap: 40px;
+  }
+
+  .menu a {
+    padding: 24px 0;
+  }
+}

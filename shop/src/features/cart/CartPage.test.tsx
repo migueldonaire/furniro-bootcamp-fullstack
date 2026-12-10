@@ -48,15 +48,17 @@ describe("CartPage", () => {
     expect(screen.getByText("Tu carrito está vacío")).toBeInTheDocument();
   });
 
-  it("shows the lines without VAT and the totals with VAT", () => {
-    const { store } = renderWithProviders(<CartPage />);
-    act(() => {
-      store.dispatch(itemAdded(nora));
-    });
-    expect(screen.getByText("Silla Nora")).toBeInTheDocument();
-    expect(screen.getByText(euro(100))).toBeInTheDocument();
-    expect(screen.getAllByText(euro(200))).toHaveLength(2);
-    expect(screen.getByText(euro(250))).toBeInTheDocument();
+  it("Scenario: Same price as the catalog", () => {
+    // Dado: 2 "Silla Nora", que el catálogo enseña a 121 € (100 € sin IVA + 21 %)
+    // Cuando: el visitante abre el carrito
+    renderCartWithNora();
+
+    // Entonces: la línea enseña 121 € la unidad y 242 € en total, con IVA como el catálogo
+    expect(screen.getByText(euro(121))).toBeInTheDocument();
+    expect(screen.getByText(euro(242))).toBeInTheDocument();
+    expect(screen.queryByText(euro(100))).not.toBeInTheDocument();
+    // Y el resumen deja claro que su subtotal va sin IVA
+    expect(screen.getByText("Subtotal sin IVA")).toBeInTheDocument();
   });
 
   it("shows the VAT without a fixed rate, because each product has its own", () => {
@@ -199,7 +201,7 @@ describe("CartPage summary (FUR-39)", () => {
     });
     // Cuando: el visitante abre el carrito (ya está abierto)
     // Entonces: ve subtotal 200 €, IVA 42 €, envío 8 € y total 250 €
-    expect(screen.getAllByText(euro(200))).toHaveLength(2); // la línea y el subtotal
+    expect(screen.getByText(euro(200))).toBeInTheDocument();
     expect(screen.getByText(euro(42))).toBeInTheDocument();
     expect(screen.getByText(euro(8))).toBeInTheDocument();
     expect(screen.getByText(euro(250))).toBeInTheDocument();

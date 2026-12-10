@@ -45,6 +45,7 @@ type MyOrderDetail = {
   orderDate: Date;
   status: OrderStatus;
   currency: string;
+  customer: { fullName: string; email: string; phone: string };
   address: Omit<UsualAddress, "province"> & { province: string | null };
   lines: {
     id: string;
@@ -53,6 +54,7 @@ type MyOrderDetail = {
     quantity: number;
     unitPrice: number;
     taxRate: number;
+    imageUrl: string | null;
   }[];
   subtotal: number;
   vat: number;
@@ -102,6 +104,9 @@ export class OrdersService {
               ROUND(COALESCE(SUM(ol.unit_price * ol.quantity * ol.tax_rate / 100), 0), 2) AS vat,
               ${ORDER_TOTAL_SQL} AS total,
               jsonb_build_object(
+                'fullName', u.name || ' ' || u.last_name, 'email', u.email, 'phone', u.phone
+              ) AS customer,
+              jsonb_build_object(
                 'fullName', a.full_name, 'phone', a.phone, 'street', a.street,
                 'city', a.city, 'province', a.province, 'postalCode', a.postal_code,
                 'country', a.country
@@ -109,15 +114,18 @@ export class OrdersService {
               COALESCE(
                 jsonb_agg(jsonb_build_object(
                   'id', ol.id, 'productName', ol.product_name, 'sku', ol.sku,
-                  'quantity', ol.quantity, 'unitPrice', ol.unit_price, 'taxRate', ol.tax_rate
+                  'quantity', ol.quantity, 'unitPrice', ol.unit_price, 'taxRate', ol.tax_rate,
+                  'imageUrl', pi.url
                 ) ORDER BY ol.product_name, ol.id) FILTER (WHERE ol.id IS NOT NULL),
                 '[]'::jsonb
               ) AS lines
          FROM orders o
+         JOIN users u ON u.id = o.user_id
          JOIN order_addresses a ON a.order_id = o.id
          LEFT JOIN order_lines ol ON ol.order_id = o.id
+         LEFT JOIN product_images pi ON pi.product_id = ol.product_id AND pi.is_primary = true
         WHERE o.id = $1 AND o.user_id = $2
-        GROUP BY o.id, a.id`,
+        GROUP BY o.id, u.id, a.id`,
       [orderId, userId],
     );
 
