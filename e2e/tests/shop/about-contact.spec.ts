@@ -23,7 +23,7 @@ test.describe("FUR-191 Sobre nosotros y Contacto", () => {
 
     // Entonces ve la dirección de ADEIT y el mapa
     await expect(page.getByRole("heading", { name: "Contacto" })).toBeVisible();
-    await expect(page.getByText("Plaza Virgen de la Paz, 3")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Plaza Virgen de la Paz, 3")).toBeVisible();
     await expect(page.getByTitle("Mapa de ADEIT en València")).toBeVisible();
   });
 });
