@@ -1,4 +1,5 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, InternalServerErrorException } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
 
 export type UploadedImage = {
   originalname: string; // "mesa.jpg"
@@ -27,4 +28,37 @@ export function validateImage(file: UploadedImage): void {
   if (file.size > MAX_SIZE) {
     throw new BadRequestException("La imagen no puede pasar de 2 MB");
   }
+}
+
+// File extension of each allowed type, to name the file in Supabase
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// Uploads the file to Supabase Storage (bucket "products") and returns its public URL.
+// The key is only in the API .env, never in the frontend.
+export async function uploadImage(productId: string, file: UploadedImage): Promise<string> {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_KEY;
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error(
+      "SUPABASE_URL or SUPABASE_KEY is not defined. Add them to .env (see .env.example)",
+    );
+  }
+
+  // A unique name, so two "mesa.jpg" do not overwrite each other
+  const path = `products/${productId}/${randomUUID()}.${EXTENSIONS[file.mimetype]}`;
+
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/${path}`, {
+    method: "POST",
+    headers: { apikey: supabaseKey, "Content-Type": file.mimetype },
+    body: new Uint8Array(file.buffer), // the bytes of the file, in the type fetch accepts
+  });
+  if (!response.ok) {
+    throw new InternalServerErrorException("No se ha podido subir la imagen");
+  }
+
+  return `${supabaseUrl}/storage/v1/object/public/${path}`;
 }
