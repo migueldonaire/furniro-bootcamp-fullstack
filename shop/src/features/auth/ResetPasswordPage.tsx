@@ -1,69 +1,17 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useResetPasswordForm } from "@furniro/ui";
 import { useResetPasswordMutation } from "./authApi";
 import styles from "./LoginPage.module.css";
 
-const resetPasswordSchema = z
-  .object({
-    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-    confirmPassword: z.string(),
-  })
-  // Both passwords must be the same (like in RegisterPage)
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirmPassword"],
-  });
-
-type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
-
-// Turns the API error into the message the user sees (like in LoginPage)
-function getResetErrorMessage(err: unknown): string {
-  if (typeof err === "object" && err !== null && "status" in err) {
-    if (err.status === 429) {
-      return "Demasiados intentos. Espera un minuto";
-    }
-    if (
-      "data" in err &&
-      typeof err.data === "object" &&
-      err.data !== null &&
-      "message" in err.data &&
-      typeof err.data.message === "string"
-    ) {
-      return err.data.message;
-    }
-  }
-  return "No se ha podido cambiar la contraseña";
-}
-
+// The logic of the form comes from @furniro/ui (shared with the backoffice)
 export function ResetPasswordPage() {
   const [resetPassword] = useResetPasswordMutation();
   // The token comes in the link of the email: /reset-password?token=...
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  // The message of the API; while it is empty we show the form
-  const [message, setMessage] = useState("");
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { password: "", confirmPassword: "" },
-  });
-
-  const onSubmit = async ({ password }: ResetPasswordFormData) => {
-    try {
-      const result = await resetPassword({ token, password }).unwrap();
-      setMessage(result.message);
-    } catch (err: unknown) {
-      setError("root", { message: getResetErrorMessage(err) });
-    }
-  };
+  const { register, errors, isSubmitting, message, onSubmit } = useResetPasswordForm((password) =>
+    resetPassword({ token, password }).unwrap(),
+  );
 
   if (message) {
     return (
@@ -84,11 +32,7 @@ export function ResetPasswordPage() {
       <div className={styles.panel}>
         <h1>Elige tu contraseña nueva</h1>
 
-        <form
-          className={styles.form}
-          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-          noValidate
-        >
+        <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
           <div className={styles.field}>
             <label htmlFor="password">Nueva contraseña</label>
             <input
