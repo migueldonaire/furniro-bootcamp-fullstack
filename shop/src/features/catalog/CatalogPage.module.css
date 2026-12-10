@@ -75,7 +75,7 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 12px;
   border: 1px solid var(--color-primary);
   border-radius: 999px;
@@ -83,11 +83,28 @@
 }
 
 .chip button {
+  padding: 0;
   border: none;
   background: none;
   color: inherit;
   font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.chip button:hover {
+  color: var(--color-error);
+}
+
+.searchChip {
+  max-width: 100%;
+}
+
+.chipText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .clearAll {
@@ -95,7 +112,12 @@
   background: none;
   font: inherit;
   text-decoration: underline;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.clearAll:hover {
+  color: var(--color-primary);
 }
 
 /* Space above the pagination (the component comes from @furniro/ui) */
@@ -147,5 +169,11 @@
 
   .chips {
     margin-bottom: 24px;
+    gap: 8px 12px;
+  }
+
+  .chip {
+    padding: 2px 10px;
+    font-size: 0.875rem;
   }
 }
