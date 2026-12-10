@@ -1,10 +1,9 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { itemAdded } from "../../features/cart/cartSlice";
 import { loggedIn } from "../../features/auth/authSlice";
-import { ProtectedRoute } from "../../features/auth/ProtectedRoute";
 import { useGetMeQuery } from "../../features/auth/authApi";
 import { Header } from "./Header";
 
@@ -26,82 +25,159 @@ const nora = {
 
 const ana = { id: "1", name: "Ana", lastName: "García", email: "ana@mail.com", role: "CUSTOMER" };
 
+function withoutSession() {
+  vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
+}
+
+// Renders the header with Ana signed in
+function renderSignedInAsAna(ui = <Header />) {
+  vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
+  const result = renderWithProviders(ui);
+  act(() => {
+    result.store.dispatch(loggedIn("fake-token"));
+  });
+  return result;
+}
+
 describe("Header", () => {
-  it("shows the logo, the menu and the icons", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
+  it("Scenario: Go to the home page from the logo", () => {
+    withoutSession();
     renderWithProviders(<Header />);
-    // The logo goes to the home page
     expect(screen.getByRole("link", { name: "Furniro" })).toHaveAttribute("href", "/");
-    for (const name of ["Inicio", "Tienda", "Sobre nosotros", "Contacto"]) {
-      expect(screen.getByRole("link", { name })).toBeInTheDocument();
-    }
-    // Not signed in, the account link goes to "Iniciar sesión"
-    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("link", { name: "Mis pedidos" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Buscar" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Favoritos" })).toBeInTheDocument();
-    // Account icon without session goes to /login
-    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
   });
 
-  it("Scenario: Account icon goes to My orders when signed in", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
+  it("Scenario: Header without a session", () => {
+    // Given a visitor without a session
+    withoutSession();
+
+    // When they see the header
     renderWithProviders(<Header />);
-    const accountLinks = screen.getAllByRole("link", { name: "Mis pedidos" });
-    expect(accountLinks.some((link) => link.getAttribute("href") === "/my-orders")).toBe(true);
+
+    // Then the menu has only the four entries of the design
+    const menu = screen.getByRole("navigation");
+    expect(
+      within(menu)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Inicio", "Tienda", "Sobre nosotros", "Contacto"]);
+    // And there is no «Mis pedidos», «Hola», «Cerrar sesión» nor favourites
+    expect(screen.queryByText("Mis pedidos")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hola/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Cerrar sesión")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Favoritos" })).not.toBeInTheDocument();
+    // And the account icon goes to /login
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
   });
 
-  it("shows the number of products and goes to the cart", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: undefined } as unknown as GetMeResult);
-    // Given: 2 products in the cart
-    const { store } = renderWithProviders(<Header />);
-    act(() => {
-      store.dispatch(itemAdded(nora));
-    });
-    // Then: sees the 2 and the icon goes to /cart
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
+  it("Scenario: Header with a session", () => {
+    // Given Ana has signed in
+    // When she sees the header
+    renderSignedInAsAna();
+
+    // Then she sees «Ana» next to the account icon
+    const account = screen.getByRole("button", { name: "Mi cuenta" });
+    expect(account).toHaveTextContent("Ana");
+    // And the dropdown is closed
+    expect(account).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Cerrar sesión")).not.toBeInTheDocument();
+    // And there is no link to /login
+    expect(screen.queryByRole("link", { name: "Iniciar sesión" })).not.toBeInTheDocument();
   });
 
-  it("Scenario: Sign out in the shop", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
-    const { store } = renderWithProviders(<Header />);
-    act(() => {
-      store.dispatch(loggedIn("fake-token"));
-    });
+  it("Scenario: Open the account dropdown", () => {
+    // Given Ana has signed in
+    renderSignedInAsAna();
+
+    // When she presses the account icon
+    const account = screen.getByRole("button", { name: "Mi cuenta" });
+    fireEvent.click(account);
+
+    // Then she sees «Hola, Ana», her email, «Mis pedidos» and «Cerrar sesión»
+    expect(account).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Hola, Ana")).toBeInTheDocument();
+    expect(screen.getByText("ana@mail.com")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mis pedidos" })).toHaveAttribute("href", "/my-orders");
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
+  });
 
+  it("Scenario: Sign out from the dropdown", () => {
+    // Given the dropdown is open
+    const { store } = renderSignedInAsAna();
+    fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
+
+    // When Ana presses «Cerrar sesión»
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
-    expect(screen.queryByText("Hola, Ana")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
+    // Then the session is closed and the header goes back to the state without a session
     expect(store.getState().auth.token).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mi cuenta" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
   });
 
-  it("Scenario: After signing out they don't see their orders", () => {
-    vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
-    const { store } = renderWithProviders(
+  it("Scenario: Go to my orders from the dropdown", () => {
+    // Given the dropdown is open
+    renderSignedInAsAna(
       <>
         <Header />
         <Routes>
           <Route path="/" element={<h1>Catálogo</h1>} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/my-orders" element={<h1>Mis pedidos</h1>} />
-          </Route>
-          <Route path="/login" element={<h1>Pantalla de inicio de sesión</h1>} />
+          <Route path="/my-orders" element={<h1>Página de mis pedidos</h1>} />
         </Routes>
       </>,
     );
-    act(() => {
-      store.dispatch(loggedIn("fake-token"));
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
 
+    // When Ana presses «Mis pedidos»
     fireEvent.click(screen.getByRole("link", { name: "Mis pedidos" }));
 
-    expect(screen.queryByRole("heading", { name: "Mis pedidos" })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Pantalla de inicio de sesión" }),
-    ).toBeInTheDocument();
+    // Then she goes to /my-orders and the dropdown closes
+    expect(screen.getByRole("heading", { name: "Página de mis pedidos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mi cuenta" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("Scenario: Close the dropdown with the icon or by clicking outside", () => {
+    // Given the dropdown is open
+    renderSignedInAsAna();
+    const account = screen.getByRole("button", { name: "Mi cuenta" });
+    fireEvent.click(account);
+
+    // When Ana presses the icon again, then it closes
+    fireEvent.click(account);
+    expect(account).toHaveAttribute("aria-expanded", "false");
+
+    // When she opens it and clicks outside, then it closes too
+    fireEvent.click(account);
+    fireEvent.mouseDown(screen.getByRole("link", { name: "Furniro" }));
+    expect(account).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Hola, Ana")).not.toBeInTheDocument();
+  });
+
+  it("Scenario: See the number of products and go to the cart", () => {
+    withoutSession();
+    // Given 2 products in the cart
+    const { store } = renderWithProviders(<Header />);
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    // Then sees the 2 and the icon goes to /cart
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Carrito" })).toHaveAttribute("href", "/cart");
+  });
+  it("Scenario: Signing out empties the cart", () => {
+    const { store } = renderSignedInAsAna();
+    act(() => {
+      store.dispatch(itemAdded(nora));
+    });
+    expect(screen.getByText("2")).toBeInTheDocument();
+
+    // «Cerrar sesión» is inside the account dropdown (FUR-192)
+    fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(store.getState().cart.items).toEqual([]);
+    expect(screen.queryByText("2")).not.toBeInTheDocument();
   });
 });

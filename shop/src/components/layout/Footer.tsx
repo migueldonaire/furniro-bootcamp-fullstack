@@ -3,8 +3,23 @@ import { useGetHealthQuery } from "../../app/api";
 import styles from "./Footer.module.css";
 
 const columns = [
-  { title: "Enlaces", items: ["Inicio", "Tienda", "Sobre nosotros", "Contacto"] },
-  { title: "Ayuda", items: ["Formas de pago", "Devoluciones", "Política de privacidad"] },
+  {
+    title: "Enlaces",
+    items: [
+      { label: "Inicio", to: "/" },
+      { label: "Tienda", to: "/" },
+      { label: "Sobre nosotros", to: "/about" },
+      { label: "Contacto", to: "/contact" },
+    ],
+  },
+  {
+    title: "Ayuda",
+    items: [
+      { label: "Formas de pago", to: "/payment-methods" },
+      { label: "Devoluciones", to: "/returns" },
+      { label: "Política de privacidad", to: "/privacy" },
+    ],
+  },
 ];
 
 export function Footer() {
@@ -23,19 +38,12 @@ export function Footer() {
           <section key={column.title}>
             <h2 className={styles.title}>{column.title}</h2>
             {column.items.map((item) => (
-              <Link key={item} to="/">
-                {item}
+              <Link key={item.label} to={item.to}>
+                {item.label}
               </Link>
             ))}
           </section>
         ))}
-        <section>
-          <h2 className={styles.title}>Newsletter</h2>
-          <form className={styles.newsletter} onSubmit={(event) => event.preventDefault()}>
-            <input type="email" placeholder="Tu email" aria-label="Email" />
-            <button type="submit">Suscribirse</button>
-          </form>
-        </section>
       </div>
       <p className={styles.bottom}>
         © 2026 Furniro. Todos los derechos reservados.

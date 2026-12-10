@@ -4,6 +4,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 // it is public (README) and only exists in the test data, it is not a secret.
 export const SEED_USERS_KEY = "Furniro123";
 export const ANA = { name: "Ana López", email: "ana@mail.com", phone: "611223344" }; // customer
+export const LUCIA = { name: "Lucía Fernández", email: "lucia@mail.com", phone: "622334455" };
 export const LUIS = { email: "luis@furniro.com" }; // administrator
 
 // To log in by calling the API directly (without the web), the API asks for a captchaToken (FUR-107).

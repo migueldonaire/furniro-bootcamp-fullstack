@@ -1,11 +1,14 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useAppSelector } from "../../app/hooks";
 import { selectCartCount } from "../../features/cart/cartSlice";
 import { useAccountSession } from "../../features/auth/useAccountSession";
 import logo from "../../assets/images/logo.png";
 import userIcon from "../../assets/icons/user.svg";
+import userSignedInIcon from "../../assets/icons/user-signed-in.svg";
+import boxIcon from "../../assets/icons/box.svg";
+import logOutIcon from "../../assets/icons/log-out.svg";
 import searchIcon from "../../assets/icons/search.svg";
-import heartIcon from "../../assets/icons/heart.svg";
 import cartIcon from "../../assets/icons/cart.svg";
 import styles from "./Header.module.css";
 
@@ -19,16 +22,20 @@ const menu = [
 export function Header() {
   const cartCount = useAppSelector(selectCartCount);
   const { isSignedIn, user, signOut } = useAccountSession();
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
-  const accountLink = isSignedIn ? (
-    <NavLink to="/my-orders" aria-label="Mis pedidos">
-      <img src={userIcon} alt="" />
-    </NavLink>
-  ) : (
-    <NavLink to="/login" aria-label="Entrar">
-      <img src={userIcon} alt="" />
-    </NavLink>
-  );
+  // A click outside the account box closes the dropdown
+  useEffect(() => {
+    if (!isAccountOpen) return;
+    function closeIfOutside(event: MouseEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) {
+        setIsAccountOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", closeIfOutside);
+    return () => document.removeEventListener("mousedown", closeIfOutside);
+  }, [isAccountOpen]);
 
   return (
     <header className={styles.header}>
@@ -43,26 +50,56 @@ export function Header() {
             {item.label}
           </NavLink>
         ))}
-        <NavLink to="/my-orders">Mis pedidos</NavLink>
-        {isSignedIn ? (
-          <>
-            {user && <span>Hola, {user.name}</span>}
-            <button type="button" onClick={signOut}>
-              Cerrar sesión
-            </button>
-          </>
-        ) : (
-          <NavLink to="/login">Iniciar sesión</NavLink>
-        )}
       </nav>
 
       <div className={styles.icons}>
-        {accountLink}
+        {isSignedIn ? (
+          <div className={styles.account} ref={accountRef}>
+            <button
+              type="button"
+              className={styles.accountButton}
+              aria-label="Mi cuenta"
+              aria-expanded={isAccountOpen}
+              onClick={() => setIsAccountOpen(!isAccountOpen)}
+            >
+              <img src={userSignedInIcon} alt="" />
+              {user && <span className={styles.accountName}>{user.name}</span>}
+            </button>
+            {isAccountOpen && (
+              <div className={styles.dropdown}>
+                {user && (
+                  <div className={styles.identity}>
+                    <strong>Hola, {user.name}</strong>
+                    <span>{user.email}</span>
+                  </div>
+                )}
+                <Link
+                  to="/my-orders"
+                  className={styles.item}
+                  onClick={() => setIsAccountOpen(false)}
+                >
+                  <img src={boxIcon} alt="" /> Mis pedidos
+                </Link>
+                <button
+                  type="button"
+                  className={styles.item}
+                  onClick={() => {
+                    setIsAccountOpen(false);
+                    signOut();
+                  }}
+                >
+                  <img src={logOutIcon} alt="" /> Cerrar sesión
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <NavLink to="/login" aria-label="Iniciar sesión">
+            <img src={userIcon} alt="" />
+          </NavLink>
+        )}
         <button type="button" aria-label="Buscar">
           <img src={searchIcon} alt="" />
-        </button>
-        <button type="button" aria-label="Favoritos">
-          <img src={heartIcon} alt="" />
         </button>
         <Link to="/cart" aria-label="Carrito" className={styles.cart}>
           <img src={cartIcon} alt="" />
