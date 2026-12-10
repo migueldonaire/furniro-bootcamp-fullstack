@@ -10,6 +10,10 @@ export type User = {
 
 export type LoginRequest = { email: string; password: string; captchaToken: string };
 export type LoginResponse = { accessToken: string };
+// app: "backoffice" makes the link of the email open the backoffice
+export type ForgotPasswordRequest = { email: string; app: "backoffice" };
+export type ResetPasswordRequest = { token: string; password: string };
+export type MessageResponse = { message: string };
 
 const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -21,7 +25,19 @@ const authApi = api.injectEndpoints({
         body: credentials,
       }),
     }),
+    forgotPassword: builder.mutation<MessageResponse, ForgotPasswordRequest>({
+      query: (body) => ({ url: "/auth/forgot-password", method: "POST", body }),
+    }),
+    resetPassword: builder.mutation<MessageResponse, ResetPasswordRequest>({
+      query: (body) => ({ url: "/auth/reset-password", method: "POST", body }),
+    }),
   }),
 });
 
-export const { useGetMeQuery, useLazyGetMeQuery, useLoginMutation } = authApi;
+export const {
+  useGetMeQuery,
+  useLazyGetMeQuery,
+  useLoginMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+} = authApi;
