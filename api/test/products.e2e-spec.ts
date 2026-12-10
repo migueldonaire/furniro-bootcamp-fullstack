@@ -75,4 +75,44 @@ describe("Catalog (e2e)", () => {
     // Entonces
     expect(response.status).toBe(400);
   });
+
+  it.each([
+    ["nor", "Silla Nora"],
+    ["SOFA", "Sofá Asgaard"],
+  ])("Scenario: Search «%s» finds «%s»", async (search, title) => {
+    // Dado
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    // Cuando
+    const response = await request(server).get(`/api/v1/products?search=${search}`);
+
+    // Entonces
+    expect(response.status).toBe(200);
+    const body = response.body as { products: Product[]; total: number };
+    expect(body.products.map((product) => product.title)).toContain(title);
+  });
+
+  it("Scenario: Inactive products are not found", async () => {
+    // Dado
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    // Cuando
+    const response = await request(server).get("/api/v1/products?search=syltherine");
+
+    // Entonces
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ products: [], total: 0 });
+  });
+
+  it("Scenario: Search with no results", async () => {
+    // Dado
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    // Cuando
+    const response = await request(server).get("/api/v1/products").query({ search: "frigorífico" });
+
+    // Entonces
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ products: [], total: 0 });
+  });
 });
