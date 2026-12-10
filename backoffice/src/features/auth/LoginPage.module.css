@@ -151,6 +151,18 @@
   cursor: not-allowed;
 }
 
+/* Links of the login and the password recovery pages */
+.link {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
 .error {
   margin: 0;
   font-size: 13px;

@@ -15,7 +15,7 @@ const mockLogout = vi.hoisted(() => vi.fn());
 type GetMeResult = ReturnType<typeof useGetMeQuery>;
 
 const luis = { id: "2", name: "Luis", lastName: "Pérez", email: "luis@furniro.com", role: "ADMIN" };
-const signedIn = { auth: { token: "fake-token" } };
+const signedIn = { auth: { isSignedIn: true, sessionExpired: false } };
 
 describe("Header", () => {
   beforeEach(() => {

@@ -218,12 +218,16 @@ export class AuthService {
     return { message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo" };
   }
 
-  async forgotPassword(email: string) {
+  async forgotPassword(email: string, app = "shop") {
     // Same answer whether the email exists or not: nobody can find out who is registered
     const message = "Si existe una cuenta con ese email, te hemos enviado un enlace";
 
     const user = await this.usersService.findByEmail(email);
     if (!user) {
+      return { message };
+    }
+    // Only admins can enter the backoffice: no email for the others, but the same answer
+    if (app === "backoffice" && user.role !== "ADMIN") {
       return { message };
     }
 
@@ -236,7 +240,9 @@ export class AuthService {
       [user.id, tokenHash],
     );
 
-    const link = `${process.env.SHOP_URL}/reset-password?token=${token}`;
+    // The link opens the same web where the user asked for the email
+    const webUrl = app === "backoffice" ? process.env.BACKOFFICE_URL : process.env.SHOP_URL;
+    const link = `${webUrl}/reset-password?token=${token}`;
     await this.mailService.sendResetPassword(user.email, user.name, link);
 
     return { message };

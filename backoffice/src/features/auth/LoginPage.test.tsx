@@ -55,6 +55,17 @@ describe("Iniciar sesión en el backoffice", () => {
     expect(password).toHaveAttribute("type", "text");
   });
 
+  it("FUR-31 has the link to recover the password", () => {
+    // Given: Luis is on the login page
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: he looks for the link
+    const link = screen.getByRole("link", { name: "¿Has olvidado tu contraseña?" });
+
+    // Then: it takes him to the "forgot password" page
+    expect(link).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("Escenario: Un administrador entra", async () => {
     mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));

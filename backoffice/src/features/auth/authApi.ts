@@ -11,6 +11,10 @@ export type User = {
 
 export type LoginRequest = { email: string; password: string; captchaToken: string };
 export type LoginResponse = { message: string }; // the tokens come in HttpOnly cookies
+// app: "backoffice" makes the link of the email open the backoffice
+export type ForgotPasswordRequest = { email: string; app: "backoffice" };
+export type ResetPasswordRequest = { token: string; password: string };
+export type MessageResponse = { message: string };
 
 const authApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -40,7 +44,20 @@ const authApi = api.injectEndpoints({
     logout: builder.mutation<{ message: string }, void>({
       query: () => ({ url: "/auth/logout", method: "POST" }),
     }),
+    forgotPassword: builder.mutation<MessageResponse, ForgotPasswordRequest>({
+      query: (body) => ({ url: "/auth/forgot-password", method: "POST", body }),
+    }),
+    resetPassword: builder.mutation<MessageResponse, ResetPasswordRequest>({
+      query: (body) => ({ url: "/auth/reset-password", method: "POST", body }),
+    }),
   }),
 });
 
-export const { useGetMeQuery, useLazyGetMeQuery, useLoginMutation, useLogoutMutation } = authApi;
+export const {
+  useGetMeQuery,
+  useLazyGetMeQuery,
+  useLoginMutation,
+  useLogoutMutation,
+  useForgotPasswordMutation,
+  useResetPasswordMutation,
+} = authApi;

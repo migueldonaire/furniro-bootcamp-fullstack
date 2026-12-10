@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -180,6 +180,9 @@ export function LoginPage() {
               </button>
             </div>
             {errors.password && <p className={styles.error}>{errors.password.message}</p>}
+            <Link to="/forgot-password" className={styles.link}>
+              ¿Has olvidado tu contraseña?
+            </Link>
           </div>
 
           {/* Invisible: Google puts its badge at the bottom right */}
