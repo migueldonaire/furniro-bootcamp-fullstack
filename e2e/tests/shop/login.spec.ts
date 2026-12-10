@@ -113,9 +113,11 @@ test.describe("FUR-27 Iniciar sesión en la tienda", () => {
   });
 
   test("The session expires", async ({ page }) => {
-    // Given Ana has a token that is not valid any more
-    await page.goto("/login");
-    await page.evaluate(() => localStorage.setItem("shop-token", "expired-token"));
+    // Given Ana has session cookies that are not valid any more (FUR-179)
+    await page.context().addCookies([
+      { name: "access_token", value: "expired-token", url: "http://localhost:3000" },
+      { name: "refresh_token", value: "expired-token", url: "http://localhost:3000" },
+    ]);
 
     // When she tries to see her orders
     await page.goto("/my-orders");

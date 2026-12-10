@@ -16,7 +16,8 @@ import { MailModule } from "../mail/mail.module";
       global: true,
       useFactory: () => ({
         secret: process.env.JWT_SECRET,
-        signOptions: { expiresIn: "15m" },
+        // Short: when it expires, the web asks for a new one with the refresh token (FUR-179)
+        signOptions: { expiresIn: "5m" },
       }),
     }),
   ],

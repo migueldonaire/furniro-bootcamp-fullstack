@@ -87,12 +87,12 @@ describe("Iniciar sesión en la tienda", () => {
   });
 
   it("Escenario: Login con el CAPTCHA marcado", async () => {
-    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Sesión iniciada" }) });
     const { store } = renderWithProviders(<LoginPage />, "/login");
 
     fillForm();
 
-    await waitFor(() => expect(store.getState().auth.token).toBe("fake-token"));
+    await waitFor(() => expect(store.getState().auth.isSignedIn).toBe(true));
     expect(mockLogin).toHaveBeenCalledWith({
       email: "ana@mail.com",
       password: "Secreta123",
@@ -111,7 +111,7 @@ describe("Iniciar sesión en la tienda", () => {
   });
 
   it("Escenario: Después del login vuelve a donde iba", async () => {
-    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Sesión iniciada" }) });
     renderLoginWithRoutes("/my-orders");
 
     fillForm();
@@ -120,7 +120,7 @@ describe("Iniciar sesión en la tienda", () => {
   });
 
   it("without a previous page, goes to the home page after the login", async () => {
-    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ accessToken: "fake-token" }) });
+    mockLogin.mockReturnValue({ unwrap: () => Promise.resolve({ message: "Sesión iniciada" }) });
     renderLoginWithRoutes();
 
     fillForm();
@@ -198,5 +198,26 @@ describe("FUR-189 The CAPTCHA does not hang in the shop login", () => {
     expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
     expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it("shows the expired session notice after sessionExpired", () => {
+    const store = makeStore({ auth: { isSignedIn: false, sessionExpired: true } });
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/login"]}>
+          <LoginPage />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    );
+  });
+
+  it("does not show the expired session notice on a normal visit", () => {
+    renderWithProviders(<LoginPage />, "/login");
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

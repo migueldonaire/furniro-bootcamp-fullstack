@@ -10,7 +10,10 @@ vi.mock("./authApi", () => ({
   useLoginMutation: vi.fn(),
   useLazyGetMeQuery: vi.fn(),
   useGetMeQuery: vi.fn(),
+  useLogoutMutation: () => [mockLogout],
 }));
+
+const mockLogout = vi.hoisted(() => vi.fn());
 
 const mockLogin = vi.fn();
 const mockGetMe = vi.fn();
@@ -33,6 +36,8 @@ describe("Iniciar sesión en el backoffice", () => {
   beforeEach(() => {
     mockLogin.mockReset();
     mockGetMe.mockReset();
+    mockLogout.mockReset();
+    mockLogout.mockResolvedValue({});
     vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as ReturnType<
       typeof useLoginMutation
     >);
@@ -62,7 +67,7 @@ describe("Iniciar sesión en el backoffice", () => {
   });
 
   it("Escenario: Un administrador entra", async () => {
-    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));
     const { store } = renderWithProviders(
       <Routes>
@@ -73,16 +78,17 @@ describe("Iniciar sesión en el backoffice", () => {
     );
     fillAndSubmit();
     expect(await screen.findByText("Listado de productos")).toBeInTheDocument();
-    expect(store.getState().auth.token).toBe("token-luis");
+    expect(store.getState().auth.isSignedIn).toBe(true);
   });
 
   it("Escenario: Una clienta no puede entrar", async () => {
-    mockLogin.mockReturnValue(resolved({ accessToken: "token-ana" }));
+    mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved({ id: "u1", name: "Ana", role: "CUSTOMER" }));
     const { store } = renderWithProviders(<LoginPage />, "/login");
     fillAndSubmit();
     expect(await screen.findByText("No tienes permiso para acceder")).toBeInTheDocument();
-    expect(store.getState().auth.token).toBeNull();
+    expect(store.getState().auth.isSignedIn).toBe(false);
+    expect(mockLogout).toHaveBeenCalled(); // the API deletes her cookies
   });
 
   it("Escenario: Credenciales incorrectas", async () => {
@@ -106,14 +112,17 @@ describe("Iniciar sesión en el backoffice", () => {
   it("Scenario: After login goes back to the page it came from", async () => {
     // Given: nobody has logged in, and Luis (ADMIN) will log in correctly
     const luis = { id: "a1", name: "Luis", role: "ADMIN" };
-    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved(luis));
-    // ProtectedRoute asks /auth/me only when there is a token
+    // /auth/me answers 401 until the login has set the cookies
+    let hasCookie = false;
+    mockLogin.mockImplementation(() => {
+      hasCookie = true;
+      return resolved({ message: "Sesión iniciada" });
+    });
     vi.mocked(useGetMeQuery).mockImplementation(
-      (_arg, options) =>
-        (options?.skip
-          ? { isLoading: false, isError: false }
-          : { data: luis, isLoading: false, isError: false }) as unknown as ReturnType<
+      () =>
+        (hasCookie ? { data: luis } : { isError: true }) as unknown as ReturnType<
           typeof useGetMeQuery
         >,
     );
@@ -194,7 +203,7 @@ describe("FUR-151 CAPTCHA in the backoffice login", () => {
   it("Scenario: Admin logs in with the CAPTCHA", async () => {
     // Given: Google approves the CAPTCHA and Luis is an admin
     fakeGoogleApproves();
-    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));
     renderWithProviders(
       <Routes>
@@ -234,7 +243,7 @@ describe("FUR-151 CAPTCHA in the backoffice login", () => {
 
   it("Scenario: Tests do not depend on Google", async () => {
     // Given: the Google script is not loaded (there is no window.grecaptcha)
-    mockLogin.mockReturnValue(resolved({ accessToken: "token-luis" }));
+    mockLogin.mockReturnValue(resolved({ message: "Sesión iniciada" }));
     mockGetMe.mockReturnValue(resolved({ id: "a1", name: "Luis", role: "ADMIN" }));
     renderWithProviders(<LoginPage />, "/login");
 
@@ -301,5 +310,32 @@ describe("FUR-189 The CAPTCHA does not hang in the backoffice login", () => {
     expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
     expect(mockLogin).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: "" }));
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  });
+});
+
+describe("FUR-179 Expired session notice", () => {
+  beforeEach(() => {
+    vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as ReturnType<
+      typeof useLoginMutation
+    >);
+    vi.mocked(useLazyGetMeQuery).mockReturnValue([mockGetMe, {}, {}] as unknown as ReturnType<
+      typeof useLazyGetMeQuery
+    >);
+  });
+
+  it("shows the notice after sessionExpired", () => {
+    renderWithProviders(<LoginPage />, "/login", {
+      auth: { isSignedIn: false, sessionExpired: true },
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    );
+  });
+
+  it("does not show the notice on a normal visit", () => {
+    renderWithProviders(<LoginPage />, "/login");
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

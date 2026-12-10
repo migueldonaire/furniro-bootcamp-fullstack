@@ -8,9 +8,6 @@ test.describe("FUR-42 See the demo payment page", () => {
   test.beforeEach(async ({ page }) => {
     // Dado que Ana ha iniciado sesión y tiene un pedido pendiente (seed)
     await logInToShop(page, ANA.email);
-    await expect
-      .poll(() => page.evaluate(() => Boolean(localStorage.getItem("shop-token"))))
-      .toBe(true);
   });
 
   test("Demo notice", async ({ page }) => {

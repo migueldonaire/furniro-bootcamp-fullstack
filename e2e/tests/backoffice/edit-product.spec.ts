@@ -31,10 +31,8 @@ test.describe("FUR-47 Edit a product", () => {
   // Puts back the seed price, so the shop tests still see 121,00 €.
   // afterEach also runs when the test fails.
   test.afterEach(async ({ page }) => {
-    await page.goto("/products"); // back to the backoffice, where the token is saved
-    const token = await page.evaluate(() => localStorage.getItem("backoffice-token"));
+    // page.request sends the session cookies of the page (FUR-179)
     const response = await page.request.patch(`${API_URL}/admin/products/${NORA.id}`, {
-      headers: { Authorization: `Bearer ${token}` },
       data: { basePrice: NORA.basePrice },
     });
     expect(response.ok()).toBe(true);

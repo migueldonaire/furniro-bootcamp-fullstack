@@ -1,17 +1,33 @@
 import { describe, expect, it } from "vitest";
-import authReducer, { loggedIn, loggedOut } from "./authSlice";
+import authReducer, { loggedIn, loggedOut, sessionExpired } from "./authSlice";
 
 describe("authSlice", () => {
-  it("keeps only the token when the user logs in", () => {
-    const state = authReducer(undefined, loggedIn("token-123"));
-    expect(state).toEqual({ token: "token-123" });
+  it("starts without a session and without the expired notice", () => {
+    expect(authReducer(undefined, { type: "init" })).toEqual({
+      isSignedIn: false,
+      sessionExpired: false,
+    });
+  });
+
+  it("loggedIn marks the session as open and hides the expired notice", () => {
+    const state = authReducer({ isSignedIn: false, sessionExpired: true }, loggedIn());
+    expect(state).toEqual({ isSignedIn: true, sessionExpired: false });
+  });
+
+  it("loggedOut closes the session without the expired notice", () => {
+    const state = authReducer({ isSignedIn: true, sessionExpired: false }, loggedOut());
+    expect(state).toEqual({ isSignedIn: false, sessionExpired: false });
+  });
+
+  it("sessionExpired closes the session and turns on the notice", () => {
+    const state = authReducer({ isSignedIn: true, sessionExpired: false }, sessionExpired());
+    expect(state).toEqual({ isSignedIn: false, sessionExpired: true });
   });
 
   it("returns a new object and does not change the old one", () => {
-    const before = { token: "token-123" };
+    const before = { isSignedIn: true, sessionExpired: false };
     const after = authReducer(before, loggedOut());
-    expect(after).toEqual({ token: null });
-    expect(before).toEqual({ token: "token-123" });
+    expect(before).toEqual({ isSignedIn: true, sessionExpired: false });
     expect(after).not.toBe(before);
   });
 });

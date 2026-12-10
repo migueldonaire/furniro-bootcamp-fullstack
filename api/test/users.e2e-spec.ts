@@ -39,7 +39,7 @@ describe("Customers list (e2e)", () => {
     // Cuando: abre el listado de usuarios
     const response = await request(server)
       .get("/api/v1/admin/users")
-      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+      .set("Cookie", `access_token=${tokenFor(LUIS_ID)}`);
 
     // Entonces: recibe las cuentas y ninguna trae la contraseña
     expect(response.status).toBe(200);
@@ -55,7 +55,7 @@ describe("Customers list (e2e)", () => {
     // Cuando: llama directamente a la API del listado de usuarios
     const response = await request(server)
       .get("/api/v1/admin/users")
-      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`);
+      .set("Cookie", `access_token=${tokenFor(ANA_ID)}`);
 
     // Entonces: recibe un error 403
     expect(response.status).toBe(403);
@@ -67,7 +67,7 @@ describe("Customers list (e2e)", () => {
     // Cuando: pide directamente a la API la ficha de Luis
     const response = await request(server)
       .get(`/api/v1/admin/users/${LUIS_ID}`)
-      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`);
+      .set("Cookie", `access_token=${tokenFor(ANA_ID)}`);
 
     // Entonces: recibe un error 403
     expect(response.status).toBe(403);
@@ -79,7 +79,7 @@ describe("Customers list (e2e)", () => {
     // Cuando: Luis pide la ficha de Ana
     const response = await request(server)
       .get(`/api/v1/admin/users/${ANA_ID}`)
-      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+      .set("Cookie", `access_token=${tokenFor(LUIS_ID)}`);
 
     // Entonces: recibe sus datos y sus pedidos, sin la contraseña
     const user = response.body as { email: string; ordersCount: number; orders: unknown[] };
@@ -94,7 +94,7 @@ describe("Customers list (e2e)", () => {
   it("A customer cannot deactivate another user", async () => {
     const response = await request(server)
       .patch(`/api/v1/admin/users/${LUIS_ID}/status`)
-      .set("Authorization", `Bearer ${tokenFor(ANA_ID)}`)
+      .set("Cookie", `access_token=${tokenFor(ANA_ID)}`)
       .send({ status: "INACTIVE" });
 
     expect(response.status).toBe(403);
@@ -103,7 +103,7 @@ describe("Customers list (e2e)", () => {
   it("answers 400 when the id is not a UUID", async () => {
     const response = await request(server)
       .get("/api/v1/admin/users/abc")
-      .set("Authorization", `Bearer ${tokenFor(LUIS_ID)}`);
+      .set("Cookie", `access_token=${tokenFor(LUIS_ID)}`);
 
     expect(response.status).toBe(400);
   });

@@ -119,7 +119,7 @@ it("prefills checkout with the usual address and allows editing", async () => {
 });
 
 it("redirects a visitor to login and keeps the products in the cart", async () => {
-  const store = makeStore({ auth: { token: null } });
+  const store = makeStore();
   store.dispatch(
     itemAdded({
       productId: "nora",
