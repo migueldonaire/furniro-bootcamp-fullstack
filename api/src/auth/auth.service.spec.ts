@@ -563,3 +563,50 @@ describe("Recover password in the shop", () => {
     expect(fakeClient.release).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Recover password in the backoffice", () => {
+  const SAME_MESSAGE = "Si existe una cuenta con ese email, te hemos enviado un enlace";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.BACKOFFICE_URL = "http://localhost:5174";
+    fakePool.query.mockResolvedValue({ rows: [] });
+  });
+
+  it("Scenario: Ask for the email", async () => {
+    // Given: Luis is an admin
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u2",
+      name: "Luis",
+      email: "luis@furniro.com",
+      role: "ADMIN",
+    });
+
+    // When: he asks for the email from the backoffice
+    const result = await authService.forgotPassword("luis@furniro.com", "backoffice");
+
+    // Then: he gets an email with a link that opens the backoffice
+    expect(result).toEqual({ message: SAME_MESSAGE });
+    const [to, , link] = fakeMailService.sendResetPassword.mock.calls[0] as string[];
+    expect(to).toBe("luis@furniro.com");
+    expect(link.startsWith("http://localhost:5174/reset-password?token=")).toBe(true);
+  });
+
+  it("Scenario: A customer asks for it from the backoffice", async () => {
+    // Given: Ana is a customer, not an admin
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+      role: "CUSTOMER",
+    });
+
+    // When: someone writes "ana@mail.com" in the backoffice
+    const result = await authService.forgotPassword("ana@mail.com", "backoffice");
+
+    // Then: they see the same message and no email is sent
+    expect(result).toEqual({ message: SAME_MESSAGE });
+    expect(fakeMailService.sendResetPassword).not.toHaveBeenCalled();
+    expect(fakePool.query).not.toHaveBeenCalled();
+  });
+});
