@@ -84,12 +84,6 @@ main {
   font-weight: bold;
 }
 
-.footer {
-  padding: 16px;
-  text-align: center;
-  color: var(--color-muted);
-}
-
 .placeholder {
   color: var(--color-muted);
 }
