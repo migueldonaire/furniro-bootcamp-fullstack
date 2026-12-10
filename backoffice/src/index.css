@@ -66,24 +66,6 @@ main {
   min-height: 70vh;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 24px;
-  background: var(--color-soft);
-}
-
-.header nav {
-  display: flex;
-  gap: 16px;
-}
-
-.header a.active {
-  color: var(--color-primary);
-  font-weight: bold;
-}
-
 .placeholder {
   color: var(--color-muted);
 }
