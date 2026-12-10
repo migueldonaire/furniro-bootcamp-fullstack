@@ -1,0 +1,192 @@
+@import "../../styles/breakpoints.css";
+
+.page {
+  width: 100%;
+}
+
+.side {
+  display: none;
+}
+
+.panel {
+  padding: 32px 16px;
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.done h1 {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.doneIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  background: var(--color-soft);
+  border-radius: 50%;
+}
+
+.doneIcon img {
+  width: 32px;
+  height: 32px;
+}
+
+.doneMessage {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.loginButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  height: 48px;
+  margin-top: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.field input::placeholder {
+  color: var(--color-muted);
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(184, 142, 47, 0.15);
+}
+
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-error);
+}
+
+.submit {
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  font: inherit;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (--tablet) {
+  .panel {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  .field input {
+    font-size: 14px;
+  }
+}
+
+@media (--desktop) {
+  .page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+  }
+
+  .side {
+    display: block;
+    padding: 48px 56px;
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 85%),
+      url("../../assets/images/hero.jpg") center / cover no-repeat;
+  }
+
+  .line {
+    display: block;
+    width: 56px;
+    height: 3px;
+    margin-bottom: 24px;
+    background: var(--color-primary);
+  }
+
+  .sideTitle {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .sideIntro {
+    max-width: 340px;
+    margin: 12px 0 32px;
+    font-size: 18px;
+    color: var(--color-text);
+  }
+
+  .panel {
+    align-self: center;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 32px 48px;
+  }
+
+  .form {
+    gap: 12px;
+  }
+
+  .field input {
+    height: 42px;
+  }
+
+  .submit {
+    height: 44px;
+    margin-top: 4px;
+  }
+}

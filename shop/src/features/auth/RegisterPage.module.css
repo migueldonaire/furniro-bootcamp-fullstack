@@ -195,6 +195,21 @@
   color: var(--color-muted);
 }
 
+.resend {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.resend:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
 /* A link that looks like the "Crear cuenta" button */
 .loginButton {
   display: flex;
