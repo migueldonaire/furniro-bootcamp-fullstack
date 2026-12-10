@@ -256,4 +256,26 @@ export class AdminProductsService {
     );
     return result.rows[0];
   }
+
+  // Deletes one image of a product.
+  // If it was the primary one, the next one (lowest sort_order) becomes the primary.
+  async deleteImage(productId: string, imageId: string): Promise<void> {
+    const result = await this.pool.query<{ isPrimary: boolean }>(
+      'DELETE FROM product_images WHERE id = $1 AND product_id = $2 RETURNING is_primary AS "isPrimary"',
+      [imageId, productId],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException("Image not found");
+    }
+
+    if (result.rows[0].isPrimary) {
+      await this.pool.query(
+        `
+          UPDATE product_images SET is_primary = true
+          WHERE id = (SELECT id FROM product_images WHERE product_id = $1 ORDER BY sort_order LIMIT 1)
+        `,
+        [productId],
+      );
+    }
+  }
 }

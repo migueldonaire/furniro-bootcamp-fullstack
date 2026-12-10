@@ -61,4 +61,22 @@ export class AdminProductsController {
   async deactivate(@Param("id", ParseUUIDPipe) id: string) {
     return this.adminProductsService.deactivate(id);
   }
+
+  @Patch(":id/images/:imageId/primary")
+  @UseGuards(AuthGuard, AdminGuard)
+  async setPrimaryImage(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("imageId", ParseUUIDPipe) imageId: string,
+  ) {
+    return this.adminProductsService.setPrimaryImage(id, imageId);
+  }
+
+  @Delete(":id/images/:imageId")
+  @UseGuards(AuthGuard, AdminGuard)
+  async deleteImage(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("imageId", ParseUUIDPipe) imageId: string,
+  ) {
+    return this.adminProductsService.deleteImage(id, imageId);
+  }
 }

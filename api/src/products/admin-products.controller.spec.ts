@@ -11,6 +11,8 @@ describe("AdminProductsController", () => {
   let findOne: jest.Mock;
   let update: jest.Mock;
   let deactivate: jest.Mock;
+  let setPrimaryImage: jest.Mock;
+  let deleteImage: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
@@ -19,12 +21,16 @@ describe("AdminProductsController", () => {
     findOne = jest.fn().mockResolvedValue({ id: "p1", name: "Silla Nora" });
     update = jest.fn().mockResolvedValue({ id: "p1", basePrice: "120.00" });
     deactivate = jest.fn().mockResolvedValue({ id: "p1", status: "INACTIVE" });
+    setPrimaryImage = jest.fn().mockResolvedValue({ id: "img-3", isPrimary: true });
+    deleteImage = jest.fn().mockResolvedValue(undefined);
     controller = new AdminProductsController({
       findAll,
       create,
       findOne,
       update,
       deactivate,
+      setPrimaryImage,
+      deleteImage,
     } as unknown as AdminProductsService);
   });
 
@@ -138,5 +144,36 @@ describe("AdminProductsController", () => {
 
     // Entonces: AuthGuard (sin token → 401) y AdminGuard (Ana, CUSTOMER → 403), en ese orden
     expect(guards).toEqual([AuthGuard, AdminGuard]);
+  });
+
+  it("passes the product and the image to setPrimaryImage and returns the image", async () => {
+    // Dado / Cuando: el controlador recibe PATCH /admin/products/p1/images/img-3/primary
+    const response = await controller.setPrimaryImage("p1", "img-3");
+
+    // Entonces: el servicio marca esa imagen de ese producto y su respuesta llega al cliente
+    expect(setPrimaryImage).toHaveBeenCalledWith("p1", "img-3");
+    expect(response).toEqual({ id: "img-3", isPrimary: true });
+  });
+
+  it("passes the product and the image to deleteImage", async () => {
+    // Dado / Cuando: el controlador recibe DELETE /admin/products/p1/images/img-2
+    await controller.deleteImage("p1", "img-2");
+
+    // Entonces: el servicio borra esa imagen de ese producto
+    expect(deleteImage).toHaveBeenCalledWith("p1", "img-2");
+  });
+
+  it("only an admin can change the primary image or delete an image", () => {
+    // Dado: los métodos setPrimaryImage (PATCH .../primary) y deleteImage (DELETE .../images/:imageId)
+    for (const name of ["setPrimaryImage", "deleteImage"]) {
+      const method = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, name)
+        ?.value as object;
+
+      // Cuando: leemos qué guards tiene puestos con @UseGuards
+      const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];
+
+      // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+      expect(guards).toEqual([AuthGuard, AdminGuard]);
+    }
   });
 });

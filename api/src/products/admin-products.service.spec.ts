@@ -463,4 +463,46 @@ describe("AdminProductsService", () => {
       expect(query).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("deleteImage", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+
+    it("Scenario: delete an image", async () => {
+      // Dado: la «Silla Nora» tiene 3 imágenes y Luis borra una que no es la principal
+      query.mockResolvedValueOnce({ rows: [{ isPrimary: false }] });
+
+      // Cuando: Luis borra una
+      await service.deleteImage(NORA_ID, "img-2");
+
+      // Entonces: se borra esa imagen de la «Silla Nora» (quedan 2) y no se toca la principal
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM product_images"), [
+        "img-2",
+        NORA_ID,
+      ]);
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it("when the primary image is deleted, the next one becomes the primary", async () => {
+      // Dado: Luis borra la imagen principal
+      query
+        .mockResolvedValueOnce({ rows: [{ isPrimary: true }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      // Cuando: la borra
+      await service.deleteImage(NORA_ID, "img-1");
+
+      // Entonces: se marca como principal la siguiente de la silla
+      expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("is_primary = true"), [
+        NORA_ID,
+      ]);
+    });
+
+    it("throws 404 when the image does not exist", async () => {
+      // Dado: el DELETE no borra nada
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando / Entonces: lanza NotFoundException
+      await expect(service.deleteImage(NORA_ID, "no-existe")).rejects.toThrow(NotFoundException);
+    });
+  });
 });
