@@ -1,8 +1,17 @@
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuthGuard } from "../auth/auth.guard";
 import { AdminProductsController } from "./admin-products.controller";
 import { AdminProductsService } from "./admin-products.service";
+import { uploadImage, type UploadedImage } from "./product-image";
+
+// Usa el product-image real (validateImage...) y solo cambia uploadImage por uno falso:
+// así los tests no suben nada a Supabase
+jest.mock("./product-image", () => ({
+  ...jest.requireActual<typeof import("./product-image")>("./product-image"),
+  uploadImage: jest.fn(),
+}));
 
 describe("AdminProductsController", () => {
   let controller: AdminProductsController;
@@ -13,6 +22,7 @@ describe("AdminProductsController", () => {
   let deactivate: jest.Mock;
   let setPrimaryImage: jest.Mock;
   let deleteImage: jest.Mock;
+  let addImage: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
@@ -23,6 +33,7 @@ describe("AdminProductsController", () => {
     deactivate = jest.fn().mockResolvedValue({ id: "p1", status: "INACTIVE" });
     setPrimaryImage = jest.fn().mockResolvedValue({ id: "img-3", isPrimary: true });
     deleteImage = jest.fn().mockResolvedValue(undefined);
+    addImage = jest.fn().mockResolvedValue({ id: "img-1", isPrimary: true });
     controller = new AdminProductsController({
       findAll,
       create,
@@ -31,6 +42,7 @@ describe("AdminProductsController", () => {
       deactivate,
       setPrimaryImage,
       deleteImage,
+      addImage,
     } as unknown as AdminProductsService);
   });
 
@@ -175,5 +187,87 @@ describe("AdminProductsController", () => {
       // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
       expect(guards).toEqual([AuthGuard, AdminGuard]);
     }
+  });
+
+  describe("addImage (POST /admin/products/:id/images)", () => {
+    const ASGAARD_ID = "d0000000-0000-4000-8000-000000000006";
+    const URL = "https://test.supabase.co/storage/v1/object/public/products/mesa.jpg";
+
+    // Un fichero como el que deja FileInterceptor: cada test cambia solo lo que necesita
+    const image = (changes: Partial<UploadedImage> = {}): UploadedImage => ({
+      originalname: "mesa.jpg",
+      mimetype: "image/jpeg",
+      size: 500 * 1024, // 500 KB
+      buffer: Buffer.from(""),
+      ...changes,
+    });
+
+    beforeEach(() => {
+      jest.mocked(uploadImage).mockReset().mockResolvedValue(URL);
+    });
+
+    it("Scenario: upload the first image", async () => {
+      // Dado: la «Mesa Asgaard» existe
+      const file = image();
+
+      // Cuando: Luis sube "mesa.jpg"
+      const response = await controller.addImage(ASGAARD_ID, file);
+
+      // Entonces: se sube a Supabase y se guarda su URL (el servicio decide que es la principal)
+      expect(uploadImage).toHaveBeenCalledWith(ASGAARD_ID, file);
+      expect(addImage).toHaveBeenCalledWith(ASGAARD_ID, URL);
+      expect(response).toEqual({ id: "img-1", isPrimary: true });
+    });
+
+    it("Scenario: a file that is not an image", async () => {
+      // Cuando: Luis sube "precios.pdf"
+      const pdf = image({ originalname: "precios.pdf", mimetype: "application/pdf" });
+
+      // Entonces: ve «Solo se admiten imágenes JPG, PNG o WEBP» y no se sube nada
+      await expect(controller.addImage(ASGAARD_ID, pdf)).rejects.toThrow(
+        new BadRequestException("Solo se admiten imágenes JPG, PNG o WEBP"),
+      );
+      expect(uploadImage).not.toHaveBeenCalled();
+    });
+
+    it("Scenario: an image that is too big", async () => {
+      // Cuando: Luis sube una imagen de 5 MB
+      const bigImage = image({ size: 5 * 1024 * 1024 });
+
+      // Entonces: ve «La imagen no puede pasar de 2 MB» y no se sube nada
+      await expect(controller.addImage(ASGAARD_ID, bigImage)).rejects.toThrow(
+        new BadRequestException("La imagen no puede pasar de 2 MB"),
+      );
+      expect(uploadImage).not.toHaveBeenCalled();
+    });
+
+    it("throws 400 when no file arrives", async () => {
+      // Cuando: llega la petición sin fichero
+      // Entonces: 400 «Falta la imagen»
+      await expect(controller.addImage(ASGAARD_ID, undefined)).rejects.toThrow(
+        new BadRequestException("Falta la imagen"),
+      );
+    });
+
+    it("throws 404 and uploads nothing when the product does not exist", async () => {
+      // Dado: el producto no existe
+      findOne.mockRejectedValue(new NotFoundException("Product not found"));
+
+      // Cuando / Entonces: 404, y no se llena Supabase de ficheros que no sirven
+      await expect(controller.addImage(ASGAARD_ID, image())).rejects.toThrow(NotFoundException);
+      expect(uploadImage).not.toHaveBeenCalled();
+    });
+
+    it("only an admin can upload an image", () => {
+      // Dado: el método addImage del controlador
+      const method = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, "addImage")
+        ?.value as object;
+
+      // Cuando: leemos qué guards tiene puestos con @UseGuards
+      const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];
+
+      // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+      expect(guards).toEqual([AuthGuard, AdminGuard]);
+    });
   });
 });
