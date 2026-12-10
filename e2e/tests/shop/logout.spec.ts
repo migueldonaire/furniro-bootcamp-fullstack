@@ -1,15 +1,22 @@
+import { type Page } from "@playwright/test";
 import { ANA, expect, logInToShop, test } from "../fixtures";
+
+// «Cerrar sesión» is inside the account dropdown of the header (FUR-192)
+async function logOut(page: Page) {
+  await page.getByRole("button", { name: "Mi cuenta" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+}
 
 test.describe("FUR-29 Log out of the shop", () => {
   test.beforeEach(async ({ page }) => {
     // Dado que Ana ha iniciado sesión en la tienda
     await logInToShop(page, ANA.email);
-    await expect(page.getByRole("banner")).toContainText("Hola, Ana");
+    await expect(page.getByRole("button", { name: "Mi cuenta" })).toContainText("Ana");
   });
 
   test("Log out of the store", async ({ page }) => {
     // Cuando pulsa «Cerrar sesión»
-    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await logOut(page);
 
     // Entonces deja de ver su nombre y ve «Iniciar sesión»
     await expect(page.getByRole("banner")).not.toContainText("Ana");
@@ -18,7 +25,7 @@ test.describe("FUR-29 Log out of the shop", () => {
 
   test("After logging out, you don't see your orders", async ({ page }) => {
     // Dado que Ana ha cerrado sesión
-    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await logOut(page);
     await expect.poll(() => page.evaluate(() => localStorage.getItem("shop-token"))).toBeNull();
 
     // Cuando intenta abrir «Mis pedidos»
