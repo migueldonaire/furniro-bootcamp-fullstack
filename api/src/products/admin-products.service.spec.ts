@@ -425,4 +425,42 @@ describe("AdminProductsService", () => {
       );
     });
   });
+
+  describe("setPrimaryImage", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+    const THIRD_IMAGE_ID = "img-3";
+
+    it("Scenario: change the primary image", async () => {
+      // Dado: la «Silla Nora» tiene 3 imágenes y la 3.ª existe
+      const third = { id: THIRD_IMAGE_ID, url: "nora-3.jpg", sortOrder: 2, isPrimary: true };
+      query
+        .mockResolvedValueOnce({ rows: [{ id: THIRD_IMAGE_ID }] }) // 1. SELECT: la imagen existe
+        .mockResolvedValueOnce({ rows: [] }) // 2. UPDATE: quita la principal
+        .mockResolvedValueOnce({ rows: [third] }); // 3. UPDATE: marca la 3.ª
+
+      // Cuando: Luis marca la tercera como principal
+      const image = await service.setPrimaryImage(NORA_ID, THIRD_IMAGE_ID);
+
+      // Entonces: primero se quita la principal de la silla y después se marca la 3.ª
+      expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("is_primary = false"), [
+        NORA_ID,
+      ]);
+      expect(query).toHaveBeenNthCalledWith(3, expect.stringContaining("is_primary = true"), [
+        THIRD_IMAGE_ID,
+      ]);
+      expect(image).toEqual(third);
+    });
+
+    it("throws 404 when the image does not exist", async () => {
+      // Dado: el SELECT no encuentra la imagen
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando / Entonces: lanza NotFoundException...
+      await expect(service.setPrimaryImage(NORA_ID, "no-existe")).rejects.toThrow(
+        NotFoundException,
+      );
+      // ...y no hace ningún UPDATE
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+  });
 });

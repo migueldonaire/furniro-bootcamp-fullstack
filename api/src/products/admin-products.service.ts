@@ -231,4 +231,29 @@ export class AdminProductsService {
     );
     return result.rows[0];
   }
+
+  // Makes one image the primary one of its product.
+  // Only one primary image per product (unique index), so first the old one is unmarked.
+  async setPrimaryImage(productId: string, imageId: string): Promise<ProductImage> {
+    const found = await this.pool.query(
+      "SELECT id FROM product_images WHERE id = $1 AND product_id = $2",
+      [imageId, productId],
+    );
+    if (found.rows.length === 0) {
+      throw new NotFoundException("Image not found");
+    }
+
+    await this.pool.query("UPDATE product_images SET is_primary = false WHERE product_id = $1", [
+      productId,
+    ]);
+    const result = await this.pool.query<ProductImage>(
+      `
+        UPDATE product_images SET is_primary = true
+        WHERE id = $1
+        RETURNING id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+      `,
+      [imageId],
+    );
+    return result.rows[0];
+  }
 }
