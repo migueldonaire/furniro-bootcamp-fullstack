@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  padding: 12px;
+  padding: 12px 16px;
   background: var(--color-bg);
 }
 
@@ -155,7 +155,8 @@
   .header {
     flex-wrap: nowrap;
     min-height: 80px;
-    padding: 0 100px 0 54px;
+    /* Same width as <main>: on a wide screen the side padding grows */
+    padding: 0 max(16px, calc((100% - var(--max-width-content)) / 2 + 16px));
   }
 
   .logo {
