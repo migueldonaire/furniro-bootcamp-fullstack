@@ -11,6 +11,7 @@ const order = {
   id: "order-1",
   orderDate: "2026-11-02T17:30:00Z",
   status: "PENDING" as const,
+  customer: { fullName: "Ana López", email: "ana@mail.com", phone: "611223344" },
   address: {
     fullName: "Ana López",
     phone: "611223344",
@@ -28,6 +29,7 @@ const order = {
       quantity: 2,
       unitPrice: 100,
       taxRate: 21,
+      imageUrl: "/images/silla-nora.jpg",
     },
   ],
   subtotal: 200,
@@ -59,6 +61,10 @@ describe("MyOrderPage", () => {
     const line = within(screen.getByRole("row", { name: /Silla Nora/ }));
     expect(line.getByRole("cell", { name: "2" })).toBeVisible();
     expect(line.getByRole("cell", { name: /100,00\s*€/ })).toBeVisible();
+    expect(line.getByRole("img", { name: "Foto de Silla Nora" })).toHaveAttribute(
+      "src",
+      "/images/silla-nora.jpg",
+    );
     for (const [label, amount] of [
       ["Subtotal", "200,00 €"],
       ["IVA", "42,00 €"],
@@ -69,7 +75,12 @@ describe("MyOrderPage", () => {
         amount,
       );
     }
-    expect(screen.getByText(/Pendiente/)).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Estado del pedido" })).getByText("Pendiente"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Cliente" })).getByText("ana@mail.com"),
+    ).toBeVisible();
     expect(screen.getByText(/Calle Colón 10/)).toHaveTextContent("46004 Valencia");
   });
 
