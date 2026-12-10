@@ -22,7 +22,8 @@ async function bootstrap() {
     .setTitle("Furniro API")
     .setDescription("Catalog, cart checkout, orders and backoffice")
     .setVersion(process.env.APP_VERSION ?? "dev")
-    .addBearerAuth()
+    // FUR-179: the session is the access_token cookie. In /docs, call POST /auth/login first
+    .addCookieAuth("access_token")
     .build();
   SwaggerModule.setup("docs", app, SwaggerModule.createDocument(app, config));
 

@@ -8,16 +8,17 @@ type ProtectedRouteProps = {
 
 // Hiding pages is NOT security: the API must check the token and the role too
 export function ProtectedRoute({ role }: ProtectedRouteProps) {
-  const token = useAppSelector((state) => state.auth.token);
+  const isSignedIn = useAppSelector((state) => state.auth.isSignedIn);
+  const sessionExpired = useAppSelector((state) => state.auth.sessionExpired);
   const location = useLocation();
-  // Without a token there is nobody to ask for: skip the request
-  const { data: user, isLoading, isError } = useGetMeQuery(undefined, { skip: !token });
+  // FUR-179: we cannot read the cookie, so we always ask the API who we are
+  const { data: user, isError } = useGetMeQuery();
 
-  if (!token || isError) {
-    // No token, or the API says it is not valid (expired...): to the login
+  if (!isSignedIn && (sessionExpired || isError)) {
+    // No session, or it has expired: to the login, and then back here
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  if (isLoading || !user) {
+  if (!user) {
     return <p>Cargando...</p>;
   }
   if (role && user.role !== role) {

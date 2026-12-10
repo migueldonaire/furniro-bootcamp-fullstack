@@ -3,18 +3,10 @@ import type { CartItem } from "../features/cart/cartSlice";
 import { api } from "./api";
 import { rootReducer } from "./rootReducer";
 
-// In localStorage go only the token and the cart, never the user or other personal data.
-// When the app starts, ProtectedRoute asks GET /auth/me who the user is.
-const TOKEN_KEY = "shop-token";
+// In localStorage goes only the cart, never the token, the user or other personal data.
+// FUR-179: the session lives in HttpOnly cookies; GET /auth/me says who the user is.
 const CART_KEY = "shop-cart";
-
-function loadToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+const OLD_TOKEN_KEY = "shop-token"; // where the token was before FUR-179
 
 function isCartItem(item: CartItem): boolean {
   return typeof item?.productId === "string" && typeof item?.quantity === "number";
@@ -41,14 +33,14 @@ export function makeStore(preloadedState?: Partial<ReturnType<typeof rootReducer
   });
 }
 
-// The session and the cart are kept when you reload the page or open another tab
-export const store = makeStore({ auth: { token: loadToken() }, cart: loadCart() });
+// The cart is kept when you reload the page or open another tab
+export const store = makeStore({ cart: loadCart() });
+
+// Deletes the token that older versions saved in localStorage
+localStorage.removeItem(OLD_TOKEN_KEY);
 
 store.subscribe(() => {
-  const { auth, cart } = store.getState();
-  if (auth.token) localStorage.setItem(TOKEN_KEY, auth.token);
-  else localStorage.removeItem(TOKEN_KEY);
-  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  localStorage.setItem(CART_KEY, JSON.stringify(store.getState().cart));
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

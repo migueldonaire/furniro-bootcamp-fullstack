@@ -15,6 +15,12 @@ import { RecaptchaService } from "./recaptcha.service";
 import { RegisterDto } from "./register.dto";
 
 const VERIFY_EMAIL_HOURS = 24;
+const REFRESH_TOKEN_DAYS = 7;
+
+// The SHA-256 of a token: the database keeps this, never the token itself
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 type UserToken = { userId: string; usedAt: Date | null; expired: boolean };
 
@@ -50,7 +56,50 @@ export class AuthService {
     }
     const payload = { sub: user.id };
     const accessToken = this.jwtService.sign(payload);
-    return { accessToken };
+
+    // Refresh token: a long random text that lasts 7 days and is saved (hashed) in the database.
+    // It is only used to ask for a new access token, and logout can revoke it.
+    const refreshToken = randomBytes(32).toString("hex");
+    await this.pool.query(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, now() + make_interval(days => $3))`,
+      [user.id, hashToken(refreshToken), REFRESH_TOKEN_DAYS],
+    );
+
+    return { accessToken, refreshToken };
+  }
+
+  // A new access token (5 minutes) if the refresh token exists, is not revoked and has not expired
+  async refresh(refreshToken: string) {
+    const { rows } = await this.pool.query<{
+      userId: string;
+      revokedAt: Date | null;
+      expired: boolean;
+    }>(
+      `SELECT user_id AS "userId", revoked_at AS "revokedAt", expires_at < now() AS expired
+       FROM refresh_tokens
+       WHERE token_hash = $1`,
+      [hashToken(refreshToken)],
+    );
+    const stored = rows[0];
+
+    if (!stored || stored.revokedAt || stored.expired) {
+      throw new UnauthorizedException("Tu sesión ha caducado. Vuelve a iniciar sesión.");
+    }
+
+    // AuthGuard still checks on every request that the user exists and is ACTIVE
+    return { accessToken: this.jwtService.sign({ sub: stored.userId }) };
+  }
+
+  // Revokes the refresh token. The access token already given keeps working
+  // until it expires (5 minutes at most): that is the trade-off of this design.
+  async logout(refreshToken: string) {
+    await this.pool.query(
+      "UPDATE refresh_tokens SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL",
+      [hashToken(refreshToken)],
+    );
+    // Same answer if the token does not exist: logging out twice is not an error
+    return { message: "Sesión cerrada" };
   }
 
   async register(dto: RegisterDto) {

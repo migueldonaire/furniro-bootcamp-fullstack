@@ -36,7 +36,7 @@ describe("Change order status (e2e)", () => {
     // Cuando: llama directamente a la API para cambiar el estado de su pedido
     const response = await request(server)
       .patch("/api/v1/admin/orders/f0000000-0000-4000-8000-000000000001/status")
-      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Cookie", `access_token=${accessToken}`)
       .send({ status: "SHIPPED" });
 
     // Entonces: recibe un error 403

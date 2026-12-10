@@ -4,9 +4,6 @@ test("FUR-44 · opens an order from My Orders and shows its details", async ({ p
   const orderPath = "/my-orders/f0000000-0000-4000-8000-000000000001";
 
   await logInToShop(page, ANA.email);
-  await expect
-    .poll(() => page.evaluate(() => Boolean(localStorage.getItem("shop-token"))))
-    .toBe(true);
   await page.goto("/my-orders");
 
   const orderLink = page

@@ -1,5 +1,10 @@
 /// <reference types="jest" />
-import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verify } from "argon2";
 import { createHash } from "node:crypto";
@@ -47,6 +52,7 @@ describe("Iniciar sesión en la tienda", () => {
     jest.clearAllMocks();
     fakeJwtService.sign.mockReturnValue("fake-token");
     fakeRecaptchaService.verify.mockResolvedValue(true); // Google says "human" by default
+    fakePool.query.mockResolvedValue({ rows: [], rowCount: 1 }); // the INSERT of the refresh token
   });
 
   it("Escenario: Login con el CAPTCHA marcado", async () => {
@@ -58,7 +64,8 @@ describe("Iniciar sesión en la tienda", () => {
     const result = await authService.login("ana@mail.com", "Secreta123", "browser-token");
 
     // Entonces: entra (recibe su token) y se ha preguntado a Google por el CAPTCHA
-    expect(result).toEqual({ accessToken: "fake-token" });
+    expect(result.accessToken).toBe("fake-token");
+    expect(typeof result.refreshToken).toBe("string");
     expect(fakeJwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: "u1" }));
     expect(fakeRecaptchaService.verify).toHaveBeenCalledWith("browser-token");
   });
@@ -561,5 +568,90 @@ describe("Recover password in the shop", () => {
     expect(sqls).toContain("ROLLBACK");
     expect(sqls).not.toContain("COMMIT");
     expect(fakeClient.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FUR-179 Refresh token", () => {
+  // What the SELECT of refresh() finds in refresh_tokens
+  function storedToken(overrides: { revokedAt?: Date | null; expired?: boolean } = {}) {
+    return { rows: [{ userId: "u1", revokedAt: null, expired: false, ...overrides }] };
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    fakeJwtService.sign.mockReturnValue("new-access-token");
+    fakeRecaptchaService.verify.mockResolvedValue(true);
+    fakePool.query.mockResolvedValue({ rows: [], rowCount: 1 });
+  });
+
+  it("login saves only the hash of the refresh token, for 7 days", async () => {
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      email: "ana@mail.com",
+      passwordHash: "$argon2id$hash",
+      status: "ACTIVE",
+    });
+    jest.mocked(verify).mockResolvedValue(true);
+
+    const { refreshToken } = await authService.login("ana@mail.com", "Secreta123", "captcha");
+
+    const [sql, params] = fakePool.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain("INSERT INTO refresh_tokens");
+    expect(params).toEqual(["u1", createHash("sha256").update(refreshToken).digest("hex"), 7]);
+    expect(params).not.toContain(refreshToken);
+  });
+
+  it("Refresh with a valid token gives a new access token", async () => {
+    fakePool.query.mockResolvedValue(storedToken());
+
+    const result = await authService.refresh("valid-refresh-token");
+
+    expect(result).toEqual({ accessToken: "new-access-token" });
+    expect(fakeJwtService.sign).toHaveBeenCalledWith({ sub: "u1" });
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("FROM refresh_tokens"), [
+      createHash("sha256").update("valid-refresh-token").digest("hex"),
+    ]);
+  });
+
+  it("Refresh after logout answers 401", async () => {
+    await authService.logout("ana-refresh-token");
+    expect(fakePool.query).toHaveBeenCalledWith(expect.stringContaining("SET revoked_at = now()"), [
+      createHash("sha256").update("ana-refresh-token").digest("hex"),
+    ]);
+
+    fakePool.query.mockResolvedValue(storedToken({ revokedAt: new Date() }));
+    const promise = authService.refresh("ana-refresh-token");
+
+    await expect(promise).rejects.toThrow(UnauthorizedException);
+    expect(fakeJwtService.sign).not.toHaveBeenCalled();
+  });
+
+  it("Refresh with an expired token answers 401", async () => {
+    fakePool.query.mockResolvedValue(storedToken({ expired: true }));
+
+    await expect(authService.refresh("old-refresh-token")).rejects.toThrow(UnauthorizedException);
+    expect(fakeJwtService.sign).not.toHaveBeenCalled();
+  });
+
+  it("Refresh with a token revoked by hand answers 401", async () => {
+    // UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = '...' (done in the database)
+    fakePool.query.mockResolvedValue(storedToken({ revokedAt: new Date("2026-12-10T10:00:00Z") }));
+
+    await expect(authService.refresh("revoked-refresh-token")).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it("Refresh with an invented token answers 401", async () => {
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    await expect(authService.refresh("invented")).rejects.toThrow(UnauthorizedException);
+    expect(fakeJwtService.sign).not.toHaveBeenCalled();
+  });
+
+  it("logout answers the same if the token does not exist", async () => {
+    fakePool.query.mockResolvedValue({ rows: [], rowCount: 0 });
+
+    await expect(authService.logout("invented")).resolves.toEqual({ message: "Sesión cerrada" });
   });
 });

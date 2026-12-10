@@ -38,10 +38,8 @@ test.describe("FUR-48 Activate or deactivate a product", () => {
   // Activates the "Silla Nora" again, as in the seed, so the other tests still see it.
   // afterEach also runs when the test fails.
   test.afterEach(async ({ page }) => {
-    await page.goto("/products"); // back to the backoffice, where the token is saved
-    const token = await page.evaluate(() => localStorage.getItem("backoffice-token"));
+    // page.request sends the session cookies of the page (FUR-179)
     const response = await page.request.patch(`${API_URL}/admin/products/${NORA.id}`, {
-      headers: { Authorization: `Bearer ${token}` },
       data: { status: "ACTIVE" },
     });
     expect(response.ok()).toBe(true);

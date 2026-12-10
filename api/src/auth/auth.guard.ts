@@ -9,6 +9,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Request } from "express";
 import { UsersService } from "../users/users.service";
 import { User } from "../users/user";
+import { ACCESS_COOKIE, readCookie } from "./cookies";
 
 declare module "express" {
   interface Request {
@@ -45,9 +46,8 @@ export class AuthGuard implements CanActivate {
     request.user = user;
     return true;
   }
+  // FUR-179: the token only comes in the HttpOnly cookie, never in the Authorization header
   private extractToken(request: Request): string | undefined {
-    const authHeader = request.headers.authorization;
-    if (!authHeader?.startsWith("Bearer ")) return undefined;
-    return authHeader.split(" ")[1];
+    return readCookie(request, ACCESS_COOKIE);
   }
 }

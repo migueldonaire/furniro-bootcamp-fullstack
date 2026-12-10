@@ -5,7 +5,10 @@ import { loggedIn } from "../../features/auth/authSlice";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { AccountMenu } from "./AccountMenu";
 
-vi.mock("../../features/auth/authApi", () => ({ useGetMeQuery: vi.fn() }));
+vi.mock("../../features/auth/authApi", () => ({
+  useGetMeQuery: vi.fn(),
+  useLogoutMutation: () => [vi.fn().mockResolvedValue({})],
+}));
 
 it("clears the session and hides the account identity when signing out", () => {
   vi.mocked(useGetMeQuery).mockReturnValue({
@@ -21,13 +24,13 @@ it("clears the session and hides the account identity when signing out", () => {
   });
   const { store } = renderWithProviders(<AccountMenu />, "/my-orders");
   act(() => {
-    store.dispatch(loggedIn("test-token"));
+    store.dispatch(loggedIn());
   });
   expect(screen.getByText("Ana López")).toBeVisible();
 
   fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
-  expect(store.getState().auth.token).toBeNull();
+  expect(store.getState().auth.isSignedIn).toBe(false);
   expect(screen.queryByText("Ana López")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Cerrar sesión" })).not.toBeInTheDocument();
 });
