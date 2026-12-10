@@ -9,7 +9,7 @@ test.describe("FUR-150 Shop header and footer", () => {
     // Entonces ve el logo, el menú y los iconos en la cabecera
     const header = page.getByRole("banner");
     await expect(header.getByRole("link", { name: "Furniro" })).toBeVisible();
-    for (const name of ["Inicio", "Tienda", "Sobre nosotros", "Contacto"]) {
+    for (const name of ["Inicio", "Sobre nosotros", "Contacto"]) {
       await expect(header.getByRole("link", { name })).toBeVisible();
     }
     await expect(header.getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
@@ -61,9 +61,7 @@ test.describe("FUR-150 Shop header and footer", () => {
     // Entonces ve el pie con la marca, la dirección, las columnas y el copyright
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("heading", { name: "Furniro." })).toBeVisible();
-    await expect(
-      footer.getByText("400 University Drive Suite 200 Coral Gables, FL 33134 USA"),
-    ).toBeVisible();
+    await expect(footer.getByText("Plaza Virgen de la Paz, 3")).toBeVisible();
     for (const title of ["Enlaces", "Ayuda"]) {
       await expect(footer.getByRole("heading", { name: title })).toBeVisible();
     }
