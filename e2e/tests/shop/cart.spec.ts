@@ -90,6 +90,21 @@ test.describe("FUR-39 Ver el resumen del carrito con IVA y envío", () => {
     await expect(page.getByRole("button", { name: "Finalizar compra" })).toBeDisabled();
   });
 });
+test.describe("FUR-190 Same price in the product page and the cart", () => {
+  test("The cart line shows the price with VAT", async ({ page }) => {
+    // Dado que la ficha enseña la "Silla Nora" a 121,00 € (con IVA)
+    await page.goto(CHAIR_NORA_URL);
+    await expect(page.getByText(/121,00\s€/)).toBeVisible();
+
+    // Cuando la añade y abre el carrito
+    await addChairNoraToCart(page, 1);
+    await page.getByRole("banner").getByRole("link", { name: "Carrito" }).click();
+
+    // Entonces la línea enseña también 121,00 € (precio y subtotal de la línea)
+    await expect(page.getByText(/^121,00\s€$/)).toHaveCount(2);
+  });
+});
+
 test.describe("FUR-190 Keep the cart when reloading", () => {
   test("The cart stays the same after reloading the page", async ({ page }) => {
     await addChairNoraToCart(page, 2);
