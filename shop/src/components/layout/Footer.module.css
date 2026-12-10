@@ -37,31 +37,6 @@
   font-weight: 500;
 }
 
-.newsletter {
-  display: flex;
-  gap: 12px;
-}
-
-.newsletter input {
-  min-width: 0;
-  flex: 0 1 200px;
-  border: none;
-  border-bottom: 1px solid #000;
-  font: inherit;
-  font-size: 14px;
-}
-
-.newsletter button {
-  border: none;
-  border-bottom: 1px solid #000;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  text-transform: uppercase;
-}
-
 .bottom {
   display: flex;
   flex-wrap: wrap;
@@ -72,14 +47,14 @@
   border-top: 1px solid rgb(0 0 0 / 17%);
 }
 
-/* Escritorio: 4 columnas */
+/* Escritorio: 3 columnas */
 @media (--desktop) {
   .footer {
     padding: 48px 100px 32px;
   }
 
   .columns {
-    grid-template-columns: 2fr 1fr 1fr 2fr;
+    grid-template-columns: 2fr 1fr 1fr;
   }
 }
 .muted {

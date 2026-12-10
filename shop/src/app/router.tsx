@@ -17,6 +17,7 @@ import { MyOrdersPage } from "../features/myOrders/MyOrdersPage";
 import { MyOrderPage } from "../features/myOrders/MyOrderPage";
 import { AboutPage } from "../features/about/AboutPage";
 import { ContactPage } from "../features/about/ContactPage";
+import { InfoPage } from "../features/legal/InfoPage";
 
 // All the pages of the MVP are already here (as placeholders).
 // Your card changes the page file, not this router.
@@ -36,6 +37,9 @@ export const router = createBrowserRouter([
       { path: "verify-email", element: <VerifyEmailPage /> },
       { path: "about", element: <AboutPage /> },
       { path: "contact", element: <ContactPage /> },
+      { path: "payment-methods", element: <InfoPage title="Formas de pago" /> },
+      { path: "returns", element: <InfoPage title="Devoluciones" /> },
+      { path: "privacy", element: <InfoPage title="Política de privacidad" /> },
       {
         element: <ProtectedRoute />, // only logged-in users
         children: [
