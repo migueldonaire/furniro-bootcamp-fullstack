@@ -24,10 +24,9 @@ async function createPendingOrder(request: APIRequestContext): Promise<string> {
     data: { email: SARA.email, password: SEED_USERS_KEY, captchaToken: E2E_CAPTCHA_TOKEN },
   });
   expect(login.ok()).toBe(true);
-  const { accessToken } = (await login.json()) as { accessToken: string };
+  // FUR-179: request keeps the session cookies of the login, like a browser
 
   const order = await request.post(`${API_URL}/orders`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
     data: {
       items: [{ productId: CUSHION_CORAL_ID, quantity: 1 }],
       address: {

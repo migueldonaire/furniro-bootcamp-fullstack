@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useAppDispatch } from "../../app/hooks";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { useLoginMutation } from "./authApi";
 import { loggedIn } from "./authSlice";
 import truckIcon from "../../assets/icons/truck.svg";
@@ -49,6 +49,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const sessionExpired = useAppSelector((state) => state.auth.sessionExpired);
   const resolveTokenRef = useRef<(token: string) => void>(() => {});
 
   const {
@@ -94,8 +95,8 @@ export function LoginPage() {
       return;
     }
     try {
-      const { accessToken } = await login({ email, password, captchaToken }).unwrap();
-      dispatch(loggedIn(accessToken));
+      await login({ email, password, captchaToken }).unwrap(); // the API sets the cookies
+      dispatch(loggedIn());
       navigate(from, { replace: true });
     } catch (err: unknown) {
       setError("root", { message: getLoginErrorMessage(err) });
@@ -150,6 +151,12 @@ export function LoginPage() {
         <p className={styles.subtitle}>
           ¡Hola de nuevo! Introduce tus datos para acceder a tu cuenta.
         </p>
+
+        {sessionExpired && (
+          <p role="status" className={styles.error}>
+            Tu sesión ha caducado. Vuelve a iniciar sesión.
+          </p>
+        )}
 
         <form
           className={styles.form}

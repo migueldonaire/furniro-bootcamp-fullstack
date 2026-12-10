@@ -4,8 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { api } from "../../app/api";
-import { useAppDispatch } from "../../app/hooks";
-import { useLazyGetMeQuery, useLoginMutation } from "./authApi";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { useLazyGetMeQuery, useLoginMutation, useLogoutMutation } from "./authApi";
 import { loggedIn, loggedOut } from "./authSlice";
 import styles from "./LoginPage.module.css";
 
@@ -41,9 +41,11 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [login] = useLoginMutation();
   const [getMe] = useLazyGetMeQuery();
+  const [logout] = useLogoutMutation();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const sessionExpired = useAppSelector((state) => state.auth.sessionExpired);
 
   const {
     register,
@@ -90,13 +92,14 @@ export function LoginPage() {
   const onSubmit = async ({ email, password }: LoginFormData) => {
     const captchaToken = await getRecaptchaToken();
     try {
-      const { accessToken } = await login({ email, password, captchaToken }).unwrap();
+      await login({ email, password, captchaToken }).unwrap(); // the API sets the cookies
 
-      dispatch(loggedIn(accessToken));
+      dispatch(loggedIn());
 
       const me = await getMe().unwrap();
 
       if (me.role !== "ADMIN") {
+        await logout(); // the API deletes the cookies of this customer
         dispatch(loggedOut());
         dispatch(api.util.resetApiState());
         setError("root", { message: "No tienes permiso para acceder" });
@@ -123,6 +126,12 @@ export function LoginPage() {
       <div className={styles.formPanel}>
         <h1 className={styles.title}>Iniciar sesión</h1>
         <p className={styles.subtitle}>Introduce tus datos para acceder al panel.</p>
+
+        {sessionExpired && (
+          <p role="status" className={styles.error}>
+            Tu sesión ha caducado. Vuelve a iniciar sesión.
+          </p>
+        )}
 
         {/* Arrow function: handleSubmit runs on submit, not while React draws */}
         <form

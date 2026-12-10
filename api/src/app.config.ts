@@ -14,7 +14,8 @@ export function configureApp(app: INestApplication) {
   const origins = (process.env.CORS_ORIGIN ?? "http://localhost:5173,http://localhost:5174").split(
     ",",
   );
-  app.enableCors({ origin: origins });
+  // credentials: the browser may send the session cookies (FUR-179). Only to these exact origins
+  app.enableCors({ origin: origins, credentials: true });
 
   app.setGlobalPrefix("api"); // every route starts with /api
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" }); // /api/v1/...

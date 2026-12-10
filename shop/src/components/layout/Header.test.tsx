@@ -10,6 +10,7 @@ import { Header } from "./Header";
 
 vi.mock("../../features/auth/authApi", () => ({
   useGetMeQuery: vi.fn(),
+  useLogoutMutation: () => [vi.fn().mockResolvedValue({})],
 }));
 
 type GetMeResult = ReturnType<typeof useGetMeQuery>;
@@ -35,7 +36,7 @@ function renderSignedInAsAna(ui = <Header />) {
   vi.mocked(useGetMeQuery).mockReturnValue({ data: ana } as unknown as GetMeResult);
   const result = renderWithProviders(ui);
   act(() => {
-    result.store.dispatch(loggedIn("fake-token"));
+    result.store.dispatch(loggedIn());
   });
   return result;
 }
@@ -110,7 +111,7 @@ describe("Header", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     // Then the session is closed and the header goes back to the state without a session
-    expect(store.getState().auth.token).toBeNull();
+    expect(store.getState().auth.isSignedIn).toBe(false);
     expect(screen.queryByRole("button", { name: "Mi cuenta" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/login");
   });

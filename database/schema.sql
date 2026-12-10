@@ -38,6 +38,19 @@ CREATE TABLE user_tokens (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Sessions (FUR-179). Each login creates one row; logout marks it as revoked.
+-- We save the HASH of the refresh token, never the token that goes to the browser.
+-- To close the sessions of a user by hand:
+--   UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = '<id>';
+CREATE TABLE refresh_tokens (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,                     -- NULL while the session is open
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Usual address of a user: 0 or 1 per user
 CREATE TABLE user_addresses (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
