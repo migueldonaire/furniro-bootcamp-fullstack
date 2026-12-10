@@ -12,8 +12,9 @@ if (existsSync(".env")) process.loadEnvFile();
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // On Render, requests arrive through a proxy: this lets Express see the real IP
-  app.set("trust proxy", 1);
+  // Requests arrive through 2 proxies: Netlify (/api/* of the webs) and Render.
+  // With 2, Express skips both and sees the user's real IP (login limit per user)
+  app.set("trust proxy", 2);
 
   configureApp(app); // helmet, CORS, /api prefix, versions, validation, errors
 
@@ -22,7 +23,8 @@ async function bootstrap() {
     .setTitle("Furniro API")
     .setDescription("Catalog, cart checkout, orders and backoffice")
     .setVersion(process.env.APP_VERSION ?? "dev")
-    .addBearerAuth()
+    // FUR-179: the session is the access_token cookie. In /docs, call POST /auth/login first
+    .addCookieAuth("access_token")
     .build();
   SwaggerModule.setup("docs", app, SwaggerModule.createDocument(app, config));
 

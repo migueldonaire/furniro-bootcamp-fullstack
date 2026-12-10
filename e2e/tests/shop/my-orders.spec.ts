@@ -5,9 +5,6 @@ test.describe("FUR-43 · Mis pedidos", () => {
 
   test("Escenario: Solo mis pedidos", async ({ page }) => {
     await logInToShop(page, ANA.email);
-    await expect
-      .poll(() => page.evaluate(() => Boolean(localStorage.getItem("shop-token"))))
-      .toBe(true);
     await page.goto("/my-orders");
 
     await expect(page.getByRole("heading", { name: "Mis pedidos" })).toBeVisible();
@@ -36,9 +33,6 @@ test.describe("FUR-43 · Mis pedidos", () => {
 
   test("shows the empty message for a customer without orders", async ({ page }) => {
     await logInToShop(page, "pedro@mail.com");
-    await expect
-      .poll(() => page.evaluate(() => Boolean(localStorage.getItem("shop-token"))))
-      .toBe(true);
     await page.goto("/my-orders");
 
     await expect(page.getByText("Todavía no has hecho ningún pedido")).toBeVisible();

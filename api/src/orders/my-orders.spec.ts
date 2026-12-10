@@ -48,7 +48,7 @@ describe("GET /api/v1/orders/mine", () => {
 
     await request(server)
       .get("/api/v1/orders/mine?userId=pedro")
-      .set("Authorization", `Bearer ${jwt.sign({ sub: "ana" })}`)
+      .set("Cookie", `access_token=${jwt.sign({ sub: "ana" })}`)
       .expect(200, [
         { ...newest, total: 250 },
         { ...oldest, total: 129 },
@@ -65,7 +65,7 @@ describe("GET /api/v1/orders/mine", () => {
 
     await request(server)
       .get("/api/v1/orders/mine")
-      .set("Authorization", `Bearer ${jwt.sign({ sub: "pedro" })}`)
+      .set("Cookie", `access_token=${jwt.sign({ sub: "pedro" })}`)
       .expect(200, []);
 
     expect(query).toHaveBeenCalledWith(expect.any(String), ["pedro"]);

@@ -8,7 +8,7 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuthGuard } from "../auth/auth.guard";
 import { AdminOrdersService } from "./admin-orders.service";
@@ -17,7 +17,7 @@ import { UpdateOrderStatusDto } from "./dto/update-order-status.dto";
 
 // Only a logged-in ADMIN: AuthGuard checks the token (401), AdminGuard checks the role (403)
 @UseGuards(AuthGuard, AdminGuard)
-@ApiBearerAuth()
+@ApiCookieAuth("access_token")
 @ApiTags("admin-orders")
 @Controller("admin/orders")
 export class AdminOrdersController {

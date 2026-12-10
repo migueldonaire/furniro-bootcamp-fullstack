@@ -1,19 +1,22 @@
 import { api } from "../../app/api";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { cartCleared } from "../cart/cartSlice";
-import { useGetMeQuery } from "./authApi";
+import { useGetMeQuery, useLogoutMutation } from "./authApi";
 import { loggedOut } from "./authSlice";
 
 export function useAccountSession() {
   const dispatch = useAppDispatch();
-  const token = useAppSelector((state) => state.auth.token);
-  const { currentData, data } = useGetMeQuery(undefined, { skip: !token });
+  const isSignedIn = useAppSelector((state) => state.auth.isSignedIn);
+  // Without skip: only the API knows if the cookie is still valid
+  const { currentData, data } = useGetMeQuery();
+  const [logout] = useLogoutMutation();
 
   function signOut() {
     dispatch(loggedOut());
-    dispatch(api.util.resetApiState());
     dispatch(cartCleared());
+    // When the API has closed the session, we forget the data of this user
+    void logout().finally(() => dispatch(api.util.resetApiState()));
   }
 
-  return { isSignedIn: Boolean(token), user: token ? (currentData ?? data) : undefined, signOut };
+  return { isSignedIn, user: isSignedIn ? (currentData ?? data) : undefined, signOut };
 }

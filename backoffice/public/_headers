@@ -1,0 +1,7 @@
+# FUR-179 Content Security Policy: the browser only loads what is listed here.
+# - 'self': this web and the API (it goes through the Netlify proxy /api/*)
+# - www.google.com / www.gstatic.com: reCAPTCHA
+# - images: the seed ones (raw.githubusercontent.com) and the Supabase ones
+# - frame-ancestors 'none': no other web can put the backoffice inside an iframe
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com https://*.supabase.co https://www.gstatic.com; font-src 'self'; connect-src 'self' https://www.google.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
