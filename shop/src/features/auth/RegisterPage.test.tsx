@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { RegisterPage } from "./RegisterPage";
-import { useRegisterMutation } from "./authApi";
+import { useRegisterMutation, useResendVerificationMutation } from "./authApi";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
-vi.mock("./authApi", () => ({ useRegisterMutation: vi.fn() }));
+vi.mock("./authApi", () => ({
+  useRegisterMutation: vi.fn(),
+  useResendVerificationMutation: vi.fn(),
+}));
 
 const mockRegister = vi.fn();
+const mockResendVerification = vi.fn();
 
 // Fake Google that approves the CAPTCHA and always gives the same token (like in LoginPage.test)
 function fakeGoogle(): Grecaptcha {
@@ -82,9 +86,14 @@ function fillForm(
 describe("RegisterPage", () => {
   beforeEach(() => {
     mockRegister.mockReset();
+    mockResendVerification.mockReset();
     vi.mocked(useRegisterMutation).mockReturnValue([mockRegister, {}] as unknown as ReturnType<
       typeof useRegisterMutation
     >);
+    vi.mocked(useResendVerificationMutation).mockReturnValue([
+      mockResendVerification,
+      {},
+    ] as unknown as ReturnType<typeof useResendVerificationMutation>);
     window.grecaptcha = fakeGoogle();
   });
 
@@ -179,6 +188,51 @@ describe("RegisterPage", () => {
     expect(await screen.findByText("Debes aceptar los términos y condiciones")).toBeInTheDocument();
     expect(mockRegister).not.toHaveBeenCalled();
   });
+
+  describe("FUR-26 Resend the email", () => {
+    const RESEND_MESSAGE = "Si la cuenta está pendiente, te enviaremos un enlace nuevo";
+
+    beforeEach(() => {
+      mockRegister.mockReturnValue({
+        unwrap: () =>
+          Promise.resolve({ message: "Te hemos enviado un email para confirmar tu cuenta" }),
+      });
+      mockResendVerification.mockReturnValue({
+        unwrap: () => Promise.resolve({ message: RESEND_MESSAGE }),
+      });
+    });
+
+    it("Registers and asks to resend the email", async () => {
+      // Dado: Ana se acaba de registrar
+      renderWithProviders(<RegisterPage />, "/register");
+      fillForm();
+
+      // Cuando: pulsa «Reenviar email»
+      fireEvent.click(await screen.findByRole("button", { name: "Reenviar email" }));
+
+      // Entonces: se pide el reenvío con su email y ve el mensaje
+      expect(await screen.findByText(RESEND_MESSAGE)).toBeInTheDocument();
+      expect(mockResendVerification).toHaveBeenCalledWith({ email: "ana@mail.com" });
+    });
+
+    it("The email can only be resent 5 times", async () => {
+      // Dado: Ana se acaba de registrar
+      renderWithProviders(<RegisterPage />, "/register");
+      fillForm();
+      const resendButton = await screen.findByRole("button", { name: "Reenviar email" });
+
+      // Cuando: pulsa «Reenviar email» 5 veces
+      for (let i = 0; i < 5; i++) {
+        fireEvent.click(resendButton);
+        await waitFor(() => expect(mockResendVerification).toHaveBeenCalledTimes(i + 1));
+      }
+
+      // Entonces: el botón se desactiva y no se pide un sexto reenvío
+      await waitFor(() => expect(resendButton).toBeDisabled());
+      fireEvent.click(resendButton);
+      expect(mockResendVerification).toHaveBeenCalledTimes(5);
+    });
+  });
 });
 
 describe("FUR-189 CAPTCHA and newsletter in the register", () => {
@@ -187,6 +241,10 @@ describe("FUR-189 CAPTCHA and newsletter in the register", () => {
     vi.mocked(useRegisterMutation).mockReturnValue([mockRegister, {}] as unknown as ReturnType<
       typeof useRegisterMutation
     >);
+    vi.mocked(useResendVerificationMutation).mockReturnValue([
+      mockResendVerification,
+      {},
+    ] as unknown as ReturnType<typeof useResendVerificationMutation>);
   });
 
   afterEach(() => {

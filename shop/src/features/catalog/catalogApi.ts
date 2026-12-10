@@ -9,11 +9,12 @@ import {
 const catalogApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getProducts: builder.query<ProductsPage, ProductsQuery>({
-      query: ({ page, sort, categoryIds }) => {
+      query: ({ page, sort, categoryIds, search }) => {
         const params = new URLSearchParams();
         params.append("page", String(page));
         if (sort) params.append("sort", sort);
         categoryIds.forEach((id) => params.append("categoryId", id));
+        if (search) params.append("search", search);
         return `/products?${params.toString()}`;
       },
     }),
