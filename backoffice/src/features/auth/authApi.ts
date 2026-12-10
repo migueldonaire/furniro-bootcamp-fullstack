@@ -10,7 +10,7 @@ export type User = {
 };
 
 export type LoginRequest = { email: string; password: string; captchaToken: string };
-export type LoginResponse = { accessToken: string };
+export type LoginResponse = { message: string }; // the tokens come in HttpOnly cookies
 // app: "backoffice" makes the link of the email open the backoffice
 export type ForgotPasswordRequest = { email: string; app: "backoffice" };
 export type ResetPasswordRequest = { token: string; password: string };
@@ -57,6 +57,7 @@ export const {
   useGetMeQuery,
   useLazyGetMeQuery,
   useLoginMutation,
+  useLogoutMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
 } = authApi;
