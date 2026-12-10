@@ -7,16 +7,21 @@ import { useGetMeQuery } from "../../features/auth/authApi";
 
 vi.mock("../../features/auth/authApi", () => ({
   useGetMeQuery: vi.fn(),
+  useLogoutMutation: () => [mockLogout],
 }));
+
+const mockLogout = vi.hoisted(() => vi.fn());
 
 type GetMeResult = ReturnType<typeof useGetMeQuery>;
 
 const luis = { id: "2", name: "Luis", lastName: "Pérez", email: "luis@furniro.com", role: "ADMIN" };
-const signedIn = { auth: { token: "fake-token" } };
+const signedIn = { auth: { isSignedIn: true, sessionExpired: false } };
 
 describe("Header", () => {
   beforeEach(() => {
     vi.mocked(useGetMeQuery).mockReturnValue({ data: luis } as unknown as GetMeResult);
+    mockLogout.mockReset();
+    mockLogout.mockResolvedValue({});
   });
 
   it("Scenario: See the header as an administrator", () => {
@@ -56,7 +61,8 @@ describe("Header", () => {
     expect(
       screen.getByRole("heading", { name: "Pantalla de inicio de sesión" }),
     ).toBeInTheDocument();
-    expect(store.getState().auth.token).toBeNull();
+    expect(store.getState().auth.isSignedIn).toBe(false);
+    expect(mockLogout).toHaveBeenCalled(); // POST /auth/logout revokes the refresh token
   });
 
   it("Scenario: Without a session the header only shows the brand", () => {

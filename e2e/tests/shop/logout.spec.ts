@@ -26,7 +26,10 @@ test.describe("FUR-29 Log out of the shop", () => {
   test("After logging out, you don't see your orders", async ({ page }) => {
     // Dado que Ana ha cerrado sesión
     await logOut(page);
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("shop-token"))).toBeNull();
+    // The API has deleted the session cookies (FUR-179)
+    await expect
+      .poll(async () => (await page.context().cookies()).map((cookie) => cookie.name))
+      .not.toContain("access_token");
 
     // Cuando intenta abrir «Mis pedidos»
     await page.goto("/my-orders");

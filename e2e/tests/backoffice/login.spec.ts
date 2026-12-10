@@ -23,9 +23,10 @@ test.describe("FUR-28 Iniciar sesión en el backoffice", () => {
 
     // Entonces ve el mensaje «No tienes permiso para acceder»
     await expect(page.getByRole("alert")).toHaveText("No tienes permiso para acceder");
-    // Y no se guarda ningún token
-    const token = await page.evaluate(() => localStorage.getItem("backoffice-token"));
-    expect(token).toBeNull();
+    // Y no se queda con la sesión: la API borra sus cookies (FUR-179)
+    await expect
+      .poll(async () => (await page.context().cookies()).map((cookie) => cookie.name))
+      .not.toContain("access_token");
   });
 
   test("Credenciales incorrectas", async ({ page }) => {
@@ -83,18 +84,17 @@ test.describe("FUR-121 Backoffice login: expired token and back to the page it c
     await expect(page).toHaveURL("/orders");
   });
 
-  test("Expired token is removed", async ({ page }) => {
-    // Given: the browser has a token that is not valid any more
-    await page.goto("/login");
-    await page.evaluate(() => localStorage.setItem("backoffice-token", "expired-token"));
+  test("Expired token sends you to the login", async ({ page }) => {
+    // Given: the browser has session cookies that are not valid any more (FUR-179)
+    await page.context().addCookies([
+      { name: "access_token", value: "expired-token", url: "http://localhost:3000" },
+      { name: "refresh_token", value: "expired-token", url: "http://localhost:3000" },
+    ]);
 
     // When: someone opens a page of the backoffice
     await page.goto("/products");
 
-    // Then: they see the login and the token is gone
+    // Then: they see the login
     await expect(page).toHaveURL("/login");
-    await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("backoffice-token")))
-      .toBeNull();
   });
 });

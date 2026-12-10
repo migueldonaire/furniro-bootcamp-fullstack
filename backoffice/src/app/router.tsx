@@ -3,6 +3,8 @@ import { Layout } from "../components/layout/Layout";
 import { NotFoundPage } from "../components/layout/NotFoundPage";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import { LoginPage } from "../features/auth/LoginPage";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { ProductsPage } from "../features/products/ProductsPage";
 import { NewProductPage } from "../features/products/NewProductPage";
@@ -36,4 +38,6 @@ export const router = createBrowserRouter([
     ],
   },
   { path: "login", element: <LoginPage /> },
+  { path: "forgot-password", element: <ForgotPasswordPage /> },
+  { path: "reset-password", element: <ResetPasswordPage /> },
 ]);

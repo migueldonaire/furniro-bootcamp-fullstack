@@ -109,7 +109,7 @@ describe("GET /api/v1/orders/mine/:id", () => {
   function getAsAna(orderId: string) {
     return request(server)
       .get(`/api/v1/orders/mine/${orderId}`)
-      .set("Authorization", `Bearer ${anaToken}`);
+      .set("Cookie", `access_token=${anaToken}`);
   }
 
   it("returns Ana's order, delivery address and price breakdown", async () => {

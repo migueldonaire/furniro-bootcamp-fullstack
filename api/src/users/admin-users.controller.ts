@@ -10,7 +10,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { AdminGuard } from "../auth/admin.guard";
 import { AuthGuard } from "../auth/auth.guard";
@@ -19,7 +19,7 @@ import { ListAdminUsersQueryDto } from "./dto/list-admin-users-query.dto";
 import { UpdateUserStatusDto } from "./dto/update-user-status.dto";
 
 @UseGuards(AuthGuard, AdminGuard)
-@ApiBearerAuth()
+@ApiCookieAuth("access_token")
 @ApiTags("admin-users")
 @Controller("admin/users")
 export class AdminUsersController {

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -25,10 +25,10 @@ function protectedProducts() {
 
 describe("Iniciar sesión en el backoffice", () => {
   beforeEach(() => {
-    // By default /auth/me has not answered anything (without a token it is skipped)
+    // By default /auth/me answers 401: there is no session cookie
     vi.mocked(useGetMeQuery).mockReturnValue({
-      isLoading: false,
-      isError: false,
+      isError: true,
+      error: { status: 401 },
     } as unknown as GetMeResult);
   });
 
@@ -38,21 +38,23 @@ describe("Iniciar sesión en el backoffice", () => {
     expect(screen.queryByText("Listado de productos")).not.toBeInTheDocument();
   });
 
-  it("Scenario: Expired token is removed", async () => {
-    // Given: Luis has a token saved, but it has expired (the API answers 401)
-    vi.mocked(useGetMeQuery).mockReturnValue({
-      isLoading: false,
-      isError: true,
-      error: { status: 401, data: { message: "Token no válido" } },
-    } as unknown as GetMeResult);
+  it("sends you to the login when the session has expired", () => {
+    vi.mocked(useGetMeQuery).mockReturnValue({} as unknown as GetMeResult);
 
-    // When: he opens a page of the backoffice
-    const { store } = renderWithProviders(protectedProducts(), "/products", {
-      auth: { token: "expired-token" },
+    renderWithProviders(protectedProducts(), "/products", {
+      auth: { isSignedIn: false, sessionExpired: true },
     });
 
-    // Then: he sees the login and the token is forgotten
     expect(screen.getByText("Página de login")).toBeInTheDocument();
-    await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
+  it("shows the page to an admin whose session cookie is still valid", () => {
+    vi.mocked(useGetMeQuery).mockReturnValue({
+      data: { id: "a1", name: "Luis", role: "ADMIN" },
+    } as unknown as GetMeResult);
+
+    renderWithProviders(protectedProducts(), "/products");
+
+    expect(screen.getByText("Listado de productos")).toBeInTheDocument();
   });
 });

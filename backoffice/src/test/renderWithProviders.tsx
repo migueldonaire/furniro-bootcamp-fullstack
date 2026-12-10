@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { makeStore } from "../app/store";
 
 // Renders a component with a fresh store and a router, for the tests.
-// preloadedState (optional): how the store starts, e.g. { auth: { token: "abc" } }
+// preloadedState (optional): how the store starts, e.g. { auth: { isSignedIn: true, sessionExpired: false } }
 export function renderWithProviders(
   ui: ReactElement,
   route = "/",

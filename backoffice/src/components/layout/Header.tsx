@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from "react-router";
 import { api } from "../../app/api";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { useGetMeQuery } from "../../features/auth/authApi";
+import { useGetMeQuery, useLogoutMutation } from "../../features/auth/authApi";
 import { loggedOut } from "../../features/auth/authSlice";
 import logo from "../../assets/images/logo.png";
 import logOutIcon from "../../assets/icons/log-out.svg";
@@ -16,12 +16,14 @@ const menu = [
 export function Header() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const token = useAppSelector((state) => state.auth.token);
-  const { data: user } = useGetMeQuery(undefined, { skip: !token });
+  const isSignedIn = useAppSelector((state) => state.auth.isSignedIn);
+  const { data: user } = useGetMeQuery();
+  const [logout] = useLogoutMutation();
 
   function handleLogout() {
     dispatch(loggedOut());
-    dispatch(api.util.resetApiState());
+    // When the API has closed the session, we forget the data of this user
+    void logout().finally(() => dispatch(api.util.resetApiState()));
     navigate("/login");
   }
 
@@ -32,7 +34,7 @@ export function Header() {
         Furniro <span className={styles.tag}>Backoffice</span>
       </NavLink>
 
-      {token && (
+      {isSignedIn && (
         <>
           <nav className={styles.menu}>
             {menu.map((item) => (

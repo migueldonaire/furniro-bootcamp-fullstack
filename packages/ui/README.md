@@ -27,3 +27,16 @@ The library is not built: the apps read its code directly (Vite). If you change 
 | `Pagination` | Page buttons with « », and "…" when there are many pages. Optional: `previousLabel`, `nextLabel` (the shop uses "Anterior" and "Siguiente") and `className` |
 
 Used in: `shop` (`CatalogPage`) and `backoffice` (`OrdersPage`, `ProductsPage`).
+
+## Hooks
+
+The logic of a form, without HTML: each app draws its own form with its own styles.
+
+| Hook | What it does |
+|---|---|
+| `useForgotPasswordForm(sendEmail)` | Validates the email (React Hook Form + Zod), calls `sendEmail(email)` and keeps the message of the API. Returns `register`, `errors`, `isSubmitting`, `message` and `onSubmit` |
+| `useResetPasswordForm(sendPassword)` | Validates the new password (8 characters, written twice), calls `sendPassword(password)` and turns the API errors into messages. Returns the same as above |
+
+Used in: `shop` and `backoffice` (`ForgotPasswordPage`, `ResetPasswordPage`).
+
+They use `react-hook-form`, `@hookform/resolvers` and `zod` of each app (`peerDependencies` and `resolve.dedupe` in the `vite.config.ts` of the apps).

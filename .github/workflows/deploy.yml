@@ -81,12 +81,22 @@ jobs:
       - name: Build the web for this environment
         working-directory: ${{ matrix.app }}
         env:
-          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_API_URL: /api/v1 # same site: Netlify sends it to the API (next step)
           VITE_APP_VERSION: ${{ inputs.version }}
           VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
         run: |
           npm ci
           npm run build
+      - name: Proxy /api/* to the API of this environment (FUR-179)
+        working-directory: ${{ matrix.app }}
+        env:
+          API_URL: ${{ vars.API_URL }} # https://<api>.onrender.com/api/v1
+        # Order matters: Netlify uses the first rule that matches.
+        # 200 = proxy (the URL in the browser does not change), not a redirect.
+        run: |
+          API_ORIGIN="${API_URL%/api/v1}"
+          printf '/api/*  %s/api/:splat  200\n/*  /index.html  200\n' "$API_ORIGIN" > dist/_redirects
+          cat dist/_redirects
       - name: Upload it to Netlify
         working-directory: ${{ matrix.app }}
         env:
