@@ -11,6 +11,17 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Código postal"), "46004");
 }
 
+function TestAddressForm(props: Omit<React.ComponentProps<typeof AddressForm>, "formId">) {
+  return (
+    <>
+      <AddressForm {...props} formId="test-address" />
+      <button type="submit" form="test-address">
+        Confirmar pedido
+      </button>
+    </>
+  );
+}
+
 describe("AddressForm", () => {
   it("prefills the usual address and submits the edited address", async () => {
     const user = userEvent.setup();
@@ -24,8 +35,8 @@ describe("AddressForm", () => {
       postalCode: "46004",
       country: "ES",
     };
-    const { rerender } = render(<AddressForm onSubmit={onSubmit} />);
-    rerender(<AddressForm initialAddress={initialAddress} onSubmit={onSubmit} />);
+    const { rerender } = render(<TestAddressForm onSubmit={onSubmit} />);
+    rerender(<TestAddressForm initialAddress={initialAddress} onSubmit={onSubmit} />);
 
     expect(screen.getByLabelText("Nombre completo")).toHaveValue(initialAddress.fullName);
     expect(screen.getByLabelText("Teléfono")).toHaveValue(initialAddress.phone);
@@ -38,7 +49,7 @@ describe("AddressForm", () => {
     const street = screen.getByLabelText("Calle y número");
     await user.clear(street);
     await user.type(street, "C/ Colón 20");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       { ...initialAddress, street: "C/ Colón 20" },
@@ -49,10 +60,10 @@ describe("AddressForm", () => {
   it("sends a correct address", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<AddressForm onSubmit={onSubmit} />);
+    render(<TestAddressForm onSubmit={onSubmit} />);
 
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       {
@@ -71,11 +82,11 @@ describe("AddressForm", () => {
   it("shows an error and does not send if the city is empty", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<AddressForm onSubmit={onSubmit} />);
+    render(<TestAddressForm onSubmit={onSubmit} />);
 
     await fillForm(user);
     await user.clear(screen.getByLabelText("Ciudad"));
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(await screen.findByText("La ciudad es obligatoria")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -83,10 +94,10 @@ describe("AddressForm", () => {
 
   it("shows an error if the postal code does not have 5 digits", async () => {
     const user = userEvent.setup();
-    render(<AddressForm onSubmit={vi.fn()} />);
+    render(<TestAddressForm onSubmit={vi.fn()} />);
 
     await user.type(screen.getByLabelText("Código postal"), "460");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(await screen.findByText("El código postal debe tener 5 cifras")).toBeInTheDocument();
   });
@@ -94,13 +105,13 @@ describe("AddressForm", () => {
   it("rejects a phone number containing letters", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<AddressForm onSubmit={onSubmit} />);
+    render(<TestAddressForm onSubmit={onSubmit} />);
 
     await fillForm(user);
     const phone = screen.getByLabelText("Teléfono");
     await user.clear(phone);
     await user.type(phone, "abc");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(await screen.findByText("El teléfono debe tener 9 cifras")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -109,12 +120,12 @@ describe("AddressForm", () => {
   it("keeps the leading zero of the postal code", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<AddressForm onSubmit={onSubmit} />);
+    render(<TestAddressForm onSubmit={onSubmit} />);
 
     await fillForm(user);
     await user.clear(screen.getByLabelText("Código postal"));
     await user.type(screen.getByLabelText("Código postal"), "01234");
-    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(onSubmit.mock.calls[0][0].postalCode).toBe("01234");
   });
