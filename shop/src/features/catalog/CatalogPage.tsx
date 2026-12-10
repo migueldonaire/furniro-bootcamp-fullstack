@@ -41,6 +41,12 @@ export function CatalogPage() {
     setSearchParams({});
   }
 
+  function getEmptyMessage() {
+    if (search) return `No hay productos que coincidan con "${search}"`;
+    if (selectedIds.length > 0) return "No hay productos en estas categorías";
+    return "Todavía no hay productos";
+  }
+
   if (isLoading) return <p>Cargando productos...</p>;
   if (error) return <p>No se han podido cargar los productos.</p>;
 
@@ -121,13 +127,7 @@ export function CatalogPage() {
       )}
 
       {total === 0 ? (
-        <p>
-          {search
-            ? `No hay productos que coincidan con "${search}"`
-            : selectedIds.length > 0
-              ? "No hay productos en estas categorías"
-              : "Todavía no hay productos"}
-        </p>
+        <p>{getEmptyMessage()}</p>
       ) : (
         <>
           <section className={styles.cardContainer}>

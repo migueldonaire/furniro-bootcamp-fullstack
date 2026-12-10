@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures";
 
-test.describe("FUR-34 Buscar productos por nombre", () => {
-  test("Buscar una parte del nombre", async ({ page }) => {
+test.describe("FUR-34 Search products by name", () => {
+  test("Search for part of the name", async ({ page }) => {
     // Dado
     await page.goto("/");
     await page.getByRole("button", { name: "Buscar" }).click();
