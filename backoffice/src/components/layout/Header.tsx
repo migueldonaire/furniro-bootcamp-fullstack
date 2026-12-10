@@ -34,7 +34,7 @@ export function Header() {
         Furniro <span className={styles.tag}>Backoffice</span>
       </NavLink>
 
-      {token && (
+      {isSignedIn && (
         <>
           <nav className={styles.menu}>
             {menu.map((item) => (

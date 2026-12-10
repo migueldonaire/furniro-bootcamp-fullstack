@@ -615,6 +615,9 @@ describe("Recover password in the backoffice", () => {
     expect(result).toEqual({ message: SAME_MESSAGE });
     expect(fakeMailService.sendResetPassword).not.toHaveBeenCalled();
     expect(fakePool.query).not.toHaveBeenCalled();
+  });
+});
+
 describe("FUR-179 Refresh token", () => {
   // What the SELECT of refresh() finds in refresh_tokens
   function storedToken(overrides: { revokedAt?: Date | null; expired?: boolean } = {}) {
