@@ -26,6 +26,30 @@ function fakeGoogle(): Grecaptcha {
   };
 }
 
+// Fake Google that cannot validate the CAPTCHA: it calls the "error-callback"
+function fakeGoogleWithError(): Grecaptcha {
+  let onError: () => void = () => {};
+  return {
+    ready: (callback) => callback(),
+    render: (_box, params) => {
+      onError = params["error-callback"] ?? (() => {});
+      return 0;
+    },
+    execute: () => onError(),
+    reset: () => {},
+  };
+}
+
+// Fake Google that never answers
+function fakeGoogleThatNeverAnswers(): Grecaptcha {
+  return {
+    ready: (callback) => callback(),
+    render: () => 0,
+    execute: () => {},
+    reset: () => {},
+  };
+}
+
 function fillForm({ email = "ana@mail.com" } = {}) {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: "Secreta123" } });
@@ -130,5 +154,49 @@ describe("Iniciar sesión en la tienda", () => {
     fillForm();
 
     expect(await screen.findByText("Demasiados intentos. Espera un minuto")).toBeInTheDocument();
+  });
+});
+
+describe("FUR-189 The CAPTCHA does not hang in the shop login", () => {
+  const mockLogin = vi.fn();
+
+  beforeEach(() => {
+    mockLogin.mockReset();
+    vi.mocked(useLoginMutation).mockReturnValue([mockLogin, {}] as unknown as LoginMutationResult);
+  });
+
+  afterEach(() => {
+    delete window.grecaptcha;
+    vi.useRealTimers();
+  });
+
+  it("Scenario: Google cannot validate the CAPTCHA", async () => {
+    // Given: Google cannot validate the CAPTCHA
+    window.grecaptcha = fakeGoogleWithError();
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: Ana presses «Entrar»
+    fillForm();
+
+    // Then: she sees an error message and can try again
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Google takes too long to answer", async () => {
+    // Given: Google never answers
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    window.grecaptcha = fakeGoogleThatNeverAnswers();
+    renderWithProviders(<LoginPage />, "/login");
+
+    // When: Ana presses «Entrar» and 10 seconds go by
+    fillForm();
+    await vi.advanceTimersByTimeAsync(10000);
+
+    // Then: she sees the same message and the button is active again
+    expect(await screen.findByText("Confirma que no eres un robot")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 });
