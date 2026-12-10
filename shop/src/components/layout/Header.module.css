@@ -82,6 +82,74 @@
   text-align: center;
 }
 
+/* Account: icon with the name, and the dropdown under it, aligned to the right */
+.account {
+  position: relative;
+}
+
+.accountButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accountName {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  gap: 4px;
+  width: 240px;
+  margin-top: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.identity {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.identity span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+/* «Mis pedidos» and «Cerrar sesión» look the same, link or button */
+.icons .item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.icons .item img {
+  width: 20px;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--color-soft);
+}
+
 /* Escritorio: todo en una línea, con el menú en el centro */
 @media (--desktop) {
   .header {
@@ -111,4 +179,14 @@
   .icons img {
     width: 24px;
   }
+}
+
+.icons .searchActive {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #f3f4f6;
 }

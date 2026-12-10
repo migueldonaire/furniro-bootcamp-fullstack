@@ -1,7 +1,7 @@
 import styles from "./CartPage.module.css";
 import trashCan from "../../assets/icons/trash-can.svg";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { formatEuro } from "../../lib/money";
+import { formatEuro, priceWithTax } from "../../lib/money";
 import { useGetShippingCostQuery } from "./cartApi";
 import { itemRemoved, quantityChanged, selectCartTotals, type CartItem } from "./cartSlice";
 import { useEffect, useState, type ChangeEvent } from "react";
@@ -43,9 +43,11 @@ export function CartPage() {
                   <span className={styles.productImage} />
                 )}
                 <h4 className={styles.mutedText}>{line.productName}</h4>
-                <h4 className={styles.mutedText}>{formatEuro(line.unitPrice)}</h4>
+                <h4 className={styles.mutedText}>
+                  {formatEuro(priceWithTax(line.unitPrice, line.taxRate))}
+                </h4>
                 <QuantityInput line={line} />
-                <h4>{formatEuro(line.unitPrice * line.quantity)}</h4>
+                <h4>{formatEuro(priceWithTax(line.unitPrice, line.taxRate) * line.quantity)}</h4>
                 <button
                   type="button"
                   className={styles.removeButton}
@@ -63,7 +65,7 @@ export function CartPage() {
         <aside className={styles.cartTotal}>
           <h1>Total del carrito</h1>
           <div className={styles.totalRow}>
-            <span>Subtotal</span>
+            <span>Subtotal sin IVA</span>
             <span>{formatEuro(totals.subtotal)}</span>
           </div>
           <div className={styles.totalRow}>

@@ -456,3 +456,63 @@ describe("Catalog product cards", () => {
     );
   });
 });
+
+describe("Catalog search", () => {
+  it("Scenario: Search for part of the name", () => {
+    // Dado
+    mockProducts([{ ...createProducts(1)[0], title: "Silla Nora" }]);
+
+    // Cuando
+    renderWithProviders(<CatalogPage />, "/?search=nor");
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({
+      page: 1,
+      categoryIds: [],
+      search: "nor",
+    });
+    expect(screen.getByText("Búsqueda: nor")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Silla Nora" })).toBeInTheDocument();
+  });
+
+  it("Scenario: Search with no results", () => {
+    // Dado
+    mockProducts([]);
+
+    // Cuando
+    renderWithProviders(<CatalogPage />, "/?search=frigorífico");
+
+    // Entonces
+    expect(
+      screen.getByText('No hay productos que coincidan con "frigorífico"'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+  });
+
+  it("Scenario: Empty search", () => {
+    // Dado
+    mockProducts(createProducts(3));
+
+    // Cuando
+    renderWithProviders(<CatalogPage />, "/");
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [] });
+    expect(screen.queryByRole("button", { name: "Quitar búsqueda" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  it("Scenario: Remove the search from its chip", async () => {
+    // Dado
+    const user = userEvent.setup();
+    mockProducts(createProducts(3));
+    renderWithProviders(<CatalogPage />, "/?search=nor");
+
+    // Cuando
+    await user.click(screen.getByRole("button", { name: "Quitar búsqueda" }));
+
+    // Entonces
+    expect(useGetProductsQuery).toHaveBeenLastCalledWith({ page: 1, categoryIds: [] });
+    expect(screen.queryByText("Búsqueda: nor")).not.toBeInTheDocument();
+  });
+});

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useRegisterMutation } from "./authApi";
+import { useRegisterMutation, useResendVerificationMutation } from "./authApi";
 import eyeIcon from "../../assets/icons/eye.svg";
 import truckIcon from "../../assets/icons/truck.svg";
 import heartIcon from "../../assets/icons/heart.svg";
@@ -31,6 +31,11 @@ const registerSchema = z
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 const SUCCESS_MESSAGE = "Te hemos enviado un email para confirmar tu cuenta";
+const MAX_RESENDS = 5;
+const CAPTCHA_MESSAGE = "Confirma que no eres un robot";
+
+// How long we wait for Google before giving up (10 seconds)
+const CAPTCHA_TIMEOUT_MS = 10000;
 
 function getRegisterErrorMessage(err: unknown): string {
   if (typeof err === "object" && err !== null && "status" in err) {
@@ -52,7 +57,11 @@ function getRegisterErrorMessage(err: unknown): string {
 
 export function RegisterPage() {
   const [registerUser] = useRegisterMutation();
+  const [resendVerification] = useResendVerificationMutation();
   const [done, setDone] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [resendCount, setResendCount] = useState(0);
+  const [resendMessage, setResendMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // Keeps the function that receives the token when Google answers
   const resolveTokenRef = useRef<(token: string) => void>(() => {});
@@ -65,6 +74,7 @@ export function RegisterPage() {
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     // acceptTerms has no default: the box starts unticked (like LoginPage)
+    // newsletter starts unticked too: a consent box cannot come ticked (GDPR)
     defaultValues: {
       name: "",
       lastName: "",
@@ -72,7 +82,7 @@ export function RegisterPage() {
       phone: "",
       password: "",
       confirmPassword: "",
-      newsletter: true,
+      newsletter: false,
     },
   });
 
@@ -86,6 +96,9 @@ export function RegisterPage() {
           sitekey: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
           size: "invisible",
           callback: (token) => resolveTokenRef.current(token),
+          // If Google fails, the token is empty and the page shows CAPTCHA_MESSAGE
+          "error-callback": () => resolveTokenRef.current(""),
+          "expired-callback": () => resolveTokenRef.current(""),
         });
       }
     });
@@ -96,21 +109,39 @@ export function RegisterPage() {
     if (!window.grecaptcha) return Promise.resolve(""); // in the tests
     return new Promise((resolve) => {
       resolveTokenRef.current = resolve;
+      // If Google does not answer in time, we go on with an empty token
+      setTimeout(() => resolve(""), CAPTCHA_TIMEOUT_MS);
       window.grecaptcha?.execute();
     });
   }
 
   const onSubmit = async (data: RegisterFormData) => {
     const recaptchaToken = await getRecaptchaToken();
+    // Without a token the API would say no: we show the message and do not call it (like LoginPage)
+    if (!recaptchaToken) {
+      setError("root", { message: CAPTCHA_MESSAGE });
+      return;
+    }
     // Only the fields of the API: confirmPassword, acceptTerms and newsletter stay here
     const { name, lastName, email, phone, password } = data;
     try {
       await registerUser({ name, lastName, email, phone, password, recaptchaToken }).unwrap();
+      setRegisteredEmail(email);
       setDone(true);
     } catch (err: unknown) {
       setError("root", { message: getRegisterErrorMessage(err) });
     } finally {
       window.grecaptcha?.reset(); // a token works only once
+    }
+  };
+
+  const onResend = async () => {
+    setResendCount(resendCount + 1);
+    try {
+      const result = await resendVerification({ email: registeredEmail }).unwrap();
+      setResendMessage(result.message);
+    } catch {
+      setResendMessage("No se ha podido reenviar el email");
     }
   };
 
@@ -172,6 +203,22 @@ export function RegisterPage() {
           <p className={styles.doneText}>
             Abre el enlace del email para activar tu cuenta. Caduca en 24 horas.
           </p>
+          <p className={styles.doneText}>
+            ¿No te ha llegado?{" "}
+            <button
+              type="button"
+              className={styles.resend}
+              disabled={resendCount >= MAX_RESENDS}
+              onClick={() => void onResend()}
+            >
+              Reenviar email
+            </button>
+          </p>
+          {resendMessage && (
+            <p role="status" className={styles.doneText}>
+              {resendMessage}
+            </p>
+          )}
           <Link to="/login" className={styles.loginButton}>
             Ir a iniciar sesión
           </Link>

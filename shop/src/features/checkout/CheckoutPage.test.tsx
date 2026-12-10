@@ -46,8 +46,12 @@ it("shows the cart products, VAT, shipping and total", async () => {
     );
   });
 
-  // Then: the two chairs, VAT and shipping add up to 250 euros.
-  expect(await screen.findByRole("row", { name: /Silla Nora × 2/ })).toHaveTextContent("200,00 €");
+  // Then: the line shows the price with VAT, like the catalog (2 × 121 €)
+  expect(await screen.findByRole("row", { name: /Silla Nora × 2/ })).toHaveTextContent("242,00 €");
+  // And the subtotal without VAT, VAT and shipping add up to 250 euros.
+  expect(
+    within(screen.getByRole("row", { name: /^Subtotal sin IVA/ })).getByRole("cell"),
+  ).toHaveTextContent("200,00 €");
   expect(within(screen.getByRole("row", { name: /^IVA/ })).getByRole("cell")).toHaveTextContent(
     "42,00 €",
   );

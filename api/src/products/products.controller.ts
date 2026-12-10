@@ -8,7 +8,7 @@ export class ProductsController {
 
   @Get()
   async findAll(@Query() query: ListProductsQueryDto) {
-    return this.productsService.findAll(query.page, query.sort, query.categoryId);
+    return this.productsService.findAll(query.page, query.sort, query.categoryId, query.search);
   }
 
   @Get(":id")

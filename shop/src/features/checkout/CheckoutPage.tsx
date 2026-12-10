@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
-import { formatEuro } from "../../lib/money";
+import { formatEuro, priceWithTax } from "../../lib/money";
 import { useGetShippingCostQuery } from "../cart/cartApi";
 import { cartCleared, selectCartTotals } from "../cart/cartSlice";
 import { AddressForm } from "./AddressForm";
@@ -107,7 +107,7 @@ export function CheckoutPage() {
                   <td>
                     <span>{item.productName}</span> × {item.quantity}
                   </td>
-                  <td>{formatEuro(item.unitPrice * item.quantity)}</td>
+                  <td>{formatEuro(priceWithTax(item.unitPrice, item.taxRate) * item.quantity)}</td>
                 </tr>
               ))}
               {items.length === 0 && (
@@ -118,7 +118,7 @@ export function CheckoutPage() {
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">Subtotal</th>
+                <th scope="row">Subtotal sin IVA</th>
                 <td>{formatEuro(totals.subtotal)}</td>
               </tr>
               <tr>
