@@ -1,5 +1,5 @@
 /// <reference types="jest" />
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { verify } from "argon2";
 import { createHash } from "node:crypto";
@@ -215,6 +215,172 @@ describe("Registrarse en la tienda", () => {
     );
     expect(sqlCalls()).toContain("ROLLBACK");
     expect(sqlCalls()).not.toContain("COMMIT");
+  });
+});
+
+describe("FUR-26 Activate the account", () => {
+  const sqlCalls = () => (fakeClient.query.mock.calls as [string][]).map((call) => call[0]);
+
+  function userTokenRow(overrides = {}) {
+    return { userId: "u1", usedAt: null, expired: false, ...overrides };
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.SHOP_URL = "http://localhost:5173";
+    fakePool.connect.mockResolvedValue(fakeClient);
+    fakeClient.query.mockResolvedValue({ rows: [], rowCount: 1 });
+    fakeMailService.sendVerifyEmail.mockResolvedValue(undefined);
+  });
+
+  it("Scenario: Valid link", async () => {
+    // Dado: Ana se ha registrado y su cuenta está PENDIENTE
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+
+    // Cuando: abre el enlace del email
+    const result = await authService.verifyEmail("ana-token");
+
+    // Entonces: su cuenta pasa a ACTIVA y ve el mensaje
+    expect(result).toEqual({ message: "Cuenta activada. Ya puedes iniciar sesión" });
+    const [, params] = fakePool.query.mock.calls[0] as [string, unknown[]];
+    expect(params).toEqual([createHash("sha256").update("ana-token").digest("hex")]);
+    expect(sqlCalls()[0]).toBe("BEGIN");
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(true);
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE user_tokens"))).toBe(true);
+    expect(sqlCalls()).toContain("COMMIT");
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("Scenario: Expired link", async () => {
+    // Dado: el enlace de Ana se envió hace 25 horas
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow({ expired: true })] });
+
+    // Cuando: lo abre
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: ve el mensaje «El enlace ha caducado» y la cuenta no cambia
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace ha caducado");
+    expect(fakePool.connect).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Expired link - can ask for a new one", async () => {
+    // Dado: Ana tiene la cuenta PENDIENTE
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+      status: "PENDING",
+    });
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    // Cuando: pide que le enviemos otro enlace con su email
+    const result = await authService.resendVerification("ana@mail.com");
+
+    // Entonces: se guarda un token nuevo y le llega otro email con el enlace
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    const [sql] = fakePool.query.mock.calls[0] as [string];
+    expect(sql).toContain("INSERT INTO user_tokens");
+    const [email, , link] = fakeMailService.sendVerifyEmail.mock.calls[0] as string[];
+    expect(email).toBe("ana@mail.com");
+    expect(link.startsWith("http://localhost:5173/verify-email?token=")).toBe(true);
+  });
+
+  it("asking for a new link answers the same if the account does not exist", async () => {
+    // Dado: no hay ninguna cuenta con ese email
+    fakeUsersService.findByEmail.mockResolvedValue(undefined);
+
+    // Cuando: alguien pide otro enlace
+    const result = await authService.resendVerification("nadie@mail.com");
+
+    // Entonces: la respuesta es la misma y no se envía ningún email
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("Does not activate a deactivated account", async () => {
+    // Dado: el enlace de Ana es válido, pero un admin ha desactivado su cuenta
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE users") ? 0 : 1 }),
+    );
+
+    // Cuando: Ana abre el enlace
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: la cuenta no pasa a ACTIVA y se hace ROLLBACK
+    await expect(promise).rejects.toThrow(ForbiddenException);
+    await expect(promise).rejects.toThrow(
+      "Tu cuenta está desactivada. Escríbenos a furnirobootcampfullstack@gmail.com",
+    );
+    expect(sqlCalls()).toContain("ROLLBACK");
+    expect(sqlCalls()).not.toContain("COMMIT");
+  });
+
+  it("Does not send a new link to a deactivated account", async () => {
+    // Dado: un admin ha desactivado la cuenta de Ana
+    fakeUsersService.findByEmail.mockResolvedValue({
+      id: "u1",
+      name: "Ana",
+      email: "ana@mail.com",
+      status: "INACTIVE",
+    });
+
+    // Cuando: Ana pide otro enlace
+    const result = await authService.resendVerification("ana@mail.com");
+
+    // Entonces: la respuesta es la de siempre, pero no se guarda ningún token ni se envía email
+    expect(result).toEqual({
+      message: "Si la cuenta está pendiente, te enviaremos un enlace nuevo",
+    });
+    expect(fakePool.query).not.toHaveBeenCalled();
+    expect(fakeMailService.sendVerifyEmail).not.toHaveBeenCalled();
+  });
+
+  it("Scenario: Link already used", async () => {
+    // Dado: Ana ya activó su cuenta con ese enlace
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow({ usedAt: new Date() })] });
+
+    // Cuando: lo vuelve a abrir
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: ve el mensaje «Este enlace ya se ha usado»
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+  });
+
+  it("Scenario: Link already used - two requests with the same link at the same time", async () => {
+    // Dado: el enlace parece sin usar, pero otra petición lo usa justo antes del UPDATE
+    fakePool.query.mockResolvedValue({ rows: [userTokenRow()] });
+    fakeClient.query.mockImplementation((sql: string) =>
+      Promise.resolve({ rows: [], rowCount: sql.includes("UPDATE user_tokens") ? 0 : 1 }),
+    );
+
+    // Cuando: Ana abre el enlace
+    const promise = authService.verifyEmail("ana-token");
+
+    // Entonces: ve «Este enlace ya se ha usado» y no se activa nada
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("Este enlace ya se ha usado");
+    expect(sqlCalls()).toContain("ROLLBACK");
+    expect(sqlCalls()).not.toContain("COMMIT");
+    expect(sqlCalls().some((sql) => sql.includes("UPDATE users"))).toBe(false);
+  });
+
+  it("Scenario: Made-up link", async () => {
+    // Dado: el token no existe en user_tokens
+    fakePool.query.mockResolvedValue({ rows: [] });
+
+    // Cuando: alguien abre /verify-email?token=1234
+    const promise = authService.verifyEmail("1234");
+
+    // Entonces: ve el mensaje «El enlace no es válido»
+    await expect(promise).rejects.toThrow(BadRequestException);
+    await expect(promise).rejects.toThrow("El enlace no es válido");
   });
 });
 
