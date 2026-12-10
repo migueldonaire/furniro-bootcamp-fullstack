@@ -90,3 +90,17 @@ test.describe("FUR-39 Ver el resumen del carrito con IVA y envío", () => {
     await expect(page.getByRole("button", { name: "Finalizar compra" })).toBeDisabled();
   });
 });
+test.describe("FUR-190 Keep the cart when reloading", () => {
+  test("The cart stays the same after reloading the page", async ({ page }) => {
+    await addChairNoraToCart(page, 2);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Carrito" })).toContainText(
+      "2",
+    );
+
+    await page.reload();
+
+    await expect(page.getByRole("banner").getByRole("link", { name: "Carrito" })).toContainText(
+      "2",
+    );
+  });
+});
