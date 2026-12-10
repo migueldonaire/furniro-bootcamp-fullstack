@@ -1,4 +1,4 @@
-import { expect, test } from "../fixtures";
+import { ANA, expect, logInToShop, test } from "../fixtures";
 
 test.describe("FUR-150 Shop header and footer", () => {
   test("See the header on a computer", async ({ page }) => {
@@ -12,11 +12,13 @@ test.describe("FUR-150 Shop header and footer", () => {
     for (const name of ["Inicio", "Tienda", "Sobre nosotros", "Contacto"]) {
       await expect(header.getByRole("link", { name })).toBeVisible();
     }
-    await expect(header.getByRole("link", { name: "Entrar" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
     await expect(header.getByRole("button", { name: "Buscar" })).toBeVisible();
-    await expect(header.getByRole("button", { name: "Favoritos" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Carrito" })).toBeVisible();
+    // Y no aparece el corazón de favoritos (FUR-192)
+    await expect(header.getByRole("button", { name: "Favoritos" })).toHaveCount(0);
   });
+
   test("Go to the catalog from the logo", async ({ page }) => {
     // Dado que el visitante está en el carrito
     await page.goto("/cart");
@@ -62,12 +64,15 @@ test.describe("FUR-150 Shop header and footer", () => {
     await expect(
       footer.getByText("400 University Drive Suite 200 Coral Gables, FL 33134 USA"),
     ).toBeVisible();
-    for (const title of ["Enlaces", "Ayuda", "Newsletter"]) {
+    for (const title of ["Enlaces", "Ayuda"]) {
       await expect(footer.getByRole("heading", { name: title })).toBeVisible();
     }
-    await expect(footer.getByRole("button", { name: "Suscribirse" })).toBeVisible();
     await expect(footer.getByText("© 2026 Furniro. Todos los derechos reservados.")).toBeVisible();
+    // Y no hay newsletter (FUR-192)
+    await expect(footer.getByRole("heading", { name: "Newsletter" })).toHaveCount(0);
+    await expect(footer.getByRole("button", { name: "Suscribirse" })).toHaveCount(0);
   });
+
   test("Header and footer on a phone", async ({ page }) => {
     // Dado que el visitante está en un móvil (375 px de ancho)
     await page.setViewportSize({ width: 375, height: 800 });
@@ -87,5 +92,41 @@ test.describe("FUR-150 Shop header and footer", () => {
     // Y la página no se sale por los lados
     const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(pageWidth).toBeLessThanOrEqual(375);
+  });
+});
+
+test.describe("FUR-192 Account dropdown and help pages", () => {
+  test("Use the account dropdown", async ({ page }) => {
+    // Dado que Ana ha iniciado sesión
+    await logInToShop(page, ANA.email);
+    const header = page.getByRole("banner");
+    const account = header.getByRole("button", { name: "Mi cuenta" });
+    await expect(account).toContainText("Ana");
+
+    // Cuando pulsa el icono de su cuenta
+    await account.click();
+
+    // Entonces ve su saludo, su email, «Mis pedidos» y «Cerrar sesión»
+    await expect(header.getByText("Hola, Ana")).toBeVisible();
+    await expect(header.getByText(ANA.email)).toBeVisible();
+    await expect(header.getByRole("link", { name: "Mis pedidos" })).toBeVisible();
+
+    // Y al pulsar «Cerrar sesión» la cabecera vuelve al estado sin sesión
+    await header.getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(header.getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
+    await expect(header.getByRole("button", { name: "Mi cuenta" })).toHaveCount(0);
+  });
+
+  test("Open a help page from the footer", async ({ page }) => {
+    // Dado que el visitante está en la tienda
+    await page.goto("/");
+
+    // Cuando pulsa «Formas de pago» en el pie
+    await page.getByRole("contentinfo").getByRole("link", { name: "Formas de pago" }).click();
+
+    // Entonces ve esa página con el aviso de que es un proyecto educativo
+    await expect(page).toHaveURL("/payment-methods");
+    await expect(page.getByRole("heading", { name: "Formas de pago" })).toBeVisible();
+    await expect(page.getByText(/proyecto educativo/)).toBeVisible();
   });
 });

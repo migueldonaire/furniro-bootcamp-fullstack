@@ -37,6 +37,12 @@ const authApi = api.injectEndpoints({
     register: builder.mutation<RegisterResponse, RegisterRequest>({
       query: (body) => ({ url: "/auth/register", method: "POST", body }),
     }),
+    verifyEmail: builder.mutation<MessageResponse, { token: string }>({
+      query: (body) => ({ url: "/auth/verify-email", method: "POST", body }),
+    }),
+    resendVerification: builder.mutation<MessageResponse, { email: string }>({
+      query: (body) => ({ url: "/auth/resend-verification", method: "POST", body }),
+    }),
     forgotPassword: builder.mutation<MessageResponse, ForgotPasswordRequest>({
       query: (body) => ({ url: "/auth/forgot-password", method: "POST", body }),
     }),
@@ -50,6 +56,8 @@ export const {
   useGetMeQuery,
   useLoginMutation,
   useRegisterMutation,
+  useVerifyEmailMutation,
+  useResendVerificationMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
 } = authApi;

@@ -10,13 +10,24 @@ test.describe("Header and footer on mobile", () => {
     // When they open the shop
     await page.goto("/");
 
-    // Then they see «Hola, Ana» and «Cerrar sesión» in the header
+    // Then they see «Hola, Ana» and «Cerrar sesión» in the account dropdown (FUR-192)
+    await page.getByRole("button", { name: "Mi cuenta" }).click();
     await expect(page.getByText("Hola, Ana")).toBeVisible();
     await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
-    // And there is no horizontal scroll bar
-    await expect(page.locator("html")).not.toHaveCSS("overflow-x", "scroll");
+    // And nothing of the header sticks out of the screen. index.css clips the sides
+    // (overflow-x: clip), so a too wide header would be cut instead of scrolling.
+    const rightEdge = await page.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll("header *")].map(
+          (element) => element.getBoundingClientRect().right,
+        ),
+      ),
+    );
+    expect(rightEdge).toBeLessThanOrEqual(375);
     // And the footer columns stack one below the other
     await expect(page.getByRole("heading", { name: "Furniro." })).toBeVisible();
-    await expect(page.getByText("400 University Drive Suite 200 Coral Gables, FL 33134 USA")).toBeVisible();
+    await expect(
+      page.getByText("400 University Drive Suite 200 Coral Gables, FL 33134 USA"),
+    ).toBeVisible();
   });
 });
