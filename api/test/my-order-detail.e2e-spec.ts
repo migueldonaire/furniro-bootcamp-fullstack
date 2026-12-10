@@ -30,6 +30,7 @@ describe("GET /api/v1/orders/mine/:id", () => {
     quantity: 2,
     unitPrice: 100,
     taxRate: 21,
+    imageUrl: "https://example.test/silla-nora.jpg",
   };
   let pool: Pool;
   let app: INestApplication;
@@ -61,6 +62,12 @@ describe("GET /api/v1/orders/mine/:id", () => {
       `INSERT INTO products (id, category_id, name, sku, base_price, tax_rate, stock)
        VALUES ($1, $2, 'Silla Nora', 'NORA', 100, 21, 5)`,
       [productId, categoryId],
+    );
+
+    await pool.query(
+      `INSERT INTO product_images (product_id, url, sort_order, is_primary)
+       VALUES ($1, $2, 0, true), ($1, 'https://example.test/alternate.jpg', 1, false)`,
+      [productId, chairLine.imageUrl],
     );
 
     const moduleRef = await Test.createTestingModule({
@@ -112,6 +119,7 @@ describe("GET /api/v1/orders/mine/:id", () => {
       id: anaOrderId,
       status: "PENDING",
       currency: "EUR",
+      customer: { fullName: "Ana López", email: "ana@example.test", phone: "611223344" },
       address,
       lines: [chairLine],
       subtotal: 200,
