@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
@@ -28,10 +28,9 @@ function getOrderErrorMessage(error: unknown): string {
 export function CheckoutPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const [address, setAddress] = useState<Address | null>(null);
+  const addressFormId = useId();
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [createOrder, { isLoading: isOrdering, isSuccess: orderCreated }] =
-    useCreateOrderMutation();
+  const [createOrder, { isLoading: isOrdering }] = useCreateOrderMutation();
   const { data: usualAddress, isLoading, isError } = useGetUsualAddressQuery();
   const items = useAppSelector((state) => state.cart.items);
   const totals = useAppSelector(selectCartTotals);
@@ -40,15 +39,10 @@ export function CheckoutPage() {
   });
   const shippingCost = items.length === 0 ? 0 : shipping?.shippingCost;
   const shippingStatus = shippingError ? "No disponible" : "Calculando…";
-  const canConfirm =
-    address !== null &&
-    items.length > 0 &&
-    shippingCost !== undefined &&
-    !isOrdering &&
-    !orderCreated;
+  const canConfirm = items.length > 0 && !isOrdering;
 
-  async function confirmOrder() {
-    if (!canConfirm || !address) return;
+  async function confirmOrder(address: Address) {
+    if (!canConfirm) return;
     setOrderError(null);
     try {
       const order = await createOrder({
@@ -69,28 +63,15 @@ export function CheckoutPage() {
       <div className={styles.columns}>
         <div className={styles.delivery}>
           <h2>Dirección de entrega</h2>
-          {isLoading ? (
-            <p role="status">Cargando dirección habitual...</p>
-          ) : (
-            <>
-              {isError && (
-                <p role="alert">
-                  No se pudo cargar tu dirección habitual. Puedes escribirla a mano.
-                </p>
-              )}
-              <AddressForm
-                initialAddress={usualAddress}
-                onChange={() => setAddress(null)}
-                onSubmit={setAddress}
-              />
-            </>
+          {isLoading && <p role="status">Cargando dirección habitual...</p>}
+          {isError && (
+            <p role="alert">No se pudo cargar tu dirección habitual. Puedes escribirla a mano.</p>
           )}
-          {address && (
-            <p role="status">
-              Dirección guardada. Envío a {address.fullName}, {address.street}, {address.postalCode}{" "}
-              {address.city}.
-            </p>
-          )}
+          <AddressForm
+            formId={addressFormId}
+            initialAddress={usualAddress}
+            onSubmit={confirmOrder}
+          />
         </div>
 
         <aside aria-label="Resumen del pedido">
@@ -142,25 +123,18 @@ export function CheckoutPage() {
 
           <div className={styles.payment}>
             <p>
-              <input
-                type="radio"
-                defaultChecked
-                disabled
-                aria-label="Transferencia bancaria seleccionada"
-              />{" "}
-              Transferencia bancaria
+              <label>
+                <input type="radio" name="payment" defaultChecked /> Transferencia bancaria
+              </label>
             </p>
             <p className={styles.paymentNote}>
               Realiza el pago en nuestra cuenta bancaria. Usa el número del pedido como referencia.
               Enviaremos el pedido cuando recibamos el pago.
             </p>
             <p className={styles.paymentNote}>
-              <input type="radio" disabled aria-label="Transferencia bancaria" /> Transferencia
-              bancaria
-            </p>
-            <p className={styles.paymentNote}>
-              <input type="radio" disabled aria-label="Pago contra reembolso" /> Pago contra
-              reembolso
+              <label>
+                <input type="radio" name="payment" disabled /> Pago contra reembolso
+              </label>
             </p>
             <p>
               Utilizaremos tus datos personales para gestionar tu cuenta y mejorar tu experiencia en
@@ -168,7 +142,7 @@ export function CheckoutPage() {
             </p>
 
             {orderError && <p role="alert">{orderError}</p>}
-            <button type="button" disabled={!canConfirm} onClick={() => void confirmOrder()}>
+            <button type="submit" form={addressFormId} disabled={!canConfirm}>
               {isOrdering ? "Confirmando…" : "Confirmar pedido"}
             </button>
           </div>

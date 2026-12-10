@@ -1,27 +1,30 @@
+import type { Page } from "@playwright/test";
 import { ANA, LUCIA, expect, logInToShop, test } from "../fixtures";
+
+async function openCheckoutWithChair(page: Page) {
+  await page.goto("/products/d0000000-0000-4000-8000-000000000002");
+  await page.getByLabel("Cantidad").fill("1");
+  await page.getByRole("button", { name: "Añadir al carrito" }).click();
+  await page.getByRole("link", { name: "Carrito", exact: true }).click();
+  await page.getByRole("button", { name: "Finalizar compra" }).click();
+}
 
 // FUR-40 Indicar la dirección de entrega
 test.describe("FUR-40 Indicar la dirección de entrega", () => {
   test.describe("con sesión iniciada", () => {
     // Dado que Ana ha iniciado sesión
-    // (the part "tiene productos en el carrito" needs the product page, FUR-35)
     test.beforeEach(async ({ page }) => {
       await logInToShop(page, ANA.email);
-      await page.goto("/checkout");
+      await openCheckoutWithChair(page);
+      await expect(page.getByLabel("Ciudad")).toHaveValue("Valencia");
     });
 
-    test("Dirección correcta", async ({ page }) => {
-      // Cuando rellena "Ana López", "611223344", "C/ Colón 10", "Valencia", "46004", "España"
-      await page.getByLabel("Nombre completo").fill("Ana López");
-      await page.getByLabel("Teléfono").fill("611223344");
-      await page.getByLabel("Calle y número").fill("C/ Colón 10");
-      await page.getByLabel("Ciudad").fill("Valencia");
-      await page.getByLabel("Código postal").fill("46004");
-      await page.getByLabel("País").selectOption("ES");
-      await page.getByRole("button", { name: "Continuar" }).click();
-
-      // Entonces puede continuar al pago
-      await expect(page.getByText("Dirección guardada")).toBeVisible();
+    test("Un solo botón de confirmación y una sola transferencia", async ({ page }) => {
+      await expect(page.getByRole("button", { name: "Continuar" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Confirmar pedido" })).toBeEnabled();
+      await expect(page.getByRole("radio", { name: "Transferencia bancaria" })).toHaveCount(1);
+      await expect(page.getByRole("radio", { name: "Transferencia bancaria" })).toBeChecked();
+      await expect(page.getByRole("radio", { name: "Pago contra reembolso" })).toBeDisabled();
     });
 
     test("Se rellena con su dirección habitual", async ({ page }) => {
@@ -42,18 +45,18 @@ test.describe("FUR-40 Indicar la dirección de entrega", () => {
       await page.getByLabel("Nombre completo").fill("Ana López");
       await page.getByLabel("Teléfono").fill("611223344");
       await page.getByLabel("Ciudad").fill("");
-      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
       // Entonces ve el mensaje «La ciudad es obligatoria»
       await expect(page.getByText("La ciudad es obligatoria")).toBeVisible();
       // Y no puede continuar
-      await expect(page.getByText("Dirección guardada")).toHaveCount(0);
+      await expect(page).toHaveURL("/checkout");
     });
 
     test("Código postal incorrecto", async ({ page }) => {
       // Cuando Ana escribe el código postal "460"
       await page.getByLabel("Código postal").fill("460");
-      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
       // Entonces ve el mensaje «El código postal debe tener 5 cifras»
       await expect(page.getByText("El código postal debe tener 5 cifras")).toBeVisible();
@@ -76,19 +79,15 @@ test.describe("FUR-41 Confirmar el pedido", () => {
   test("Compra correcta", async ({ page }) => {
     // Dado: Lucía añade una Silla Leviosa y abre el checkout desde el carrito.
     await logInToShop(page, LUCIA.email);
-    await page.goto("/products/d0000000-0000-4000-8000-000000000002");
-    await page.getByLabel("Cantidad").fill("1");
-    await page.getByRole("button", { name: "Añadir al carrito" }).click();
-    await page.getByRole("link", { name: "Carrito", exact: true }).click();
-    await page.getByRole("button", { name: "Finalizar compra" }).click();
+    await openCheckoutWithChair(page);
 
-    // Cuando: guarda la dirección y confirma el pedido.
+    // Cuando: rellena la dirección y confirma el pedido con un solo clic.
+    await expect(page.getByText("Cargando dirección habitual...")).toBeHidden();
     await page.getByLabel("Nombre completo").fill(LUCIA.name);
     await page.getByLabel("Teléfono").fill(LUCIA.phone);
     await page.getByLabel("Calle y número").fill("Calle Colón 10");
     await page.getByLabel("Ciudad").fill("Valencia");
     await page.getByLabel("Código postal").fill("46004");
-    await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Confirmar pedido" }).click();
 
     // Entonces: se abre el pago y el carrito queda vacío.

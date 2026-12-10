@@ -62,11 +62,22 @@ main:has(> .checkout) {
   width: min(100%, 318px);
   margin: 32px auto 0;
   padding: 14px;
-  border: 1px solid #000;
-  border-radius: 12px;
-  background: transparent;
-  color: #000;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
   font: inherit;
+  cursor: pointer;
+}
+
+.payment button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.payment button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 @media (max-width: 760px) {

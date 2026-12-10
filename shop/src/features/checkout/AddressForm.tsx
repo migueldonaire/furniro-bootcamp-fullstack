@@ -6,11 +6,11 @@ import styles from "./AddressForm.module.css";
 
 type AddressFormProps = {
   initialAddress?: Address | null;
-  onChange?: () => void;
-  onSubmit: (address: Address) => void;
+  formId: string;
+  onSubmit: (address: Address) => void | Promise<void>;
 };
 
-export function AddressForm({ initialAddress, onChange, onSubmit }: AddressFormProps) {
+export function AddressForm({ initialAddress, formId, onSubmit }: AddressFormProps) {
   const {
     register,
     handleSubmit,
@@ -23,12 +23,12 @@ export function AddressForm({ initialAddress, onChange, onSubmit }: AddressFormP
 
   useEffect(() => {
     if (initialAddress) {
-      reset(initialAddress);
+      reset(initialAddress, { keepDirtyValues: true });
     }
   }, [initialAddress, reset]);
 
   return (
-    <form className={styles.form} noValidate onChange={onChange} onSubmit={handleSubmit(onSubmit)}>
+    <form id={formId} className={styles.form} noValidate onSubmit={handleSubmit(onSubmit)}>
       <div className={styles.field}>
         <label htmlFor="fullName">Nombre completo</label>
         <input
@@ -122,10 +122,6 @@ export function AddressForm({ initialAddress, onChange, onSubmit }: AddressFormP
           <option value="ES">España</option>
         </select>
       </div>
-
-      <button type="submit" className={styles.submit}>
-        Continuar
-      </button>
     </form>
   );
 }
