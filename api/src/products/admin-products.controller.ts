@@ -67,6 +67,12 @@ export class AdminProductsController {
     return this.adminProductsService.deactivate(id);
   }
 
+  @Get(":id/images")
+  @UseGuards(AuthGuard, AdminGuard)
+  async listImages(@Param("id", ParseUUIDPipe) id: string) {
+    return this.adminProductsService.listImages(id);
+  }
+
   @Patch(":id/images/:imageId/primary")
   @UseGuards(AuthGuard, AdminGuard)
   async setPrimaryImage(

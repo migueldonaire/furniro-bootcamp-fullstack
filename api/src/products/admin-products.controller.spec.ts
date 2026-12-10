@@ -23,6 +23,7 @@ describe("AdminProductsController", () => {
   let setPrimaryImage: jest.Mock;
   let deleteImage: jest.Mock;
   let addImage: jest.Mock;
+  let listImages: jest.Mock;
 
   beforeEach(() => {
     // Un servicio falso: no toca la base de datos, solo recuerda con qué le llaman
@@ -34,6 +35,7 @@ describe("AdminProductsController", () => {
     setPrimaryImage = jest.fn().mockResolvedValue({ id: "img-3", isPrimary: true });
     deleteImage = jest.fn().mockResolvedValue(undefined);
     addImage = jest.fn().mockResolvedValue({ id: "img-1", isPrimary: true });
+    listImages = jest.fn().mockResolvedValue([{ id: "img-1", isPrimary: true }]);
     controller = new AdminProductsController({
       findAll,
       create,
@@ -43,6 +45,7 @@ describe("AdminProductsController", () => {
       setPrimaryImage,
       deleteImage,
       addImage,
+      listImages,
     } as unknown as AdminProductsService);
   });
 
@@ -262,6 +265,31 @@ describe("AdminProductsController", () => {
       // Dado: el método addImage del controlador
       const method = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, "addImage")
         ?.value as object;
+
+      // Cuando: leemos qué guards tiene puestos con @UseGuards
+      const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];
+
+      // Entonces: AuthGuard (sin token → 401) y AdminGuard (CUSTOMER → 403), en ese orden
+      expect(guards).toEqual([AuthGuard, AdminGuard]);
+    });
+  });
+
+  describe("listImages (GET /admin/products/:id/images)", () => {
+    it("passes the id to the service and returns the images", async () => {
+      // Dado / Cuando: el controlador recibe GET /admin/products/p1/images
+      const response = await controller.listImages("p1");
+
+      // Entonces: el servicio busca las imágenes de ese producto y llegan al cliente
+      expect(listImages).toHaveBeenCalledWith("p1");
+      expect(response).toEqual([{ id: "img-1", isPrimary: true }]);
+    });
+
+    it("only an admin can see the images of the backoffice", () => {
+      // Dado: el método listImages del controlador
+      const method = Object.getOwnPropertyDescriptor(
+        AdminProductsController.prototype,
+        "listImages",
+      )?.value as object;
 
       // Cuando: leemos qué guards tiene puestos con @UseGuards
       const guards = Reflect.getMetadata(GUARDS_METADATA, method) as unknown[];

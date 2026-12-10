@@ -278,4 +278,18 @@ export class AdminProductsService {
       );
     }
   }
+
+  // The images of a product, in order, to show them in the backoffice
+  async listImages(productId: string): Promise<ProductImage[]> {
+    const result = await this.pool.query<ProductImage>(
+      `
+        SELECT id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+        FROM product_images
+        WHERE product_id = $1
+        ORDER BY sort_order
+      `,
+      [productId],
+    );
+    return result.rows;
+  }
 }

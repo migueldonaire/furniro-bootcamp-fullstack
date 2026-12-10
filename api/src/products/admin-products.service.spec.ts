@@ -505,4 +505,24 @@ describe("AdminProductsService", () => {
       await expect(service.deleteImage(NORA_ID, "no-existe")).rejects.toThrow(NotFoundException);
     });
   });
+
+  describe("listImages", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+
+    it("returns the images of the product in order, to show them in the backoffice", async () => {
+      // Dado: la «Silla Nora» tiene 2 imágenes
+      const images = [
+        { id: "img-1", url: "nora-1.jpg", sortOrder: 0, isPrimary: true },
+        { id: "img-2", url: "nora-2.jpg", sortOrder: 1, isPrimary: false },
+      ];
+      query.mockResolvedValueOnce({ rows: images });
+
+      // Cuando: la página de editar pide sus imágenes
+      const response = await service.listImages(NORA_ID);
+
+      // Entonces: se buscan las de ese producto, ordenadas, y llegan tal cual
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("ORDER BY sort_order"), [NORA_ID]);
+      expect(response).toEqual(images);
+    });
+  });
 });
