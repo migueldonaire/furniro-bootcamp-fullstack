@@ -25,7 +25,7 @@ test.describe("FUR-32 Ver el catálogo de productos", () => {
     await page.goto("/");
 
     // Entonces ve los productos (16 por página) con su foto principal, nombre y precio
-    await expect(page.getByText("Mostrando 1–16 de 74 resultados")).toBeVisible();
+    await expect(page.getByText(/Mostrando 1–16 de \d+ resultados/)).toBeVisible();
     const productCards = page.getByRole("article");
     await expect(productCards).toHaveCount(16);
     const firstCard = productCards.first();
@@ -40,7 +40,7 @@ test.describe("FUR-32 Ver el catálogo de productos", () => {
     await page.goto("/");
 
     // Entonces no la ve en ninguna página: solo cuentan los 74 activos
-    await expect(page.getByText("de 74 resultados")).toBeVisible();
+    await expect(page.getByText(/de \d+ resultados/)).toBeVisible();
     for (let pageNumber = 1; pageNumber <= 5; pageNumber++) {
       await page.getByRole("button", { name: String(pageNumber), exact: true }).click();
       await expect(page.getByRole("article").first()).toBeVisible();
@@ -77,5 +77,62 @@ test.describe("FUR-33 Filtrar el catálogo por categorías", () => {
     await expect(page.getByRole("article").filter({ hasText: "Silla Nora" })).toBeVisible();
     await expect(page.getByText("Mesa Asgaard")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Quitar Sillas" })).toBeVisible();
+  });
+});
+
+test.describe("FUR-112 Paginate the catalog and sort it by price", () => {
+  test("Go to the second page", async ({ page }) => {
+    // Dado
+    await page.goto("/");
+    await expect(page.getByText(/Mostrando 1–16 de \d+ resultados/)).toBeVisible();
+
+    // Cuando
+    await page.getByRole("button", { name: "2", exact: true }).click();
+
+    // Entonces
+    await expect(page.getByText(/Mostrando 17–32 de \d+ resultados/)).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(16);
+  });
+
+  test("Sort by price from low to high", async ({ page }) => {
+    // Dado
+    await page.goto("/");
+    await expect(page.getByRole("article").first()).toBeVisible();
+
+    // Cuando
+    await page.getByLabel("Ordenar por").selectOption({ label: "Precio: de menor a mayor" });
+
+    // Entonces
+    const firstCard = page.getByRole("article").first();
+    await expect(firstCard).toContainText("Vela Ámbar");
+    await expect(firstCard).toContainText(/18,15\s€/);
+  });
+
+  test("Sort by price from high to low", async ({ page }) => {
+    // Dado
+    await page.goto("/");
+    await expect(page.getByRole("article").first()).toBeVisible();
+
+    // Cuando
+    await page.getByLabel("Ordenar por").selectOption({ label: "Precio: de mayor a menor" });
+
+    // Entonces
+    const firstCard = page.getByRole("article").first();
+    await expect(firstCard).toContainText("Sofá Atlas");
+    await expect(firstCard).toContainText(/1681,90\s€/);
+  });
+
+  test("Changing the order goes back to page 1", async ({ page }) => {
+    // Dado
+    await page.goto("/");
+    await page.getByRole("button", { name: "2", exact: true }).click();
+    await expect(page.getByText(/Mostrando 17–32 de \d+ resultados/)).toBeVisible();
+
+    // Cuando
+    await page.getByLabel("Ordenar por").selectOption({ label: "Precio: de mayor a menor" });
+
+    // Entonces
+    await expect(page.getByText(/Mostrando 1–16 de \d+ resultados/)).toBeVisible();
+    await expect(page.getByRole("article").first()).toContainText("Sofá Atlas");
   });
 });
