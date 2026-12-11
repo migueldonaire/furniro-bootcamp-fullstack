@@ -36,6 +36,17 @@ export type AdminProductDetail = {
 // The status is only sent to reactivate a product: { id, status: "ACTIVE" }
 export type ProductChanges = { id: string } & Partial<NewProduct> & { status?: ProductStatus };
 
+// An image of a product, as GET /admin/products/:id/images returns it
+export type ProductImage = {
+  id: string;
+  url: string;
+  sortOrder: number;
+  isPrimary: boolean;
+};
+
+// To mark as primary or delete one image of one product
+export type ProductImageIds = { productId: string; imageId: string };
+
 export type Pagination = {
   page: number;
   limit: number;
@@ -101,6 +112,34 @@ const productsApi = api.injectEndpoints({
       query: (id) => ({ url: `/admin/products/${id}`, method: "DELETE" }),
       invalidatesTags: ["Product"],
     }),
+    // Images: after uploading, marking or deleting, the list reloads by itself ("Product" tag)
+    getProductImages: builder.query<ProductImage[], string>({
+      query: (productId) => `/admin/products/${productId}/images`,
+      providesTags: ["Product"],
+    }),
+    uploadProductImage: builder.mutation<ProductImage, { productId: string; file: File }>({
+      query: ({ productId, file }) => {
+        // A file is sent as a form (multipart/form-data), in the "file" field the API reads
+        const body = new FormData();
+        body.append("file", file);
+        return { url: `/admin/products/${productId}/images`, method: "POST", body };
+      },
+      invalidatesTags: ["Product"],
+    }),
+    setPrimaryProductImage: builder.mutation<ProductImage, ProductImageIds>({
+      query: ({ productId, imageId }) => ({
+        url: `/admin/products/${productId}/images/${imageId}/primary`,
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Product"],
+    }),
+    deleteProductImage: builder.mutation<void, ProductImageIds>({
+      query: ({ productId, imageId }) => ({
+        url: `/admin/products/${productId}/images/${imageId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Product"],
+    }),
   }),
 });
 
@@ -110,4 +149,8 @@ export const {
   useGetAdminProductQuery,
   useUpdateAdminProductMutation,
   useDeactivateAdminProductMutation,
+  useGetProductImagesQuery,
+  useUploadProductImageMutation,
+  useSetPrimaryProductImageMutation,
+  useDeleteProductImageMutation,
 } = productsApi;

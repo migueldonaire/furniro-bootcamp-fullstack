@@ -61,7 +61,7 @@ describe("Header", () => {
       within(menu)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Inicio", "Tienda", "Sobre nosotros", "Contacto"]);
+    ).toEqual(["Inicio", "Sobre nosotros", "Contacto"]);
     // And there is no «Mis pedidos», «Hola», «Cerrar sesión» nor favourites
     expect(screen.queryByText("Mis pedidos")).not.toBeInTheDocument();
     expect(screen.queryByText(/Hola/)).not.toBeInTheDocument();

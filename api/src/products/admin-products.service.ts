@@ -7,6 +7,7 @@ import {
 import { DatabaseError, Pool } from "pg";
 import { CreateAdminProductDto } from "./dto/create-admin-product.dto";
 import { UpdateAdminProductDto } from "./dto/update-admin-product.dto";
+import { ProductImage } from "./product-image";
 export type AdminProduct = {
   id: string;
   name: string;
@@ -209,5 +210,93 @@ export class AdminProductsService {
       throw new NotFoundException("Product not found");
     }
     return result.rows[0];
+  }
+
+  // Saves the URL of an image (the file is already uploaded).
+  // The first image of a product is the primary one; the next ones go after it.
+  async addImage(productId: string, url: string): Promise<ProductImage> {
+    // How many images it has, and the sort_order after the last one (0 if it has none).
+    // Not the count: after deleting one, the count could repeat the sort_order of another image
+    const countResult = await this.pool.query<{ count: string; nextSortOrder: number }>(
+      `
+        SELECT COUNT(*) AS count, COALESCE(MAX(sort_order) + 1, 0) AS "nextSortOrder"
+        FROM product_images
+        WHERE product_id = $1
+      `,
+      [productId],
+    );
+    const imageCount = Number(countResult.rows[0].count); // pg returns COUNT as text
+    const { nextSortOrder } = countResult.rows[0];
+
+    const result = await this.pool.query<ProductImage>(
+      `
+        INSERT INTO product_images (product_id, url, sort_order, is_primary)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+      `,
+      [productId, url, nextSortOrder, imageCount === 0],
+    );
+    return result.rows[0];
+  }
+
+  // Makes one image the primary one of its product.
+  // Only one primary image per product (unique index), so first the old one is unmarked.
+  async setPrimaryImage(productId: string, imageId: string): Promise<ProductImage> {
+    const found = await this.pool.query(
+      "SELECT id FROM product_images WHERE id = $1 AND product_id = $2",
+      [imageId, productId],
+    );
+    if (found.rows.length === 0) {
+      throw new NotFoundException("Image not found");
+    }
+
+    await this.pool.query("UPDATE product_images SET is_primary = false WHERE product_id = $1", [
+      productId,
+    ]);
+    const result = await this.pool.query<ProductImage>(
+      `
+        UPDATE product_images SET is_primary = true
+        WHERE id = $1
+        RETURNING id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+      `,
+      [imageId],
+    );
+    return result.rows[0];
+  }
+
+  // Deletes one image of a product.
+  // If it was the primary one, the next one (lowest sort_order) becomes the primary.
+  async deleteImage(productId: string, imageId: string): Promise<void> {
+    const result = await this.pool.query<{ isPrimary: boolean }>(
+      'DELETE FROM product_images WHERE id = $1 AND product_id = $2 RETURNING is_primary AS "isPrimary"',
+      [imageId, productId],
+    );
+    if (result.rows.length === 0) {
+      throw new NotFoundException("Image not found");
+    }
+
+    if (result.rows[0].isPrimary) {
+      await this.pool.query(
+        `
+          UPDATE product_images SET is_primary = true
+          WHERE id = (SELECT id FROM product_images WHERE product_id = $1 ORDER BY sort_order LIMIT 1)
+        `,
+        [productId],
+      );
+    }
+  }
+
+  // The images of a product, in order, to show them in the backoffice
+  async listImages(productId: string): Promise<ProductImage[]> {
+    const result = await this.pool.query<ProductImage>(
+      `
+        SELECT id, url, sort_order AS "sortOrder", is_primary AS "isPrimary"
+        FROM product_images
+        WHERE product_id = $1
+        ORDER BY sort_order
+      `,
+      [productId],
+    );
+    return result.rows;
   }
 }

@@ -385,4 +385,165 @@ describe("AdminProductsService", () => {
       expect(sql).not.toContain("DELETE");
     });
   });
+
+  describe("addImage", () => {
+    const ASGAARD_ID = "d0000000-0000-4000-8000-000000000006";
+    const URL = "https://example.supabase.co/storage/v1/object/public/products/mesa.jpg";
+
+    it("Scenario: upload the first image, it is the primary one", async () => {
+      // Dado: la «Mesa Asgaard» no tiene imágenes (pg devuelve el COUNT como texto)
+      const saved = { id: "img-1", url: URL, sortOrder: 0, isPrimary: true };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "0", nextSortOrder: 0 }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube "mesa.jpg"
+      const image = await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: se guarda como la 1.ª (sort_order 0) y es la principal
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 0, true],
+      );
+      expect(image).toEqual(saved);
+    });
+
+    it("a second image is not the primary one", async () => {
+      // Dado: la «Mesa Asgaard» ya tiene 1 imagen
+      const saved = { id: "img-2", url: URL, sortOrder: 1, isPrimary: false };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "1", nextSortOrder: 1 }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube otra
+      await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: se guarda la 2.ª (sort_order 1) y no es la principal
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 1, false],
+      );
+    });
+
+    it("after deleting an image, the new one goes after the last one", async () => {
+      // Dado: la «Mesa Asgaard» tenía 3 imágenes (sort_order 0, 1 y 2) y Luis borró la 1.ª:
+      // quedan 2 (sort_order 1 y 2), así que la siguiente libre es la 3
+      const saved = { id: "img-4", url: URL, sortOrder: 3, isPrimary: false };
+      query
+        .mockResolvedValueOnce({ rows: [{ count: "2", nextSortOrder: 3 }] })
+        .mockResolvedValueOnce({ rows: [saved] });
+
+      // Cuando: Luis sube otra
+      await service.addImage(ASGAARD_ID, URL);
+
+      // Entonces: va detrás de la última (sort_order 3), no repite el 2 de otra imagen
+      expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("MAX(sort_order)"), [
+        ASGAARD_ID,
+      ]);
+      expect(query).toHaveBeenLastCalledWith(
+        expect.stringContaining("INSERT INTO product_images"),
+        [ASGAARD_ID, URL, 3, false],
+      );
+    });
+  });
+
+  describe("setPrimaryImage", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+    const THIRD_IMAGE_ID = "img-3";
+
+    it("Scenario: change the primary image", async () => {
+      // Dado: la «Silla Nora» tiene 3 imágenes y la 3.ª existe
+      const third = { id: THIRD_IMAGE_ID, url: "nora-3.jpg", sortOrder: 2, isPrimary: true };
+      query
+        .mockResolvedValueOnce({ rows: [{ id: THIRD_IMAGE_ID }] }) // 1. SELECT: la imagen existe
+        .mockResolvedValueOnce({ rows: [] }) // 2. UPDATE: quita la principal
+        .mockResolvedValueOnce({ rows: [third] }); // 3. UPDATE: marca la 3.ª
+
+      // Cuando: Luis marca la tercera como principal
+      const image = await service.setPrimaryImage(NORA_ID, THIRD_IMAGE_ID);
+
+      // Entonces: primero se quita la principal de la silla y después se marca la 3.ª
+      expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("is_primary = false"), [
+        NORA_ID,
+      ]);
+      expect(query).toHaveBeenNthCalledWith(3, expect.stringContaining("is_primary = true"), [
+        THIRD_IMAGE_ID,
+      ]);
+      expect(image).toEqual(third);
+    });
+
+    it("throws 404 when the image does not exist", async () => {
+      // Dado: el SELECT no encuentra la imagen
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando / Entonces: lanza NotFoundException...
+      await expect(service.setPrimaryImage(NORA_ID, "no-existe")).rejects.toThrow(
+        NotFoundException,
+      );
+      // ...y no hace ningún UPDATE
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("deleteImage", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+
+    it("Scenario: delete an image", async () => {
+      // Dado: la «Silla Nora» tiene 3 imágenes y Luis borra una que no es la principal
+      query.mockResolvedValueOnce({ rows: [{ isPrimary: false }] });
+
+      // Cuando: Luis borra una
+      await service.deleteImage(NORA_ID, "img-2");
+
+      // Entonces: se borra esa imagen de la «Silla Nora» (quedan 2) y no se toca la principal
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("DELETE FROM product_images"), [
+        "img-2",
+        NORA_ID,
+      ]);
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it("when the primary image is deleted, the next one becomes the primary", async () => {
+      // Dado: Luis borra la imagen principal
+      query
+        .mockResolvedValueOnce({ rows: [{ isPrimary: true }] })
+        .mockResolvedValueOnce({ rows: [] });
+
+      // Cuando: la borra
+      await service.deleteImage(NORA_ID, "img-1");
+
+      // Entonces: se marca como principal la siguiente de la silla
+      expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("is_primary = true"), [
+        NORA_ID,
+      ]);
+    });
+
+    it("throws 404 when the image does not exist", async () => {
+      // Dado: el DELETE no borra nada
+      query.mockResolvedValueOnce({ rows: [] });
+
+      // Cuando / Entonces: lanza NotFoundException
+      await expect(service.deleteImage(NORA_ID, "no-existe")).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe("listImages", () => {
+    const NORA_ID = "d0000000-0000-4000-8000-000000000001";
+
+    it("returns the images of the product in order, to show them in the backoffice", async () => {
+      // Dado: la «Silla Nora» tiene 2 imágenes
+      const images = [
+        { id: "img-1", url: "nora-1.jpg", sortOrder: 0, isPrimary: true },
+        { id: "img-2", url: "nora-2.jpg", sortOrder: 1, isPrimary: false },
+      ];
+      query.mockResolvedValueOnce({ rows: images });
+
+      // Cuando: la página de editar pide sus imágenes
+      const response = await service.listImages(NORA_ID);
+
+      // Entonces: se buscan las de ese producto, ordenadas, y llegan tal cual
+      expect(query).toHaveBeenCalledWith(expect.stringContaining("ORDER BY sort_order"), [NORA_ID]);
+      expect(response).toEqual(images);
+    });
+  });
 });

@@ -7,7 +7,6 @@ const columns = [
     title: "Enlaces",
     items: [
       { label: "Inicio", to: "/" },
-      { label: "Tienda", to: "/" },
       { label: "Sobre nosotros", to: "/about" },
       { label: "Contacto", to: "/contact" },
     ],
@@ -32,7 +31,10 @@ export function Footer() {
       <div className={styles.columns}>
         <section>
           <h2 className={styles.brand}>Furniro.</h2>
-          <p className={styles.muted}>400 University Drive Suite 200 Coral Gables, FL 33134 USA</p>
+          <p className={styles.muted}>
+            ADEIT, Fundación Universidad-Empresa de València. Plaza Virgen de la Paz, 3. 46001
+            València
+          </p>
         </section>
         {columns.map((column) => (
           <section key={column.title}>
