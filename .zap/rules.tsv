@@ -1,0 +1,8 @@
+10055	IGNORE	(CSP: style-src unsafe-inline, React and reCAPTCHA need it. Accepted risk)
+90003	IGNORE	(SRI: the reCAPTCHA script changes often, Google does not support integrity. Accepted risk)
+10017	IGNORE	(Script from another domain: it is the Google reCAPTCHA, on purpose)
+10027	IGNORE	(Suspicious comments: false positive in the minified JS)
+10109	IGNORE	(Modern Web Application: informational, the web is a SPA)
+10015	IGNORE	(Cache-control: only public content is cached)
+10049	IGNORE	(Storable and cacheable content: only public content is cached)
+10050	IGNORE	(Retrieved from cache: only public content is cached)
