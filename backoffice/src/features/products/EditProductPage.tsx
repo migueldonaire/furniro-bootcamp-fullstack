@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { useGetAdminProductQuery, useUpdateAdminProductMutation } from "./productsApi";
 import { ProductForm, type DirtyFields, type ProductFormData } from "./ProductForm";
+import { ProductImages } from "./ProductImages";
 import table from "../../components/Table/Table.module.css";
 
 // RTK Query gives the error as { status: 404, ... } when the API answers 404
@@ -58,6 +59,8 @@ export function EditProductPage() {
             onSubmit={onSubmit}
           />
         )}
+        {/* The photos are uploaded at once, they do not wait for «Guardar cambios» */}
+        {product && <ProductImages productId={productId} />}
       </div>
     </section>
   );
