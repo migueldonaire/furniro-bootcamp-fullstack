@@ -3,5 +3,14 @@
 # - www.google.com / www.gstatic.com: reCAPTCHA, and the map of /contact (frame-src)
 # - images: the seed ones (raw.githubusercontent.com) and the Supabase ones
 # - frame-ancestors 'none': no other web can put the shop inside an iframe
+# FUR-198 Hardening headers (OWASP ZAP asked for them)
+# - nosniff: the browser trusts the Content-Type, it does not guess the type of a file
+# - Permissions-Policy: this web uses no camera, microphone or location
+# - Cross-Origin-Opener-Policy: a window opened from another web cannot touch this one
+# - Cross-Origin-Resource-Policy: other webs cannot load the files of this one
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com https://*.supabase.co https://www.gstatic.com; font-src 'self'; connect-src 'self' https://www.google.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin

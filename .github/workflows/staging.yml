@@ -70,9 +70,13 @@ jobs:
     environment:
       name: staging
     steps:
+      # ZAP reads .zap/rules.tsv from the repository
+      - uses: actions/checkout@v7
       - name: OWASP ZAP baseline against the shop
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: ${{ vars.SHOP_URL }}
+          # alerts we accept or that are false positives, each one with its reason
+          rules_file_name: .zap/rules.tsv
           allow_issue_writing: false
           fail_action: false
