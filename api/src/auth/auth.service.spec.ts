@@ -548,6 +548,25 @@ describe("Recover password in the shop", () => {
     expect(otherLinks?.[1]).toEqual(["u1"]);
   });
 
+  it("FUR-201: all her open sessions are closed after the password changes", async () => {
+    // Given: Ana has sessions open (maybe someone else got in) and opens a valid link
+    fakePool.query.mockResolvedValue({
+      rows: [{ id: "t1", userId: "u1", usedAt: null, expired: false }],
+    });
+
+    // When: she changes her password
+    await authService.resetPassword("abc", "NuevaClave1");
+
+    // Then: all her refresh tokens that were still open are revoked, in the same transaction
+    const calls = fakeClient.query.mock.calls as [string, unknown[]][];
+    const revokedSessions = calls.find((call) => call[0].includes("UPDATE refresh_tokens"));
+    expect(revokedSessions?.[0]).toContain("SET revoked_at = now()");
+    expect(revokedSessions?.[0]).toContain("WHERE user_id = $1 AND revoked_at IS NULL");
+    expect(revokedSessions?.[1]).toEqual(["u1"]);
+    const sqls = calls.map((call) => call[0]);
+    expect(sqls.indexOf(revokedSessions?.[0] ?? "")).toBeLessThan(sqls.indexOf("COMMIT"));
+  });
+
   it("does not change the password if an UPDATE fails", async () => {
     // Given: a valid link, but the database fails when saving the password
     fakePool.query.mockResolvedValue({
