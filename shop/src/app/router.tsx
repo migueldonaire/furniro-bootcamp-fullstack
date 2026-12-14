@@ -44,7 +44,7 @@ export const router = createBrowserRouter([
         element: <ProtectedRoute />, // only logged-in users
         children: [
           { path: "checkout", element: <CheckoutPage /> },
-          { path: "payment/:orderId", element: <PaymentPage /> },
+          { path: "payment", element: <PaymentPage /> },
           { path: "my-orders", element: <MyOrdersPage /> },
           { path: "my-orders/:orderId", element: <MyOrderPage /> },
         ],
