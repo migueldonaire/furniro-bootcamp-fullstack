@@ -1,36 +1,20 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useNavigate } from "react-router";
-import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { useAppSelector } from "../../app/hooks";
 import { HeaderBreadcrumb } from "../../components/layout/Header-BreadCrumb";
 import { formatEuro, priceWithTax } from "../../lib/money";
 import { useGetShippingCostQuery } from "../cart/cartApi";
-import { cartCleared, selectCartTotals } from "../cart/cartSlice";
+import { selectCartTotals } from "../cart/cartSlice";
 import { AddressForm } from "./AddressForm";
 import type { Address } from "./addressSchema";
-import { useCreateOrderMutation, useGetUsualAddressQuery } from "./checkoutApi";
+import { useGetUsualAddressQuery } from "./checkoutApi";
 import styles from "./CheckoutPage.module.css";
 
 const breadcrumbs = [{ label: "Inicio", to: "/" }, { label: "Finalizar compra" }];
 
-function getOrderErrorMessage(error: unknown): string {
-  if (typeof error === "object" && error !== null && "data" in error) {
-    const data = error.data;
-    if (typeof data === "object" && data !== null && "message" in data) {
-      if (typeof data.message === "string") return data.message;
-      if (Array.isArray(data.message) && data.message.every((item) => typeof item === "string")) {
-        return data.message.join(" ");
-      }
-    }
-  }
-  return "No se pudo confirmar el pedido. Vuelve a intentarlo.";
-}
-
 export function CheckoutPage() {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const addressFormId = useId();
-  const [orderError, setOrderError] = useState<string | null>(null);
-  const [createOrder, { isLoading: isOrdering }] = useCreateOrderMutation();
   const { data: usualAddress, isLoading, isError } = useGetUsualAddressQuery();
   const items = useAppSelector((state) => state.cart.items);
   const totals = useAppSelector(selectCartTotals);
@@ -39,21 +23,13 @@ export function CheckoutPage() {
   });
   const shippingCost = items.length === 0 ? 0 : shipping?.shippingCost;
   const shippingStatus = shippingError ? "No disponible" : "Calculando…";
-  const canConfirm = items.length > 0 && !isOrdering;
+  const canConfirm = items.length > 0;
 
+  // The order is NOT created here: it is created when the user pays (PaymentPage).
+  // This way an abandoned checkout does not take stock (COD-09).
   async function confirmOrder(address: Address) {
     if (!canConfirm) return;
-    setOrderError(null);
-    try {
-      const order = await createOrder({
-        items: items.map(({ productId, quantity }) => ({ productId, quantity })),
-        address,
-      }).unwrap();
-      dispatch(cartCleared());
-      await navigate(`/payment/${order.id}`);
-    } catch (error) {
-      setOrderError(getOrderErrorMessage(error));
-    }
+    await navigate("/payment", { state: { address } });
   }
 
   return (
@@ -141,9 +117,8 @@ export function CheckoutPage() {
               la tienda, tal como se explica en nuestra <strong>política de privacidad</strong>.
             </p>
 
-            {orderError && <p role="alert">{orderError}</p>}
             <button type="submit" form={addressFormId} disabled={!canConfirm}>
-              {isOrdering ? "Confirmando…" : "Confirmar pedido"}
+              Confirmar pedido
             </button>
           </div>
         </aside>

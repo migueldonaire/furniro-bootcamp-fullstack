@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, screen, fireEvent } from "@testing-library/react";
-import { Route, Routes } from "react-router";
-import { renderWithProviders } from "../../test/renderWithProviders";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { makeStore } from "../../app/store";
 import { itemAdded } from "../cart/cartSlice";
 import { PaymentPage } from "./PaymentPage";
 
@@ -9,6 +10,13 @@ const CARD_NUMBER = "4111 1111 1111 1111";
 const CARD_ERROR = "Escribe los 16 números de la tarjeta";
 const ORDER_ID = "0b6f1c2e-7d4a-4c1e-9f3b-12ab59828e04";
 const SHORT_ORDER_NUMBER = "#59828e04"; // the last 8 characters, like in «Mis pedidos»
+
+const createOrderMock = vi.hoisted(() => vi.fn());
+
+vi.mock("./checkoutApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./checkoutApi")>()),
+  useCreateOrderMutation: () => [createOrderMock, { isLoading: false }],
+}));
 
 const nora = {
   productId: "nora",
@@ -20,13 +28,32 @@ const nora = {
   quantity: 2,
 };
 
-function renderPaymentPage() {
-  return renderWithProviders(
-    <Routes>
-      <Route path="/payment/:orderId" element={<PaymentPage />} />
-    </Routes>,
-    `/payment/${ORDER_ID}`,
+const deliveryAddress = {
+  fullName: "Ana López",
+  phone: "611223344",
+  street: "Calle Colón 10",
+  city: "Valencia",
+  postalCode: "46004",
+  province: "Valencia",
+  country: "ES",
+};
+
+// Opens the payment page like the checkout does: with a product in the cart
+// and the delivery address in the state of the navigation.
+function renderPaymentPage(navigationState: unknown = { address: deliveryAddress }) {
+  const store = makeStore();
+  store.dispatch(itemAdded(nora));
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[{ pathname: "/payment", state: navigationState }]}>
+        <Routes>
+          <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/checkout" element={<h1>Finalizar compra</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
   );
+  return { store };
 }
 
 function typeCardNumber(value = CARD_NUMBER) {
@@ -40,30 +67,27 @@ function everythingInLocalStorage() {
 }
 
 describe("Demo payment", () => {
-  let fetchSpy: ReturnType<typeof vi.spyOn>;
-
   beforeEach(() => {
     localStorage.clear();
-    fetchSpy = vi.spyOn(globalThis, "fetch");
+    createOrderMock.mockReset();
+    createOrderMock.mockReturnValue({
+      unwrap: () => Promise.resolve({ id: ORDER_ID, status: "PENDING", total: "250.00" }),
+    });
   });
 
-  afterEach(() => {
-    fetchSpy.mockRestore();
-  });
+  it("Scenario: Arriving at the payment page does not create the order (COD-09)", () => {
+    // Dado un carrito con un producto y una dirección de entrega
+    // Cuando el usuario llega a la pantalla de pago y no pulsa «Pagar»
+    const { store } = renderPaymentPage();
 
-  it("Scenario: Short order number and demo notice", () => {
-    // Dado un pedido recién confirmado
-    // Cuando el usuario llega a la pantalla de pago
-    renderPaymentPage();
-
-    // Entonces ve el número de pedido corto
-    expect(screen.getByText(SHORT_ORDER_NUMBER)).toBeInTheDocument();
-    // Y no ve el UUID entero
-    expect(screen.queryByText(ORDER_ID, { exact: false })).not.toBeInTheDocument();
-    // Y ve el aviso de que es una demostración
+    // Entonces ve el aviso de que es una demostración
     expect(
       screen.getByText("Esto es una demostración: no se cobra dinero real"),
     ).toBeInTheDocument();
+    // Y no se crea ningún pedido (así no se resta el stock)
+    expect(createOrderMock).not.toHaveBeenCalled();
+    // Y el carrito sigue igual
+    expect(store.getState().cart.items).toMatchObject([{ productId: "nora", quantity: 2 }]);
   });
 
   it("Scenario: Empty card", () => {
@@ -75,7 +99,8 @@ describe("Demo payment", () => {
 
     // Entonces ve un mensaje
     expect(screen.getByRole("alert")).toHaveTextContent(CARD_ERROR);
-    // Y no pasa a «Gracias»
+    // Y no se crea el pedido ni pasa a «Gracias»
+    expect(createOrderMock).not.toHaveBeenCalled();
     expect(screen.queryByText("¡Gracias por tu compra!")).not.toBeInTheDocument();
   });
 
@@ -87,23 +112,33 @@ describe("Demo payment", () => {
     // Cuando pulsa «Pagar»
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
-    // Entonces ve un mensaje y no pasa a «Gracias»
+    // Entonces ve un mensaje, no se crea el pedido y no pasa a «Gracias»
     expect(screen.getByRole("alert")).toHaveTextContent(CARD_ERROR);
+    expect(createOrderMock).not.toHaveBeenCalled();
     expect(screen.queryByText("¡Gracias por tu compra!")).not.toBeInTheDocument();
   });
 
-  it("Scenario: After paying", () => {
+  it("Scenario: Paying creates the order and clears the cart", async () => {
     // Dado un número de tarjeta escrito
-    renderPaymentPage();
+    const { store } = renderPaymentPage();
     typeCardNumber();
 
     // Cuando pulsa «Pagar»
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
     // Entonces ve «¡Gracias por tu compra!» con el número de pedido corto
-    expect(screen.getByRole("heading", { name: "¡Gracias por tu compra!" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "¡Gracias por tu compra!" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(SHORT_ORDER_NUMBER)).toBeInTheDocument();
-    // Y los enlaces a «Mis pedidos» y al catálogo
+    // Y el pedido se ha creado una sola vez, con el carrito y la dirección
+    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith({
+      items: [{ productId: "nora", quantity: 2 }],
+      address: deliveryAddress,
+    });
+    // Y el carrito queda vacío
+    expect(store.getState().cart.items).toEqual([]);
+    // Y ve los enlaces a «Mis pedidos» y al catálogo
     expect(screen.getByRole("link", { name: "Ver mis pedidos" })).toHaveAttribute(
       "href",
       "/my-orders",
@@ -111,7 +146,7 @@ describe("Demo payment", () => {
     expect(screen.getByRole("link", { name: "Seguir comprando" })).toHaveAttribute("href", "/");
   });
 
-  it("Scenario: Card data is not stored", () => {
+  it("Scenario: Card data is not stored", async () => {
     // Dado que el usuario está en la pantalla de pago
     renderPaymentPage();
 
@@ -119,25 +154,37 @@ describe("Demo payment", () => {
     typeCardNumber();
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
-    // Entonces no se envía ni se guarda en localStorage
-    expect(screen.getByText("¡Gracias por tu compra!")).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // Entonces el número no se envía a la API ni se guarda en localStorage
+    expect(await screen.findByText("¡Gracias por tu compra!")).toBeInTheDocument();
+    expect(JSON.stringify(createOrderMock.mock.calls)).not.toContain("4111");
     expect(everythingInLocalStorage()).not.toContain("4111");
   });
 
-  it("Paying does not create the order again or change the cart", () => {
-    // Dado un carrito con un producto
-    const { store } = renderPaymentPage();
-    act(() => {
-      store.dispatch(itemAdded(nora));
+  it("Scenario: No stock left when paying", async () => {
+    // Dado que la API responde que ya no queda stock
+    const message = "Solo quedan 0 unidades de Silla Nora";
+    createOrderMock.mockReturnValue({
+      unwrap: () => Promise.reject({ status: 409, data: { message } }),
     });
-
-    // Cuando paga con una tarjeta escrita
+    const { store } = renderPaymentPage();
     typeCardNumber();
+
+    // Cuando pulsa «Pagar»
     fireEvent.click(screen.getByRole("button", { name: "Pagar" }));
 
-    // Entonces no se llama a la API y el carrito sigue igual
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(store.getState().cart.items).toHaveLength(1);
+    // Entonces ve el mensaje de la API, no pasa a «Gracias» y el carrito sigue igual
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByText("¡Gracias por tu compra!")).not.toBeInTheDocument();
+    expect(store.getState().cart.items).toMatchObject([{ productId: "nora", quantity: 2 }]);
+  });
+
+  it("Scenario: Opening the payment page without a delivery address", () => {
+    // Dado un usuario que no ha pasado por la dirección de entrega
+    // Cuando abre la pantalla de pago directamente
+    renderPaymentPage(null);
+
+    // Entonces vuelve a «Finalizar compra»
+    expect(screen.getByRole("heading", { name: "Finalizar compra" })).toBeInTheDocument();
+    expect(createOrderMock).not.toHaveBeenCalled();
   });
 });

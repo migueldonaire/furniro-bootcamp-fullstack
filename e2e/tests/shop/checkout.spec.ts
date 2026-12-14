@@ -81,7 +81,7 @@ test.describe("FUR-41 Confirmar el pedido", () => {
     await logInToShop(page, LUCIA.email);
     await openCheckoutWithChair(page);
 
-    // Cuando: rellena la dirección y confirma el pedido con un solo clic.
+    // Cuando: rellena la dirección, confirma el pedido y paga.
     await expect(page.getByText("Cargando dirección habitual...")).toBeHidden();
     await page.getByLabel("Nombre completo").fill(LUCIA.name);
     await page.getByLabel("Teléfono").fill(LUCIA.phone);
@@ -89,15 +89,22 @@ test.describe("FUR-41 Confirmar el pedido", () => {
     await page.getByLabel("Ciudad").fill("Valencia");
     await page.getByLabel("Código postal").fill("46004");
     await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page).toHaveURL("/payment");
+    // The order is created when she pays, not before (FUR-203).
+    const orderResponse = page.waitForResponse(
+      (response) => response.request().method() === "POST" && response.url().endsWith("/orders"),
+    );
+    await page.getByLabel("Número de tarjeta").fill("4111 1111 1111 1111");
+    await page.getByRole("button", { name: "Pagar" }).click();
+    const order = (await (await orderResponse).json()) as { id: string };
 
-    // Entonces: se abre el pago y el carrito queda vacío.
-    await expect(page).toHaveURL(/\/payment\/[a-f0-9-]+$/);
-    const orderId = new URL(page.url()).pathname.split("/").at(-1);
+    // Entonces: ve «Gracias» y el carrito queda vacío.
+    await expect(page.getByRole("heading", { name: "¡Gracias por tu compra!" })).toBeVisible();
     await page.getByRole("link", { name: "Carrito", exact: true }).click();
     await expect(page.getByText("Tu carrito está vacío")).toBeVisible();
 
     // El total del pedido guardado incluye el IVA y los 8 € de envío.
-    await page.goto(`/my-orders/${orderId}`);
+    await page.goto(`/my-orders/${order.id}`);
     await expect(page.getByText(/86,65\s*€/)).toBeVisible();
   });
 });

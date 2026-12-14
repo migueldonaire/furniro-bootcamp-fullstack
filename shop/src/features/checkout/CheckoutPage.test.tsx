@@ -19,7 +19,7 @@ beforeEach(() => {
 vi.mock("./checkoutApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./checkoutApi")>()),
   useGetUsualAddressQuery: useGetUsualAddressQueryMock,
-  useCreateOrderMutation: () => [createOrderMock, { isLoading: false, isSuccess: false }],
+  useCreateOrderMutation: () => [createOrderMock, { isLoading: false }],
 }));
 
 vi.mock("../cart/cartApi", () => ({
@@ -186,7 +186,7 @@ function renderOrderConfirmation() {
   const router = createMemoryRouter(
     [
       { path: "/checkout", element: <CheckoutPage /> },
-      { path: "/payment/:orderId", element: <h1>Pago</h1> },
+      { path: "/payment", element: <h1>Pago</h1> },
     ],
     { initialEntries: ["/checkout"] },
   );
@@ -198,39 +198,20 @@ function renderOrderConfirmation() {
   return { router, store };
 }
 
-it("clears the cart and opens payment after the order is created", async () => {
-  createOrderMock.mockReturnValue({
-    unwrap: () => Promise.resolve({ id: "order-1", status: "PENDING", total: "250.00" }),
-  });
+it("Scenario: Confirming opens payment without creating the order (COD-09)", async () => {
+  // Dado un carrito con un producto y la dirección de entrega rellena
   const { router, store } = renderOrderConfirmation();
   const user = userEvent.setup();
 
+  // Cuando pulsa «Confirmar pedido»
   await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
-  expect(createOrderMock).toHaveBeenCalledExactlyOnceWith({
-    items: [{ productId: "nora", quantity: 2 }],
-    address: deliveryAddress,
-  });
+  // Entonces se abre el pago con la dirección
   expect(await screen.findByRole("heading", { name: "Pago" })).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe("/payment/order-1");
-  expect(store.getState().cart.items).toEqual([]);
-});
-
-it("shows a stock error and keeps the cart and edited address", async () => {
-  const message = "Solo quedan 0 unidades de Silla Nora";
-  createOrderMock.mockReturnValue({
-    unwrap: () => Promise.reject({ status: 409, data: { message } }),
-  });
-  const { router, store } = renderOrderConfirmation();
-  const user = userEvent.setup();
-  const street = screen.getByLabelText("Calle y número");
-
-  await user.clear(street);
-  await user.type(street, "Calle Colón 20");
-  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent(message);
-  expect(router.state.location.pathname).toBe("/checkout");
+  expect(router.state.location.pathname).toBe("/payment");
+  expect(router.state.location.state).toEqual({ address: deliveryAddress });
+  // Y todavía no se crea el pedido: el stock no se toca hasta pagar
+  expect(createOrderMock).not.toHaveBeenCalled();
+  // Y el carrito sigue igual
   expect(store.getState().cart.items).toMatchObject([{ productId: "nora", quantity: 2 }]);
-  expect(street).toHaveValue("Calle Colón 20");
 });
