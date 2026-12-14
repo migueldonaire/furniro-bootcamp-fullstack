@@ -304,6 +304,13 @@ export class AuthService {
         [userToken.userId],
       );
 
+      // FUR-201: all her open sessions are closed. If someone else was inside her account,
+      // their refresh token stops working (the access token lasts 5 minutes at most).
+      await client.query(
+        "UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
+        [userToken.userId],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
