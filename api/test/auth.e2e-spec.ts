@@ -87,6 +87,33 @@ describe("FUR-120 Shop login (e2e)", () => {
   });
 });
 
+describe("FUR-202 Login protected against CSRF (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    app = await createApp();
+  });
+
+  afterAll(async () => {
+    await closeApp(app);
+  });
+
+  it("Scenario: Login sent from a form of another website", async () => {
+    // Given: another website has an HTML form with the email and password of a real account
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    // When: the form is sent to the login (a form does not send JSON, it sends "urlencoded")
+    const response = await request(server)
+      .post("/api/v1/auth/login")
+      .type("form")
+      .send({ email: "ana@mail.com", password: SEED_USERS_KEY, captchaToken: "e2e-test-token" });
+
+    // Then: the API rejects it with 415 and does not start any session
+    expect(response.status).toBe(415);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+});
+
 describe("FUR-179 Session in HttpOnly cookies (e2e)", () => {
   let app: INestApplication;
   let server: Parameters<typeof request>[0];
