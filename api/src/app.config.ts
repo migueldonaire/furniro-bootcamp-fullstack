@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe, VersioningType } from "@nestjs/common";
+import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { requestLogger } from "./common/request-logger";
@@ -16,6 +17,23 @@ export function configureApp(app: INestApplication) {
   );
   // credentials: the browser may send the session cookies (FUR-179). Only to these exact origins
   app.enableCors({ origin: origins, credentials: true });
+
+  // FUR-202: an HTML form of another website could send the login with someone else's account
+  // (login CSRF). A form sends "urlencoded", never JSON, so the API answers 415 to that format.
+  // The shop and the backoffice only send JSON (and multipart for the product images)
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (request.is("application/x-www-form-urlencoded")) {
+      // The same shape as the other errors (all-exceptions.filter.ts)
+      response.status(415).json({
+        statusCode: 415,
+        message: "La API solo acepta JSON",
+        path: request.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+    next();
+  });
 
   app.setGlobalPrefix("api"); // every route starts with /api
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" }); // /api/v1/...
