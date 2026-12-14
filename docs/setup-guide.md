@@ -97,7 +97,7 @@ Después de fusionar, OWASP ZAP ataca staging de forma básica (solo avisa, no b
 | Backoffice (Netlify) | `furniro-backoffice-staging` | `furniro-backoffice-prod` |
 | Entorno de GitHub | `staging` | `production` (pide aprobación) |
 
-Variables de la API en Render: `DATABASE_URL`, `JWT_SECRET` (distinto en cada entorno), `CORS_ORIGIN` (las dos URLs de Netlify del entorno, separadas por comas), `SHIPPING_COST`, `MAIL_PROVIDER` (`brevo`), `BREVO_API_KEY`, `MAIL_FROM` y `SHOP_URL`. En local se usan las de `api/.env.example`.
+Variables de la API en Render: `DATABASE_URL`, `DATABASE_CA` (el certificado de Supabase), `JWT_SECRET` (distinto en cada entorno), `CORS_ORIGIN` (las dos URLs de Netlify del entorno, separadas por comas), `SHIPPING_COST`, `MAIL_PROVIDER` (`brevo`), `BREVO_API_KEY`, `MAIL_FROM` y `SHOP_URL`. En local se usan las de `api/.env.example`.
 
 Secretos y variables de GitHub:
 
@@ -120,7 +120,7 @@ Un secreto que usa un job sin `environment:` tiene que estar en el **repositorio
 
 ### Detalles que costaron encontrar
 
-- Supabase: conexión por **Session pooler** y URL terminada en `?sslmode=no-verify` (Render no sale por IPv6 y `pg` falla con `sslmode=require`).
+- Supabase: conexión por **Session pooler** (Render no sale por IPv6). La URL va **sin** `sslmode` y el certificado de Supabase (*Database Settings → SSL Configuration*) va en `DATABASE_CA`: así la API comprueba que habla con la base de datos de verdad. Si la URL lleva `sslmode`, `pg` hace caso a la URL e ignora el certificado; con `?sslmode=no-verify` no se comprueba nada.
 - Render Free: 750 horas al mes para todo el workspace y los servicios se duermen tras 15 minutos sin visitas (el primer acceso tarda un minuto). Cualquier cosa que los llame cada poco (por ejemplo, un monitor) los mantiene despiertos y gasta las horas.
 - Render Free no deja enviar correo por SMTP: los correos van por la API HTTP de Brevo.
 

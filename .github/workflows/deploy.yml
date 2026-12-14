@@ -84,6 +84,7 @@ jobs:
           VITE_API_URL: /api/v1 # same site: Netlify sends it to the API (next step)
           VITE_APP_VERSION: ${{ inputs.version }}
           VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
+          VITE_CHATBOT_URL: ${{ vars.CHATBOT_URL }} # FUR-199 empty: the shop shows no chatbot
         run: |
           npm ci
           npm run build

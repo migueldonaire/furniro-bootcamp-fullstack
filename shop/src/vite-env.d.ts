@@ -4,6 +4,7 @@ interface ImportMetaEnv {
   readonly VITE_API_URL: string;
   readonly VITE_APP_VERSION?: string; // the pipeline sets it when it builds
   readonly VITE_RECAPTCHA_SITE_KEY: string;
+  readonly VITE_CHATBOT_URL?: string; // web of the data bootcamp chatbot. Empty: no chatbot
 }
 
 interface ImportMeta {
